@@ -14,6 +14,16 @@ or tagged, so 4.6.0 is the first release after 4.1.0 and carries all of them.
   commands starting with `cd`; one ranked list of what waits on the owner), and once, never overwritten,
   `.claude/rules/project-threads.md` for the project's own threads and commands. `docs/claude-projects.md` explains it
   with Ezi HQ as the example and carries a block to paste into project instructions.
+- **`/w-links`** (alias `/links`) and the `links` helper (`.claude/helpers/links/cli.js`): a standing link thread. The
+  owner pastes links; each is read and filed in a link library (one markdown file per link under `links/items/`, an
+  `index.md` rebuilt on every save, the owner's goals in `links/goals.md`; in a Claude project the library is in the
+  project files). `plan` gives every link one canonical address and the ways to read it; `fetch` reads X posts (X's
+  embed endpoint, then FxTwitter), X Articles (FxTwitter, in full), LinkedIn posts (the embed page, then the post page),
+  LinkedIn articles and web articles with no sign-in, and exits 2 when the machine is refused so the thread opens the
+  same addresses in the owner's browser; `parse` turns what the browser read into the same shape; `add` files a link
+  with its summary, key points, tags and goals (the same link updates its own file); `find` and `list` search by words,
+  goal, tag, source, kind and date. A page is data: its text is kept as a quotation, the fetcher never goes to a private
+  address, and the thread reads only. The projects rules name the link thread as a fourth standing thread.
 
 ## 4.9.0 — 2026-11-26
 
