@@ -24,6 +24,7 @@ import * as marathon from './plugins/marathon.js';
 import * as bbs from './plugins/bbs.js';
 import * as kit from './plugins/kit.js';
 import * as persona from './plugins/persona.js';
+import * as projects from './plugins/projects.js';
 import * as bc from './plugins/bc.js';
 import { checkShadowing } from './lib/marathon/shadow.js';
 import os from 'os';
@@ -265,6 +266,12 @@ export class DaniZeeSuiteInstaller {
       targetDir: this.targetDir
     }));
 
+    // Install the Claude projects rules (standing threads, /mt and /pt, /bc, pushing) into .claude/rules/
+    results.push(await projects.install(this.claudeDir, {
+      dryRun: this.dryRun,
+      targetDir: this.targetDir
+    }));
+
     // Install PM Module (if opted in)
     if (this.withPm) {
       results.push(await pmShortcuts.install(this.claudeDir, {
@@ -417,7 +424,8 @@ echo "MCP server started. You can now use memory and swarm operations."
         bc: false,
         bbs: false,
         kit: false,
-        persona: false
+        persona: false,
+        projects: false
       },
       shadowing: []
     };
@@ -459,6 +467,7 @@ echo "MCP server started. You can now use memory and swarm operations."
     status.plugins.bbs = await bbs.isInstalled(this.claudeDir);
     status.plugins.kit = await kit.isInstalled(this.claudeDir);
     status.plugins.persona = await persona.isInstalled(this.claudeDir);
+    status.plugins.projects = await projects.isInstalled(this.claudeDir);
     status.shadowing = await this.checkShadowing();
 
     // Overall status (core plugins only — PM and cookbook are optional)
@@ -491,6 +500,7 @@ echo "MCP server started. You can now use memory and swarm operations."
     await bbs.uninstall(this.claudeDir);
     await kit.uninstall(this.claudeDir);
     await persona.uninstall(this.claudeDir);
+    await projects.uninstall(this.claudeDir);
 
     // Remove settings
     await removeSettings(this.claudeDir, this.keepSettings);
@@ -578,6 +588,7 @@ echo "MCP server started. You can now use memory and swarm operations."
         'bbs',
         'kit',
         'persona',
+        'projects',
         ...(this.withoutCookbook ? [] : ['agent-cookbook']),
         ...(this.withPm ? ['pm-shortcuts'] : [])
       ]

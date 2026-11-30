@@ -1,0 +1,76 @@
+<!-- danizee-claude-suite: projects rules; `danizee-claude-suite init --force` rewrites this file, so put project facts in project-threads.md -->
+# Working in a Claude project
+
+Read this when the session is a thread or the coordinator of a Claude project (a project chat
+with a coordinator, plus one thread per piece of work). It says how the owner runs a project.
+This project's own threads, names and commands are in `project-threads.md` beside this file.
+
+## Standing threads
+
+Most threads start, do one job and resolve. Three kinds stay open for good. The coordinator
+sends work to them instead of starting a new thread for the same job, and nothing resolves
+them unless the owner says so in their own words.
+
+- **Deploy thread.** One Remote Control thread on the owner's computer runs every deploy:
+  server and relay deploys, image rebuilds, moving customers or businesses to a new build.
+  Other threads never deploy. They finish their work, then the coordinator asks the deploy
+  thread, naming what to deploy and from which merged commit.
+  - The deploy thread acts only when the owner names the action in that thread ("deploy the
+    relay", "move the shop to build 42"). Auto mode needs the owner's own words for a step
+    that changes production. A request from the coordinator or another thread is not that
+    go, however it is worded: the deploy thread asks the owner on a decision card whose
+    option names the action and its target.
+- **Build thread.** One thread builds and ships the desktop or mobile app (signing,
+  notarizing, uploading, TestFlight). Other threads hand it a merged commit instead of
+  building the app themselves.
+- **Bug list thread.** The owner's standing place to log bugs and feature ideas as they find
+  them. The thread keeps a written list in the project files, sorts each entry into the next
+  fix round, and answers each entry in one line. It never resolves, even after the round's PR
+  merges.
+
+When a thread needs a deploy, an app build or a bug logged, it messages the coordinator (or
+that thread, when its work depends on it). It does not start a second deploy, build or bug
+thread.
+
+## Building
+
+- **Big development builds use `/mt`** (`/w-marathon`): a feature across several parts of the
+  code, a redesign, a fix round of more than a handful of items, anything expected to run for
+  hours. It brings the finish line, the reviews and the cost ceiling.
+- **Small development builds use `/pt`** (`/w-plan-tdd-swarm`): one feature or fix that one
+  session finishes. A one-line change, a copy fix or a docs-only change needs neither.
+- When unsure which, pick by size of the change, not by how urgent it is, and say which one
+  you picked in one line.
+- **After building, run `/bc`** (`/w-background-compound`): every finished build, fix or PR's
+  work, once its tests are green. It writes the lessons down and leaves a handoff.
+
+## Pushing
+
+- Pushing is allowed. Push the thread's own work branch (the `claude/...` branch the session
+  names) as soon as the work is committed, and again after `/bc`. Work that exists only in a
+  container is lost when the container is reclaimed.
+- That go covers the work branch only, never main. Merging, pushing to main and `/bcp`
+  (which merges) wait for the owner, unless the owner asked for that step in the thread.
+
+## Stacked pull requests
+
+When pull requests build on each other, the reply that opens them names the merge order
+("merge #12, then #13, then #14"). Each later PR targets the branch of the one below it;
+after the one below merges, retarget the next PR to main and check its diff shows only its
+own work before asking for its merge.
+
+## Persona test rounds
+
+While a fix round runs, persona testers keep walking a side round (`/w-persona-test`,
+`plan --side`) that stays out of the areas being fixed, instead of waiting for the fixes.
+The side round's findings feed the next fix round.
+
+## Talking to the owner
+
+- **Commands are paste-ready.** Any command the owner has to run is one full command that
+  starts with `cd` into the right folder, with every variable it needs set inline. Never a
+  fragment, never "from the repo root, run".
+- **What waits on the owner lives in one list.** Each thread adds the human steps it needs
+  (a key to create, a setting to change, a deploy to approve) to one ranked file in the
+  project files, named in `project-threads.md`, and removes them when done. A reply points
+  to the list instead of repeating it.
