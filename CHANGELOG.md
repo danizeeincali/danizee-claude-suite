@@ -6,6 +6,15 @@ or tagged, so 4.6.0 is the first release after 4.1.0 and carries all of them.
 
 ## Unreleased
 
+### Added
+- **Claude projects rules** (`projects` plugin): `init` writes `.claude/rules/claude-projects.md`, the owner's standing
+  workflow for a Claude project (the deploy, build and bug list threads that never resolve; deploys only on the owner's
+  own words in the deploy thread; `/mt` for big builds, `/pt` for small ones, `/bc` after building; pushing the work
+  branch is allowed, merging is the owner's; stacked PR merge order; persona side rounds during fixes; paste-ready
+  commands starting with `cd`; one ranked list of what waits on the owner), and once, never overwritten,
+  `.claude/rules/project-threads.md` for the project's own threads and commands. `docs/claude-projects.md` explains it
+  with Ezi HQ as the example and carries a block to paste into project instructions.
+
 ## 4.9.0 — 2026-11-26
 
 ### Added

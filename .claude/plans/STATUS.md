@@ -5,6 +5,7 @@
 | Marathon run `2026-10-07-bbs` (ship `/w-bbs`) | `.claude/marathon/2026-10-07-bbs/` | `.claude/plans/2026-10-07-w-bbs.md` | FINISHED — build gate met; 7 streams merged to local `main` | Owner's `/bcp` pushes `main`; tick `pushed` in `checklist.md` after the push | — |
 | `/w-bbs` + `/bbs` | `src/lib/bbs/`, `src/plugins/bbs.js`, `.claude/helpers/bbs/`, `.claude/commands/.shortcuts/{w-bbs,bbs}.md` | same | shipped; first real run done 2026-10-10 (OpenQodex, 11 powers approved); two fetch/inventory fixes in PR #7; suite 1063 tests | — | — |
 | Marathon run `2026-10-10-bbs-openqodex-2` (rebuild 11 OpenQodex powers) | `.claude/marathon/2026-10-10-bbs-openqodex-2/` | `.claude/bbs/runs/2026-10-10-openqodex-2/briefs/` | queued, nothing built | owner runs `/w-marathon --resume 2026-10-10-bbs-openqodex-2` | — |
+| Claude projects rules (`projects` plugin) | `src/plugins/projects.js`, `src/templates/projects/`, `docs/claude-projects.md`, `test/projects-plugin.test.js` | thread "Teach claude-suite our project workflows" | done 2026-11-30; PR #25 open on `claude/project-thread-mhdqmy` | Dani merges #25; then `init --force` in bos and fill in bos `.claude/rules/project-threads.md` | — |
 | CI | `.github/workflows/test.yml` | — | `npm test` on Node 20 and 22, green on PR #7 | — | — |
 | Marathon core follow-up RC-D010 (`scope` on finish-line lines) | `src/lib/marathon/gate.js`, `test/marathon-gate-scope.test.js` | `.claude/ralph-candidates.md` | done 2026-10-09 | — | — |
 | Stream worktrees | `../claude-suite-<stream>` | — | removed; merged branches deleted | — | — |

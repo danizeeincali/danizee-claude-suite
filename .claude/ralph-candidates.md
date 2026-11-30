@@ -1728,3 +1728,100 @@ STATUS: PASS|FAIL
 
 **Status**: ready (only runs if RC-D044 fails)
 
+
+---
+
+### RC-D045: The projects rules and the project-threads file stay in step with the installer
+
+**Auto-Generated From**: /w-background-compound on 2026-11-30
+**Type**: Diagnostic
+**Verifies**: `projects` is named in every place the installer lists plugins (install, status defaults, status read, uninstall, plugin names) and the suite rules file is rewritten on `--force` while `project-threads.md` is never overwritten
+
+**Test Command**:
+```bash
+grep -n "projects" src/installer.js bin/cli.js; node --test test/projects-plugin.test.js
+```
+
+**AI-Verifiable Output**:
+```
+DIAGNOSTIC: PROJECTS_PLUGIN_WIRED
+PATTERN_FOUND: YES|NO
+LOCATION: [file:line] or NONE
+STATUS: PASS|FAIL
+```
+
+**Triggers**: RC-F041 if STATUS: FAIL
+**Priority**: P2
+**Status**: ready
+
+---
+
+### RC-F041: Restore the projects plugin wiring
+
+**Auto-Generated From**: /w-background-compound on 2026-11-30
+**Type**: Conditional Fix
+**Triggered By**: RC-D045 failure
+**Priority**: P2
+
+**Pattern to Restore**:
+```javascript
+// installer.js: import * as projects; results.push(await projects.install(...));
+// status.plugins.projects = await projects.isInstalled(...); await projects.uninstall(...); 'projects' in the plugin list
+// plugin: RULES rewritten each install, THREADS copied only if absent, uninstall removes RULES only
+```
+
+**File**: src/installer.js, src/plugins/projects.js, bin/cli.js
+
+**Completion Tests**:
+1. Test: `node --test test/projects-plugin.test.js` passes
+2. Test: RC-D045 returns STATUS: PASS
+
+**Status**: ready (only runs if RC-D045 fails)
+
+---
+
+### RC-D046: The bos repository has a filled-in project-threads.md
+
+**Auto-Generated From**: /w-background-compound on 2026-11-30
+**Type**: Diagnostic
+**Verifies**: after `init --force` in bos, `.claude/rules/project-threads.md` names the deploy, build and bug list threads and the deploy commands instead of "Not set yet" (owner-gated: needs the bos checkout)
+
+**Test Command**:
+```bash
+cd ~/code/bos && grep -c "Not set yet" .claude/rules/project-threads.md; # expect 0
+```
+
+**AI-Verifiable Output**:
+```
+DIAGNOSTIC: BOS_THREADS_FILLED
+PATTERN_FOUND: YES|NO
+LOCATION: [file:line] or NONE
+STATUS: PASS|FAIL
+```
+
+**Triggers**: RC-F042 if STATUS: FAIL
+**Priority**: P2
+**Status**: ready
+
+---
+
+### RC-F042: Fill in bos's project-threads.md
+
+**Auto-Generated From**: /w-background-compound on 2026-11-30
+**Type**: Conditional Fix
+**Triggered By**: RC-D046 failure
+**Priority**: P2
+
+**Pattern to Restore**:
+```markdown
+- **Deploy thread:** "Run Ezi HQ deploys from the Mac", Remote Control on the owner's Mac. ...
+- **Bug list thread:** "Bug List". The list is `bugs/inbox.md` in the project files.
+```
+
+**File**: bos/.claude/rules/project-threads.md (copy the Ezi HQ example from docs/claude-projects.md)
+
+**Completion Tests**:
+1. Pattern: no "Not set yet" remains in the file
+2. Test: RC-D046 returns STATUS: PASS
+
+**Status**: ready (only runs if RC-D046 fails)

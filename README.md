@@ -18,6 +18,14 @@ The five commands that do most of the work. Each short form is an alias for its 
 
 Two time-boxed commands sit beside them: `/mtt` (`/w-marathon-times`) works a backlog until a deadline instead of a review bar, and `/bh` (`/w-bug-hunt`) hunts for bugs until a deadline. Both take a duration (`5h`, `90m`) or a clock time with a zone (`12pm PST`). [More](#timed-runs--mtt-and-bh)
 
+## Working in Claude projects
+
+`init` also writes `.claude/rules/claude-projects.md`, so every thread and coordinator in a Claude project follows the
+same workflow: the standing deploy, build and bug list threads, `/mt` for big builds, `/pt` for small ones, `/bc` after
+building, and pushing the work branch. The project's own threads go in `.claude/rules/project-threads.md`. See
+[docs/claude-projects.md](docs/claude-projects.md) for the full guide, an example and a block to paste into project
+instructions.
+
 ## Installation
 
 The suite is released on GitHub (tags and [releases](https://github.com/danizeeincali/danizee-claude-suite/releases)),
