@@ -71,13 +71,30 @@ export async function install(claudeDir, options = {}) {
     await fs.writeFile(CONFIG_PATH, JSON.stringify(DEFAULT_CONFIG, null, 2), 'utf-8');
   }
 
-  // Write project-local marker
+  // Write project-local marker. The project may have changed it (enabled: false, its own registry),
+  // so an existing marker keeps its values and only gains keys it lacks.
   await fs.mkdir(claudeDir, { recursive: true });
-  await fs.writeFile(
-    path.join(claudeDir, 'agent-cookbook.json'),
-    JSON.stringify({ enabled: true, registry: DEFAULT_REGISTRY_URL }, null, 2),
-    'utf-8'
-  );
+  const markerPath = path.join(claudeDir, 'agent-cookbook.json');
+  let marker = {};
+  let keep = false;
+  try {
+    const text = await fs.readFile(markerPath, 'utf-8');
+    try {
+      marker = JSON.parse(text);
+    } catch {
+      keep = true; // hand-edited into something that isn't JSON: leave it for the project to fix
+    }
+    if (!marker || typeof marker !== 'object' || Array.isArray(marker)) keep = true;
+  } catch {
+    // No marker yet: write the defaults
+  }
+  if (!keep) {
+    await fs.writeFile(
+      markerPath,
+      JSON.stringify({ enabled: true, registry: DEFAULT_REGISTRY_URL, ...marker }, null, 2),
+      'utf-8'
+    );
+  }
 
   return {
     plugin: 'agent-cookbook',
