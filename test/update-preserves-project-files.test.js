@@ -34,9 +34,6 @@ describe('update keeps project-owned files', () => {
     edits.solutionsKeep = [path.join(testDir, 'docs', 'solutions', 'bugs', '.gitkeep'), 'project note\n'];
     for (const [file, text] of Object.values(edits)) await fs.writeFile(file, text, 'utf-8');
 
-    await fs.writeFile(path.join(claudeDir, 'agent-cookbook.json'),
-      JSON.stringify({ enabled: false, registry: 'https://example.test/registry', note: 'ours' }, null, 2), 'utf-8');
-
     // `update` is install with force
     await new DaniZeeSuiteInstaller({ path: testDir, homeDir, force: true }).install();
   });
@@ -58,11 +55,6 @@ describe('update keeps project-owned files', () => {
       assert.equal(await fs.readFile(file, 'utf-8'), text);
     });
   }
-
-  it("keeps the project's agent-cookbook.json values", async () => {
-    const marker = JSON.parse(await fs.readFile(path.join(claudeDir, 'agent-cookbook.json'), 'utf-8'));
-    assert.deepEqual(marker, { enabled: false, registry: 'https://example.test/registry', note: 'ours' });
-  });
 
   it('still refreshes suite-owned Ralph files', async () => {
     const loop = path.join(claudeDir, 'ralph', 'loop.sh');

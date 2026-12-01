@@ -506,23 +506,6 @@ describe('Git Utils (src/lib/git-utils.js)', () => {
 // Plugin Interface Tests
 // ============================================================
 
-describe('Agent Cookbook Plugin (src/plugins/agent-cookbook.js)', () => {
-  let install, isInstalled, uninstall;
-
-  before(async () => {
-    const mod = await import('../src/plugins/agent-cookbook.js');
-    install = mod.install;
-    isInstalled = mod.isInstalled;
-    uninstall = mod.uninstall;
-  });
-
-  it('should export install, isInstalled, uninstall', () => {
-    assert.equal(typeof install, 'function');
-    assert.equal(typeof isInstalled, 'function');
-    assert.equal(typeof uninstall, 'function');
-  });
-});
-
 describe('PM Shortcuts Plugin (src/plugins/pm-shortcuts.js)', () => {
   let install, isInstalled, uninstall, getCommands;
 

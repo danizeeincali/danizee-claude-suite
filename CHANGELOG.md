@@ -11,8 +11,14 @@ or tagged, so 4.6.0 is the first release after 4.1.0 and carries all of them.
   run, deleting the RC entries a project had logged. The same trap hit `.claude/ralph/AGENTS.md` (the project's own
   validation commands), `.claude/ralph/IMPLEMENTATION_PLAN.md` (the loop's live task state), `specs/.gitkeep` and the
   `docs/solutions/*/.gitkeep` files: all are now seeded once and left alone after, like marathon's human-owned seeds.
-  `.claude/agent-cookbook.json` keeps the project's values and only gains keys it lacks. Suite-owned files (commands,
-  helpers, `loop.sh`, `PROMPT_*.md`) are still refreshed.
+  Suite-owned files (commands, helpers, `loop.sh`, `PROMPT_*.md`) are still refreshed.
+
+### Removed
+- **The Agent Cookbook plugin.** It only wrote `~/.agent-cookbook/config.json` and `.claude/agent-cookbook.json`;
+  no workflow or helper read them since the workflows moved to Pi Brain. `init` and `update` no longer write either
+  file, `check` no longer lists it, and `uninstall` removes a leftover `.claude/agent-cookbook.json`. The
+  `--without-cookbook` flag is still accepted and does nothing, so existing scripts keep working. An old
+  `~/.agent-cookbook/` folder in your home directory is left alone; delete it by hand if you like.
 
 ## 4.10.0 — 2026-12-01
 
