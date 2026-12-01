@@ -6,6 +6,8 @@ or tagged, so 4.6.0 is the first release after 4.1.0 and carries all of them.
 
 ## Unreleased
 
+## 4.10.0 — 2026-12-01
+
 ### Added
 - **Claude projects rules** (`projects` plugin): `init` writes `.claude/rules/claude-projects.md`, the owner's standing
   workflow for a Claude project (the deploy, build and bug list threads that never resolve; deploys only on the owner's
