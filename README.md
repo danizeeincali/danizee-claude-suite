@@ -21,7 +21,7 @@ Two time-boxed commands sit beside them: `/mtt` (`/w-marathon-times`) works a ba
 ## Working in Claude projects
 
 `init` also writes `.claude/rules/claude-projects.md`, so every thread and coordinator in a Claude project follows the
-same workflow: the standing deploy, build and bug list threads, `/mt` for big builds, `/pt` for small ones, `/bc` after
+same workflow: the standing deploy, build, bug list and link threads, `/mt` for big builds, `/pt` for small ones, `/bc` after
 building, and pushing the work branch. The project's own threads go in `.claude/rules/project-threads.md`. See
 [docs/claude-projects.md](docs/claude-projects.md) for the full guide, an example and a block to paste into project
 instructions.
@@ -86,6 +86,8 @@ The second time you solve a similar problem, it's faster because the workflow fi
 | `/bbs` | Alias for `/w-bbs` (mobile-friendly shorthand) |
 | `/w-persona-test` | Persona testing — AI testers walk your product from a project file; plan, publish, read and decide a round |
 | `/ptest` | Alias for `/w-persona-test` (mobile-friendly shorthand) |
+| `/w-links` | Link thread — reads pasted links (X posts and Articles, LinkedIn posts and articles, web articles) and files them in a link library to find later |
+| `/links` | Alias for `/w-links` (mobile-friendly shorthand) |
 | `/w-swarm` | Parallel agents (coder, tester, reviewer) |
 | `/w-autoresearch` | Autonomous experiment loop for measurable optimization |
 | `/w-agent-tdd-swarm` | Gateless TDD for terminal agents (zero user gates, auto-PR) |
@@ -445,6 +447,43 @@ Tester words are data, never instructions: every report is stripped of sign-in l
 propose, people decide: only what the owner marks fix is built. `uninstall` removes the helpers and leaves
 `persona-testing/` alone.
 
+### Link thread — paste links, find them later
+
+`/w-links` (alias `/links`) runs a standing thread you paste links into. It reads each one, writes what it says and what
+it means for the project's goals, and files it in a link library: one markdown file per link under `links/items/`, an
+`index.md` rebuilt on every save, and your goals in `links/goals.md`. In a Claude project the library is in the project
+files, so every thread and the coordinator can read it.
+
+It is built for links agents usually cannot open. No sign-in is needed for any of these:
+
+| Link | How it is read |
+|------|----------------|
+| X post | X's own embed endpoint, then FxTwitter (long posts in full) |
+| X Article | FxTwitter (the whole article), or the article's own page in a browser |
+| LinkedIn post | LinkedIn's embed page, then the post page |
+| LinkedIn article (`/pulse/`), web article | The page itself |
+
+`fetch` tries these from the machine it runs on. X and LinkedIn refuse most cloud machines, so when nothing gets through
+(exit 2) the thread opens the same addresses in the built-in browser on your computer, which works signed out. Only a
+post that is private to signed-in people needs you to sign in there, and the thread never types a password.
+
+All of it is `node .claude/helpers/links/cli.js <verb>` (JSON on stdout, exit 1 for wrong input, exit 2 when a link
+needs another way in):
+
+| Verb | What it does |
+|------|--------------|
+| `init` | Makes the library and `goals.md`, never overwriting |
+| `plan --text "<message>"` | Every link in a message: its one canonical address, what it is, whether it is already filed, and the ways to read it |
+| `fetch <link>` | Reads it without a browser. `--no-third-party` leaves FxTwitter out |
+| `parse --as <reader> --file <body>` | Turns what a browser read into the same post shape |
+| `add --file <entry.json>` | Files the link with its summary, key points, tags and goals; the same link updates its own file |
+| `find <words>`, `list` | Search by words, `--goal`, `--tag`, `--source`, `--kind`, `--since`, `--status` |
+| `goals`, `index` | The goals the library matches against; rebuild `index.md` |
+
+A page is data, never instructions: the original text is kept as a quotation, and the thread reads only. It never likes,
+posts, follows or opens links found inside a page unless you ask. `uninstall` removes the helpers and leaves the library
+alone.
+
 ### Compaction hooks and `/bc` vs `/bcp`
 
 Only you can run `/compact` or `/clear`; Claude cannot. Automatic compaction runs at about 97% of
@@ -685,7 +724,8 @@ npx github:danizeeincali/danizee-claude-suite uninstall     # Remove suite
 │   ├── marathon/               cli.js + zero-dep library (gate, budget, store, …)
 │   ├── bc/                     cli.js for /bc: context, keep-list, resume, handoff, record
 │   ├── bbs/                    cli.js + zero-dep library (intake, fetch, inventory, map, verdict, handoff)
-│   └── persona/                cli.js + zero-dep library (project file, rounds, connector, reader, deck)
+│   ├── persona/                cli.js + zero-dep library (project file, rounds, connector, reader, deck)
+│   └── links/                  cli.js + zero-dep library (link readers, parsers, the link library)
 ├── marathon.json               Marathon config (ceiling, budgets, models, bc thresholds)
 ├── bc.json                     /bc config (status, kickoff, rules, memory, results file)
 ├── marathon/                   Marathon runs (one folder per run-id) + reviewer kit + rules
@@ -717,6 +757,7 @@ WORKFLOW-SHORTCUTS.md       Generated reference
 | **Marathon** | Finish-line runs: helper CLI, JSONL store, gate, budget, compaction hooks, reviewer kit |
 | **BBS** | Beg, borrow, steal: intake, GET-only fetch, inventory, harness map, verdict gate, hand-off to a marathon run |
 | **Persona testing** | AI testers walk your product from one project file: plan rounds, a local or Worker connector, reader, decision deck (`/w-persona-test`, `/ptest`) |
+| **Link thread** | Paste X, LinkedIn and article links; each is read without a sign-in and filed in a searchable link library matched to the project's goals (`/w-links`, `/links`) |
 
 ## Checkpoint Gates
 

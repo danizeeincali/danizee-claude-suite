@@ -14,7 +14,7 @@ Code reads at the start of every session:
 
 | File | Whose | What it says |
 |------|-------|--------------|
-| `.claude/rules/claude-projects.md` | The suite's. `init --force` rewrites it. | The standing threads (deploy, build, bug list), `/mt` for big builds, `/pt` for small ones, `/bc` after building, and pushing the work branch. |
+| `.claude/rules/claude-projects.md` | The suite's. `init --force` rewrites it. | The standing threads (deploy, build, bug list, links), `/mt` for big builds, `/pt` for small ones, `/bc` after building, and pushing the work branch. |
 | `.claude/rules/project-threads.md` | The project's. Written once, never overwritten. | This project's actual threads, computers, files and deploy commands. |
 
 The coordinator does not always have the repository checked out, so also paste the block below
@@ -27,13 +27,14 @@ short.
 Use /mt for big development builds and /pt for small ones.
 When you finish building anything, run /bc and push the work branch. Pushing the work branch is allowed; merging waits on me.
 Standing threads: a deploy thread (Remote Control on my computer) runs every deploy, and acts only when I name the action there; a build thread builds the app; a bug list thread is where I log bugs and features. Send that work to them, and never resolve them unless I say so.
+A link thread runs /w-links: I paste links there and it files each one in the link library (links/ in the project files). Search the library before planning work on a topic I have been collecting links about.
 Stacked PRs: name the merge order, and retarget each PR after the one below it merges.
 While a fix round runs, persona testers walk a side round instead of waiting.
 Give me every command as one full paste-ready command starting with cd.
 Human steps waiting on me go in one ranked list in the project files, not repeated in chat.
 ```
 
-## The three standing threads
+## The standing threads
 
 **Deploy thread.** Deploys change production, and auto mode lets them through only on the
 owner's own words, so they all go through one thread that runs on the owner's computer with
@@ -49,6 +50,18 @@ owns them.
 the written list and feeds the next fix round. Because the owner keeps coming back to it, it
 never resolves on its own.
 
+**Link thread.** The owner pastes links into one thread as they come across them: X posts and
+X Articles, LinkedIn posts and articles, web articles. The thread runs `/w-links`, reads each
+one and files it in the link library (`links/` in the project files) with a summary, key
+points, tags and the project goals it serves, taken from `links/goals.md`. Later the owner, or
+any thread, asks what the library holds on a topic or for a goal.
+
+X and LinkedIn refuse most cloud machines, so the thread reads those links through public
+addresses that need no account (X's embed endpoint and FxTwitter for posts and Articles,
+LinkedIn's embed page for posts), opened from the built-in browser on the owner's computer
+when the cloud machine is refused. Only a post that is private to signed-in people needs the
+owner to sign in there. Start the thread once with "run /w-links setup", then paste links.
+
 ## Example: Ezi HQ
 
 For Ezi HQ, the filled-in `project-threads.md` in the bos repository reads:
@@ -58,6 +71,7 @@ For Ezi HQ, the filled-in `project-threads.md` in the bos repository reads:
   deploys, executor image rebuilds, moving businesses to a new build.
 - **Build thread:** the thread that builds the Ezi HQ Mac app.
 - **Bug list thread:** "Bug List". The list is `bugs/inbox.md` in the project files.
+- **Link thread:** "Links". The library is `links/` in the project files.
 - **Waiting on the owner:** `alpha-launch/dani-next.md` in the project files.
 - **Deploy commands:** relay redeploy:
   `cd ~/code/bos && git checkout main && git pull && export FLY_APP_NAME=ezihq-relay BASE_DOMAIN=ezihq.com SHOPS_BASE_DOMAIN=ezi.shopping RELAY_ADMIN_EMAIL=hello@ezihq.com RELAY_ABUSE_EMAIL=hello@ezihq.com && deploy/fly/deploy.sh --go`
