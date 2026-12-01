@@ -4,7 +4,21 @@ Releases are version tags with a GitHub release; the suite is no longer publishe
 (npm stays at 4.1.0). Versions 4.2.0 to 4.5.0 were set in `package.json` but never published
 or tagged, so 4.6.0 is the first release after 4.1.0 and carries all of them.
 
-## Unreleased
+## 4.11.0 — 2026-12-01
+
+### Added
+- **`/w-aeo`** (alias `/aeo`) and the `aeo` helper (`.claude/helpers/aeo/cli.js`): answer engine visibility for the
+  product in any repo, ported from the AEO tracker in ezi-design (ideas from openaeo, MIT; see
+  `src/lib/aeo/NOTICE.md`) with everything product-specific moved into the repo's own `aeo/config.json` (brand,
+  aliases, same-name products, rivals, buyer questions, site; one brand or several products). `init` writes that file
+  and `aeo/.gitignore` once and never overwrites them, and `update` never touches `aeo/`. `readiness` checks whether AI
+  crawlers can read the site (robots.txt per AI bot, CDN blocks, JavaScript-only pages, prices as text, structured
+  data, canonicals, llms.txt, sitemaps). `run` asks ChatGPT, Claude and Perplexity each question and scores whether we
+  are named, our place and share of voice against each rival; discovery questions (`check` refuses one that names the
+  brand) are scored apart from branded ones, which never change a score. A failed answer is "not measured", never a
+  zero. "Since last run" holds changes to a noise floor, and "What to fix" is a ranked list where each fix cites the
+  number or page behind it. `plan` and `summary` cost nothing. The tests make no AI or network calls. openaeo's paid
+  hand-off is not included.
 
 ### Fixed
 - **`update` no longer wipes project-owned files.** It rewrote `.claude/ralph-candidates.md` from the template on every

@@ -25,6 +25,7 @@ import * as kit from './plugins/kit.js';
 import * as persona from './plugins/persona.js';
 import * as projects from './plugins/projects.js';
 import * as links from './plugins/links.js';
+import * as aeo from './plugins/aeo.js';
 import * as bc from './plugins/bc.js';
 import { checkShadowing } from './lib/marathon/shadow.js';
 import os from 'os';
@@ -282,6 +283,12 @@ export class DaniZeeSuiteInstaller {
       targetDir: this.targetDir
     }));
 
+    // Install the AEO helper (how often AI tools name the product; config-driven, the project's aeo/ is never written)
+    results.push(await aeo.install(this.claudeDir, {
+      dryRun: this.dryRun,
+      targetDir: this.targetDir
+    }));
+
     // Install the Claude projects rules (standing threads, /mt and /pt, /bc, pushing) into .claude/rules/
     results.push(await projects.install(this.claudeDir, {
       dryRun: this.dryRun,
@@ -441,6 +448,7 @@ echo "MCP server started. You can now use memory and swarm operations."
         kit: false,
         persona: false,
         links: false,
+        aeo: false,
         projects: false
       },
       shadowing: []
@@ -483,6 +491,7 @@ echo "MCP server started. You can now use memory and swarm operations."
     status.plugins.kit = await kit.isInstalled(this.claudeDir);
     status.plugins.persona = await persona.isInstalled(this.claudeDir);
     status.plugins.links = await links.isInstalled(this.claudeDir);
+    status.plugins.aeo = await aeo.isInstalled(this.claudeDir);
     status.plugins.projects = await projects.isInstalled(this.claudeDir);
     status.shadowing = await this.checkShadowing();
 
@@ -522,6 +531,7 @@ echo "MCP server started. You can now use memory and swarm operations."
     await kit.uninstall(this.claudeDir);
     await persona.uninstall(this.claudeDir);
     await links.uninstall(this.claudeDir);
+    await aeo.uninstall(this.claudeDir);
     await projects.uninstall(this.claudeDir);
 
     // Remove settings
@@ -611,6 +621,7 @@ echo "MCP server started. You can now use memory and swarm operations."
         'kit',
         'persona',
         'links',
+        'aeo',
         'projects',
         ...(this.withPm ? ['pm-shortcuts'] : [])
       ]

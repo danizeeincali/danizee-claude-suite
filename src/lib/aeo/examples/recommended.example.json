@@ -1,0 +1,6 @@
+{
+  "run": "2026-12-01",
+  "q-01|chatgpt": ["Rival One", "Rival Two", "Your Brand"],
+  "q-01|claude": ["Your Brand", "Rival One"],
+  "q-03|perplexity": []
+}

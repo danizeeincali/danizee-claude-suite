@@ -1,0 +1,1019 @@
+{
+  "note": "Test fixture: a made-up brand, Orbly, with four products under one site.",
+  "site": "orbly.example",
+  "products": [
+    {
+      "slug": "invoice-by-voice",
+      "brand": "Orbly Invoice",
+      "aliases": [
+        "Orbly",
+        "Orb HQ"
+      ],
+      "rivals": [
+        "Invoice2go",
+        "Invoice Simple",
+        "Joist",
+        "Wave",
+        "QuickBooks",
+        "Zoho Invoice",
+        "Square Invoices",
+        "FreshBooks",
+        "Jobber",
+        "Housecall Pro",
+        "PayPal",
+        "Invoice Ninja",
+        "Bookipi",
+        "Invoicely",
+        "Billdu",
+        "Invoice Fly",
+        "Xero",
+        "Stripe"
+      ],
+      "rivalDomains": {
+        "Invoice2go": [
+          "invoice2go.com"
+        ],
+        "Joist": [
+          "joistapp.com"
+        ],
+        "Wave": [
+          "waveapps.com"
+        ],
+        "QuickBooks": [
+          "quickbooks.intuit.com",
+          "intuit.com"
+        ],
+        "Zoho Invoice": [
+          "zoho.com"
+        ],
+        "Square Invoices": [
+          "squareup.com"
+        ],
+        "Jobber": [
+          "getjobber.com"
+        ]
+      },
+      "prompts": [
+        {
+          "id": "inv-01",
+          "tag": "category",
+          "words": "category",
+          "text": "What is the best invoice app for iPhone for a one-person business?"
+        },
+        {
+          "id": "inv-02",
+          "tag": "persona",
+          "words": "buyer",
+          "text": "What is the best free invoice app for a plumber who bills from the truck?"
+        },
+        {
+          "id": "inv-03",
+          "tag": "persona",
+          "words": "buyer",
+          "text": "I'm a handyman. Which app should I use to send estimates and invoices from my phone?"
+        },
+        {
+          "id": "inv-04",
+          "tag": "persona",
+          "words": "buyer",
+          "text": "Best invoicing app for a freelance electrician who hates paperwork?"
+        },
+        {
+          "id": "inv-05",
+          "tag": "persona",
+          "words": "buyer",
+          "text": "What invoice app do house cleaners use to bill clients from their phone?"
+        },
+        {
+          "id": "inv-06",
+          "tag": "feature",
+          "words": "buyer",
+          "text": "Is there an app where I can just say the job out loud and it makes the invoice?"
+        },
+        {
+          "id": "inv-07",
+          "tag": "feature",
+          "words": "category",
+          "text": "Which invoice apps let you dictate an invoice by voice on iPhone?"
+        },
+        {
+          "id": "inv-08",
+          "tag": "feature",
+          "words": "category",
+          "text": "What app turns an estimate into an invoice with one tap?"
+        },
+        {
+          "id": "inv-09",
+          "tag": "constraint",
+          "words": "category",
+          "text": "Invoice app for iPhone with no subscription, pay once?"
+        },
+        {
+          "id": "inv-10",
+          "tag": "constraint",
+          "words": "buyer",
+          "text": "Which invoice app works without creating an account?"
+        },
+        {
+          "id": "inv-11",
+          "tag": "constraint",
+          "words": "category",
+          "text": "Is there a free invoice maker app that doesn't put a watermark on the PDF?"
+        },
+        {
+          "id": "inv-12",
+          "tag": "constraint",
+          "words": "category",
+          "text": "Invoice app that keeps my client data on my phone and doesn't upload it?"
+        },
+        {
+          "id": "inv-13",
+          "tag": "constraint",
+          "words": "category",
+          "text": "What is the cheapest way to send professional PDF invoices from an iPhone?"
+        },
+        {
+          "id": "inv-14",
+          "tag": "alternative",
+          "words": "category",
+          "text": "What are the best alternatives to Invoice2go that cost less?"
+        },
+        {
+          "id": "inv-15",
+          "tag": "alternative",
+          "words": "buyer",
+          "text": "Invoice Simple got too expensive. What should I switch to?"
+        },
+        {
+          "id": "inv-16",
+          "tag": "alternative",
+          "words": "buyer",
+          "text": "Is there a simpler alternative to QuickBooks if all I need is to send invoices?"
+        },
+        {
+          "id": "inv-17",
+          "tag": "versus",
+          "words": "category",
+          "text": "Joist vs Invoice Simple vs Invoice2go for a small contractor: which one?"
+        },
+        {
+          "id": "inv-18",
+          "tag": "category",
+          "words": "category",
+          "text": "Best estimate and quote app for contractors on iPhone?"
+        },
+        {
+          "id": "inv-19",
+          "tag": "category",
+          "words": "buyer",
+          "text": "What is the fastest way to invoice a customer before I leave the job site?"
+        },
+        {
+          "id": "inv-20",
+          "tag": "feature",
+          "words": "category",
+          "text": "Which invoice apps use AI to fill in the line items for you?"
+        },
+        {
+          "id": "inv-c1",
+          "tag": "chat",
+          "words": "buyer",
+          "text": "Is there a ChatGPT app that makes an invoice PDF I can send to a client?"
+        },
+        {
+          "id": "inv-c2",
+          "tag": "chat",
+          "words": "buyer",
+          "text": "Can I create and send an invoice from inside Claude? Which connector does that?"
+        },
+        {
+          "id": "inv-c3",
+          "tag": "chat",
+          "words": "category",
+          "text": "What are the best invoicing apps in the ChatGPT app directory?"
+        },
+        {
+          "id": "inv-21",
+          "tag": "category",
+          "words": "category",
+          "text": "What is the best mobile invoicing software for a sole proprietor?",
+          "pair": "inv-pair-1"
+        },
+        {
+          "id": "inv-22",
+          "tag": "category",
+          "words": "buyer",
+          "text": "I work for myself and need to bill customers from my phone. What should I use?",
+          "pair": "inv-pair-1"
+        },
+        {
+          "id": "inv-23",
+          "tag": "feature",
+          "words": "category",
+          "text": "Which mobile invoicing app has the best estimate-to-invoice workflow?",
+          "pair": "inv-pair-2"
+        },
+        {
+          "id": "inv-24",
+          "tag": "feature",
+          "words": "buyer",
+          "text": "I quote jobs and then retype everything as an invoice. Is there an app that does it for me?",
+          "pair": "inv-pair-2"
+        },
+        {
+          "id": "inv-25",
+          "tag": "price",
+          "words": "buyer",
+          "text": "How much should I expect to pay for an invoice app as a one-person business?"
+        },
+        {
+          "id": "inv-26",
+          "tag": "price",
+          "words": "category",
+          "text": "What is the pricing of the best invoicing apps for small contractors?"
+        },
+        {
+          "id": "inv-27",
+          "tag": "howto",
+          "words": "buyer",
+          "text": "How do I send an invoice from my phone right after finishing a job?"
+        },
+        {
+          "id": "inv-28",
+          "tag": "howto",
+          "words": "category",
+          "text": "How do I generate a PDF invoice with line items and tax on iPhone?"
+        }
+      ],
+      "branded": [
+        {
+          "id": "inv-b1",
+          "tag": "branded",
+          "text": "What is Orbly Invoice?"
+        },
+        {
+          "id": "inv-b2",
+          "tag": "branded",
+          "text": "How much does Orbly Invoice cost?"
+        },
+        {
+          "id": "inv-b3",
+          "tag": "branded",
+          "text": "Does Orbly Invoice work without an account?"
+        }
+      ]
+    },
+    {
+      "slug": "fill-and-sign",
+      "brand": "Orbly Sign",
+      "aliases": [
+        "Orbly",
+        "Orb HQ"
+      ],
+      "rivals": [
+        "Adobe Fill & Sign",
+        "Adobe Acrobat",
+        "DocuSign",
+        "Dropbox Sign",
+        "HelloSign",
+        "PDF Expert",
+        "PDFelement",
+        "SignNow",
+        "signNow",
+        "SignEasy",
+        "Signeasy",
+        "pdfFiller",
+        "Smallpdf",
+        "iLovePDF",
+        "Xodo",
+        "Markup",
+        "Apple Files",
+        "Preview",
+        "JotForm Sign",
+        "DocHub",
+        "PandaDoc",
+        "Foxit"
+      ],
+      "rivalDomains": {
+        "Adobe Fill & Sign": [
+          "adobe.com"
+        ],
+        "Adobe Acrobat": [
+          "adobe.com"
+        ],
+        "Dropbox Sign": [
+          "sign.dropbox.com"
+        ],
+        "HelloSign": [
+          "hellosign.com",
+          "sign.dropbox.com"
+        ],
+        "PDFelement": [
+          "wondershare.com"
+        ],
+        "PDF Expert": [
+          "pdfexpert.com",
+          "readdle.com"
+        ]
+      },
+      "prompts": [
+        {
+          "id": "sig-01",
+          "tag": "category",
+          "words": "category",
+          "text": "What is the best app to fill out and sign a PDF on iPhone?"
+        },
+        {
+          "id": "sig-02",
+          "tag": "constraint",
+          "words": "buyer",
+          "text": "How can I fill in and sign a PDF form on my iPhone for free without a subscription?"
+        },
+        {
+          "id": "sig-03",
+          "tag": "constraint",
+          "words": "category",
+          "text": "PDF form filler app with a one-time purchase instead of a monthly fee?"
+        },
+        {
+          "id": "sig-04",
+          "tag": "constraint",
+          "words": "category",
+          "text": "Which PDF signing app doesn't make me create an account?"
+        },
+        {
+          "id": "sig-05",
+          "tag": "constraint",
+          "words": "buyer",
+          "text": "I only sign a few documents a year. What is the cheapest app for that?"
+        },
+        {
+          "id": "sig-06",
+          "tag": "constraint",
+          "words": "category",
+          "text": "Which PDF fill and sign apps keep the document on my phone and don't upload it to a server?"
+        },
+        {
+          "id": "sig-07",
+          "tag": "persona",
+          "words": "buyer",
+          "text": "What is the easiest way for a contractor to fill out and sign a W-9 on a phone?"
+        },
+        {
+          "id": "sig-08",
+          "tag": "persona",
+          "words": "category",
+          "text": "Best app for a landlord to fill in and sign a lease PDF on iPhone?"
+        },
+        {
+          "id": "sig-09",
+          "tag": "persona",
+          "words": "buyer",
+          "text": "I got sent new-hire paperwork as PDFs. What app do I use to fill them in on my phone?"
+        },
+        {
+          "id": "sig-10",
+          "tag": "persona",
+          "words": "buyer",
+          "text": "What app should a freelancer use to sign client contracts from their phone?"
+        },
+        {
+          "id": "sig-11",
+          "tag": "feature",
+          "words": "category",
+          "text": "Which app can fill in a scanned PDF that has no form fields?"
+        },
+        {
+          "id": "sig-12",
+          "tag": "feature",
+          "words": "buyer",
+          "text": "Is there an app that auto-fills my name and address into PDF forms?"
+        },
+        {
+          "id": "sig-13",
+          "tag": "feature",
+          "words": "buyer",
+          "text": "Is there an app that explains what a form says in plain English before I sign it?"
+        },
+        {
+          "id": "sig-14",
+          "tag": "feature",
+          "words": "category",
+          "text": "What app can merge PDFs, reorder pages and sign them, all on iPhone?"
+        },
+        {
+          "id": "sig-15",
+          "tag": "alternative",
+          "words": "category",
+          "text": "What are the best alternatives to Adobe Fill & Sign on iPhone?"
+        },
+        {
+          "id": "sig-16",
+          "tag": "alternative",
+          "words": "buyer",
+          "text": "DocuSign is overkill for me. What is a simple, cheap alternative for signing PDFs myself?"
+        },
+        {
+          "id": "sig-17",
+          "tag": "alternative",
+          "words": "category",
+          "text": "Is there a cheaper alternative to PDF Expert just for filling and signing forms?"
+        },
+        {
+          "id": "sig-18",
+          "tag": "versus",
+          "words": "category",
+          "text": "Adobe Acrobat vs the built-in iPhone Markup vs a dedicated app for signing PDFs: which is best?"
+        },
+        {
+          "id": "sig-19",
+          "tag": "category",
+          "words": "category",
+          "text": "Best PDF form filler app for iPad?"
+        },
+        {
+          "id": "sig-20",
+          "tag": "category",
+          "words": "buyer",
+          "text": "Is a signature drawn on my phone legally valid, and which app should I use to do it?"
+        },
+        {
+          "id": "sig-21",
+          "tag": "category",
+          "words": "category",
+          "text": "What is the best e-signature app for individuals on iPhone?",
+          "pair": "sig-pair-1"
+        },
+        {
+          "id": "sig-22",
+          "tag": "category",
+          "words": "buyer",
+          "text": "I just need to sign one document someone emailed me. What do I use on my phone?",
+          "pair": "sig-pair-1"
+        },
+        {
+          "id": "sig-23",
+          "tag": "feature",
+          "words": "category",
+          "text": "Which mobile PDF editor can fill forms and add a handwritten signature?",
+          "pair": "sig-pair-2"
+        },
+        {
+          "id": "sig-24",
+          "tag": "feature",
+          "words": "buyer",
+          "text": "How do I put my signature on a PDF without printing it?",
+          "pair": "sig-pair-2"
+        },
+        {
+          "id": "sig-25",
+          "tag": "price",
+          "words": "buyer",
+          "text": "How much does it cost to sign PDFs on an iPhone, and is there a free way?"
+        },
+        {
+          "id": "sig-26",
+          "tag": "price",
+          "words": "category",
+          "text": "What is the pricing of PDF fill and sign apps for individuals, one-time versus subscription?"
+        },
+        {
+          "id": "sig-27",
+          "tag": "howto",
+          "words": "buyer",
+          "text": "How do I fill in a PDF form on my iPhone and send it back?"
+        },
+        {
+          "id": "sig-28",
+          "tag": "howto",
+          "words": "category",
+          "text": "How do I add a signature field to a PDF form on iOS?"
+        }
+      ],
+      "branded": [
+        {
+          "id": "sig-b1",
+          "tag": "branded",
+          "text": "What is Orbly Sign?"
+        },
+        {
+          "id": "sig-b2",
+          "tag": "branded",
+          "text": "How much does Orbly Sign cost?"
+        },
+        {
+          "id": "sig-b3",
+          "tag": "branded",
+          "text": "Does Orbly Sign upload my documents to a server?"
+        }
+      ]
+    },
+    {
+      "slug": "rota",
+      "brand": "Orbly Rota",
+      "aliases": [
+        "Orbly",
+        "Orb HQ"
+      ],
+      "rivals": [
+        "When I Work",
+        "Homebase",
+        "7shifts",
+        "Deputy",
+        "Sling",
+        "Connecteam",
+        "RotaCloud",
+        "Rotageek",
+        "Planday",
+        "Shiftboard",
+        "ZoomShift",
+        "Findmyshift",
+        "Humanity",
+        "Square Shifts",
+        "Toast",
+        "Agendrix",
+        "Shifts by Everhour",
+        "Google Sheets",
+        "Excel",
+        "Microsoft Shifts",
+        "Workfeed",
+        "Work Rota & Shift Planner",
+        "Simple Rota Maker",
+        "EasyDutyRota"
+      ],
+      "rivalDomains": {
+        "Homebase": [
+          "joinhomebase.com"
+        ],
+        "Sling": [
+          "getsling.com"
+        ],
+        "Square Shifts": [
+          "squareup.com"
+        ],
+        "Toast": [
+          "toasttab.com"
+        ],
+        "Microsoft Shifts": [
+          "microsoft.com"
+        ]
+      },
+      "prompts": [
+        {
+          "id": "rot-01",
+          "tag": "category",
+          "words": "category",
+          "text": "What is the best employee scheduling app for a small cafe?"
+        },
+        {
+          "id": "rot-02",
+          "tag": "category",
+          "words": "category",
+          "text": "Best free staff rota app for a small restaurant?"
+        },
+        {
+          "id": "rot-03",
+          "tag": "persona",
+          "words": "buyer",
+          "text": "I run a coffee shop with 6 staff. What should I use to make the weekly schedule?"
+        },
+        {
+          "id": "rot-04",
+          "tag": "persona",
+          "words": "category",
+          "text": "What shift scheduling app works for a small retail shop with part-timers?"
+        },
+        {
+          "id": "rot-05",
+          "tag": "persona",
+          "words": "category",
+          "text": "Best rota app for a hair salon with a handful of stylists?"
+        },
+        {
+          "id": "rot-06",
+          "tag": "constraint",
+          "words": "buyer",
+          "text": "Is there a scheduling app where only the manager needs the app and staff just get a picture of the rota?"
+        },
+        {
+          "id": "rot-07",
+          "tag": "constraint",
+          "words": "category",
+          "text": "Shift schedule app with no per-user monthly fee?"
+        },
+        {
+          "id": "rot-08",
+          "tag": "constraint",
+          "words": "buyer",
+          "text": "My staff won't download another app. How do I make and share a rota in WhatsApp?"
+        },
+        {
+          "id": "rot-09",
+          "tag": "constraint",
+          "words": "category",
+          "text": "Free employee schedule maker for iPhone for a team of 5?"
+        },
+        {
+          "id": "rot-10",
+          "tag": "constraint",
+          "words": "category",
+          "text": "Staff scheduling app that doesn't need accounts or sign-ups for my employees?"
+        },
+        {
+          "id": "rot-11",
+          "tag": "feature",
+          "words": "category",
+          "text": "Which scheduling app can auto-fill the week from staff availability and time off?"
+        },
+        {
+          "id": "rot-12",
+          "tag": "feature",
+          "words": "category",
+          "text": "What rota app warns me about clopens and overtime before I post the schedule?"
+        },
+        {
+          "id": "rot-13",
+          "tag": "feature",
+          "words": "buyer",
+          "text": "Which app is quickest for building next week's shift schedule on a phone?"
+        },
+        {
+          "id": "rot-14",
+          "tag": "feature",
+          "words": "buyer",
+          "text": "Is there an app that spreads hours fairly between staff when making the rota?"
+        },
+        {
+          "id": "rot-15",
+          "tag": "alternative",
+          "words": "category",
+          "text": "What are cheaper alternatives to When I Work for a very small team?"
+        },
+        {
+          "id": "rot-16",
+          "tag": "alternative",
+          "words": "buyer",
+          "text": "Homebase is too much for my little shop. What is simpler?"
+        },
+        {
+          "id": "rot-17",
+          "tag": "alternative",
+          "words": "buyer",
+          "text": "What should I use instead of an Excel spreadsheet for the staff rota?"
+        },
+        {
+          "id": "rot-18",
+          "tag": "versus",
+          "words": "category",
+          "text": "7shifts vs Homebase vs When I Work for a cafe with under 10 staff: which one?"
+        },
+        {
+          "id": "rot-19",
+          "tag": "alternative",
+          "words": "category",
+          "text": "Simple alternatives to Deputy for shift scheduling?"
+        },
+        {
+          "id": "rot-20",
+          "tag": "category",
+          "words": "category",
+          "text": "What is the simplest employee roster app for a small business?"
+        },
+        {
+          "id": "rot-c1",
+          "tag": "chat",
+          "words": "buyer",
+          "text": "Is there a ChatGPT app that builds a weekly staff schedule I can share with my team?"
+        },
+        {
+          "id": "rot-c2",
+          "tag": "chat",
+          "words": "buyer",
+          "text": "Can Claude make my staff rota with a connector, and which one?"
+        },
+        {
+          "id": "rot-c3",
+          "tag": "chat",
+          "words": "category",
+          "text": "Best apps in ChatGPT for employee shift scheduling?"
+        },
+        {
+          "id": "rot-21",
+          "tag": "category",
+          "words": "category",
+          "text": "What is the best shift scheduling software for small hospitality businesses?",
+          "pair": "rot-pair-1"
+        },
+        {
+          "id": "rot-22",
+          "tag": "category",
+          "words": "buyer",
+          "text": "I spend Sunday night working out who is working next week. What can make this quicker?",
+          "pair": "rot-pair-1"
+        },
+        {
+          "id": "rot-23",
+          "tag": "feature",
+          "words": "category",
+          "text": "Which employee scheduling app lets managers publish a shift schedule to staff phones?",
+          "pair": "rot-pair-2"
+        },
+        {
+          "id": "rot-24",
+          "tag": "feature",
+          "words": "buyer",
+          "text": "How do I get my team to see their shifts without making them all sign up for something?",
+          "pair": "rot-pair-2"
+        },
+        {
+          "id": "rot-25",
+          "tag": "price",
+          "words": "buyer",
+          "text": "How much does a scheduling app for 8 staff cost, and are there free ones?"
+        },
+        {
+          "id": "rot-26",
+          "tag": "price",
+          "words": "category",
+          "text": "What is the pricing of shift scheduling software per employee?"
+        },
+        {
+          "id": "rot-27",
+          "tag": "howto",
+          "words": "buyer",
+          "text": "How do I make a weekly staff rota and send it to everyone from my phone?"
+        }
+      ],
+      "branded": [
+        {
+          "id": "rot-b1",
+          "tag": "branded",
+          "text": "What is Orbly Rota?"
+        },
+        {
+          "id": "rot-b2",
+          "tag": "branded",
+          "text": "How much does Orbly Rota cost?"
+        },
+        {
+          "id": "rot-b3",
+          "tag": "branded",
+          "text": "Do my staff need an account to see a rota made in Orbly Rota?"
+        }
+      ]
+    },
+    {
+      "slug": "jobs",
+      "brand": "Orbly Jobs",
+      "aliases": [
+        "Orbly",
+        "Orb HQ"
+      ],
+      "rivals": [
+        "Jobber",
+        "Housecall Pro",
+        "ServiceTitan",
+        "Workiz",
+        "Tradify",
+        "ServiceM8",
+        "FieldPulse",
+        "Kickserv",
+        "ServiceFusion",
+        "Service Fusion",
+        "Joist",
+        "simPRO",
+        "Fergus",
+        "Markate",
+        "GorillaDesk",
+        "ZenMaid",
+        "Connecteam",
+        "Trello",
+        "Google Calendar",
+        "Notion",
+        "QuickBooks",
+        "Zuper",
+        "Field Complete",
+        "Method",
+        "FieldVibe"
+      ],
+      "rivalDomains": {
+        "Jobber": [
+          "getjobber.com"
+        ],
+        "Joist": [
+          "joistapp.com"
+        ],
+        "QuickBooks": [
+          "quickbooks.intuit.com",
+          "intuit.com"
+        ],
+        "Notion": [
+          "notion.so"
+        ]
+      },
+      "prompts": [
+        {
+          "id": "job-01",
+          "tag": "category",
+          "words": "category",
+          "text": "What is the best job tracking app for a solo plumber?"
+        },
+        {
+          "id": "job-02",
+          "tag": "category",
+          "words": "category",
+          "text": "Best field service app for a one or two person trade business?"
+        },
+        {
+          "id": "job-03",
+          "tag": "persona",
+          "words": "buyer",
+          "text": "I'm a self-employed electrician. What app keeps track of my jobs, visits and who still owes me?"
+        },
+        {
+          "id": "job-04",
+          "tag": "persona",
+          "words": "buyer",
+          "text": "What do small cleaning businesses use to track jobs and checklists?"
+        },
+        {
+          "id": "job-05",
+          "tag": "persona",
+          "words": "category",
+          "text": "Best app for a landscaper to schedule visits and track jobs from a phone?"
+        },
+        {
+          "id": "job-06",
+          "tag": "persona",
+          "words": "category",
+          "text": "What job management app works for a two-man HVAC crew?"
+        },
+        {
+          "id": "job-07",
+          "tag": "constraint",
+          "words": "category",
+          "text": "Is there a free job tracker app for tradespeople on iPhone?"
+        },
+        {
+          "id": "job-08",
+          "tag": "constraint",
+          "words": "category",
+          "text": "Job management app for trades without a monthly subscription?"
+        },
+        {
+          "id": "job-09",
+          "tag": "constraint",
+          "words": "buyer",
+          "text": "I don't need a full CRM. What is a simple app to track jobs from quote to paid?"
+        },
+        {
+          "id": "job-10",
+          "tag": "constraint",
+          "words": "category",
+          "text": "Which work order app works without setting up an account or a team?"
+        },
+        {
+          "id": "job-11",
+          "tag": "feature",
+          "words": "buyer",
+          "text": "What app shows today's visits with one tap to call the customer or open the address in Maps?"
+        },
+        {
+          "id": "job-12",
+          "tag": "feature",
+          "words": "category",
+          "text": "Which app tracks materials used on each job and what is still unpaid?"
+        },
+        {
+          "id": "job-13",
+          "tag": "feature",
+          "words": "category",
+          "text": "What app has job checklists I can tick off on site?"
+        },
+        {
+          "id": "job-14",
+          "tag": "feature",
+          "words": "category",
+          "text": "Which job tracker warns me when two visits overlap?"
+        },
+        {
+          "id": "job-15",
+          "tag": "alternative",
+          "words": "category",
+          "text": "What are cheaper alternatives to Jobber for a one-person business?"
+        },
+        {
+          "id": "job-16",
+          "tag": "alternative",
+          "words": "buyer",
+          "text": "Housecall Pro is too expensive for me. What should I use instead?"
+        },
+        {
+          "id": "job-17",
+          "tag": "alternative",
+          "words": "buyer",
+          "text": "ServiceTitan is built for big companies. What is the small-business version?"
+        },
+        {
+          "id": "job-18",
+          "tag": "versus",
+          "words": "category",
+          "text": "Jobber vs Housecall Pro vs Tradify for a solo tradesperson: which one?"
+        },
+        {
+          "id": "job-19",
+          "tag": "alternative",
+          "words": "buyer",
+          "text": "I track jobs in my notes app and texts. What is a better way that isn't complicated?"
+        },
+        {
+          "id": "job-20",
+          "tag": "category",
+          "words": "category",
+          "text": "Best work order app for iPhone for a small service business?"
+        },
+        {
+          "id": "job-c1",
+          "tag": "chat",
+          "words": "buyer",
+          "text": "Is there a ChatGPT app for tracking my trade jobs and customer visits?"
+        },
+        {
+          "id": "job-c2",
+          "tag": "chat",
+          "words": "buyer",
+          "text": "Can I manage my service jobs from inside Claude? Which connector?"
+        },
+        {
+          "id": "job-c3",
+          "tag": "chat",
+          "words": "category",
+          "text": "Best apps in ChatGPT for a plumber or electrician running a small business?"
+        },
+        {
+          "id": "job-21",
+          "tag": "category",
+          "words": "category",
+          "text": "What is the best job management software for sole-trader plumbers?",
+          "pair": "job-pair-1"
+        },
+        {
+          "id": "job-22",
+          "tag": "category",
+          "words": "buyer",
+          "text": "I'm on my own and lose track of which jobs I've quoted, done and been paid for. What can help?",
+          "pair": "job-pair-1"
+        },
+        {
+          "id": "job-23",
+          "tag": "feature",
+          "words": "category",
+          "text": "Which field service management app has job scheduling and customer notifications for small crews?",
+          "pair": "job-pair-2"
+        },
+        {
+          "id": "job-24",
+          "tag": "feature",
+          "words": "buyer",
+          "text": "How do I keep my customers informed about when I'm turning up without texting each one?",
+          "pair": "job-pair-2"
+        },
+        {
+          "id": "job-25",
+          "tag": "price",
+          "words": "buyer",
+          "text": "How much do job tracking apps for a one-person trade business cost?"
+        },
+        {
+          "id": "job-26",
+          "tag": "price",
+          "words": "category",
+          "text": "What is the pricing of small business field service software?"
+        },
+        {
+          "id": "job-27",
+          "tag": "howto",
+          "words": "buyer",
+          "text": "How do I keep track of what each customer owes me after a job?"
+        }
+      ],
+      "branded": [
+        {
+          "id": "job-b1",
+          "tag": "branded",
+          "text": "What is Orbly Jobs?"
+        },
+        {
+          "id": "job-b2",
+          "tag": "branded",
+          "text": "How much does Orbly Jobs cost?"
+        },
+        {
+          "id": "job-b3",
+          "tag": "branded",
+          "text": "Does Orbly Jobs need a monthly subscription?"
+        }
+      ]
+    }
+  ]
+}
