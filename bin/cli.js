@@ -51,7 +51,7 @@ program
   .option('--dry-run', 'Preview changes without applying them')
   .option('-p, --path <path>', 'Target path for installation', process.cwd())
   .option('--with-pm', 'Include PM/management workflows (action items, follow-ups, knowledge capture, etc.)')
-  .option('--without-cookbook', 'Skip Agent Cookbook installation')
+  .option('--without-cookbook', 'No effect: the Agent Cookbook plugin was removed (kept so old scripts still run)')
   .action(async (options) => {
     const mode = options.withPm ? 'Full (Coding + PM)' : 'Coding';
     const spinner = ora(`Initializing Danizee Claude Suite (${mode})...`).start();
@@ -137,7 +137,6 @@ program
       console.log(`  ${status.plugins.persona ? chalk.green('✓') : chalk.red('✗')} Persona testing helpers (/w-persona-test, /ptest)`);
       console.log(`  ${status.plugins.links ? chalk.green('✓') : chalk.red('✗')} Link thread helpers (/w-links, /links)`);
       console.log(`  ${status.plugins.projects ? chalk.green('✓') : chalk.red('✗')} Claude projects rules (.claude/rules/claude-projects.md)`);
-      console.log(`  ${status.plugins.agentCookbook ? chalk.green('✓') : chalk.dim('○')} Agent Cookbook (optional)`);
       console.log(`  ${status.plugins.pmShortcuts ? chalk.green('✓') : chalk.dim('○')} PM Module (optional, --with-pm)`);
 
       printShadowing(status.shadowing);

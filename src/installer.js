@@ -17,7 +17,6 @@ import * as compoundEngineering from './plugins/compound-engineering.js';
 import * as frontendDesign from './plugins/frontend-design.js';
 import * as dotShortcuts from './plugins/dot-shortcuts.js';
 import * as pmShortcuts from './plugins/pm-shortcuts.js';
-import * as agentCookbook from './plugins/agent-cookbook.js';
 import * as terminalAgents from './plugins/terminal-agents.js';
 import * as autoresearch from './plugins/autoresearch.js';
 import * as marathon from './plugins/marathon.js';
@@ -58,7 +57,6 @@ export class DaniZeeSuiteInstaller {
     this.dryRun = options.dryRun || false;
     this.keepSettings = options.keepSettings || false;
     this.withPm = options.withPm || false;
-    this.withoutCookbook = options.withoutCookbook || false;
     // User-level commands live here; a same-named file silently shadows a suite command
     this.homeDir = options.homeDir || os.homedir();
   }
@@ -235,14 +233,6 @@ export class DaniZeeSuiteInstaller {
       dryRun: this.dryRun,
       targetDir: this.targetDir
     }));
-
-    // Install Agent Cookbook (unless opted out)
-    if (!this.withoutCookbook) {
-      results.push(await agentCookbook.install(this.claudeDir, {
-        dryRun: this.dryRun,
-        targetDir: this.targetDir
-      }));
-    }
 
     // Install Terminal Agents MCP server
     results.push(await terminalAgents.install(this.claudeDir, {
@@ -443,7 +433,6 @@ echo "MCP server started. You can now use memory and swarm operations."
         compoundEngineering: false,
         frontendDesign: false,
         dotShortcuts: false,
-        agentCookbook: false,
         pmShortcuts: false,
         terminalAgents: false,
         marathon: false,
@@ -486,7 +475,6 @@ echo "MCP server started. You can now use memory and swarm operations."
     status.plugins.compoundEngineering = await compoundEngineering.isInstalled(this.claudeDir);
     status.plugins.frontendDesign = await frontendDesign.isInstalled(this.claudeDir);
     status.plugins.dotShortcuts = await dotShortcuts.isInstalled(this.claudeDir);
-    status.plugins.agentCookbook = await agentCookbook.isInstalled(this.claudeDir);
     status.plugins.pmShortcuts = await pmShortcuts.isInstalled(this.claudeDir);
     status.plugins.terminalAgents = await terminalAgents.isInstalled(this.claudeDir);
     status.plugins.marathon = await marathon.isInstalled(this.claudeDir);
@@ -498,7 +486,7 @@ echo "MCP server started. You can now use memory and swarm operations."
     status.plugins.projects = await projects.isInstalled(this.claudeDir);
     status.shadowing = await this.checkShadowing();
 
-    // Overall status (core plugins only — PM and cookbook are optional)
+    // Overall status (core plugins only — PM is optional)
     status.installed = status.claudeDir &&
       status.settings &&
       status.shortcuts &&
@@ -520,7 +508,12 @@ echo "MCP server started. You can now use memory and swarm operations."
     await compoundEngineering.uninstall(this.claudeDir);
     await frontendDesign.uninstall(this.claudeDir);
     await dotShortcuts.uninstall(this.claudeDir);
-    await agentCookbook.uninstall(this.claudeDir);
+    // The Agent Cookbook plugin was removed; clear the marker an older install left
+    try {
+      await fs.unlink(path.join(this.claudeDir, 'agent-cookbook.json'));
+    } catch {
+      // Doesn't exist
+    }
     await pmShortcuts.uninstall(this.claudeDir);
     await terminalAgents.uninstall(this.claudeDir, { targetDir: this.targetDir });
     await marathon.uninstall(this.claudeDir);
@@ -619,7 +612,6 @@ echo "MCP server started. You can now use memory and swarm operations."
         'persona',
         'links',
         'projects',
-        ...(this.withoutCookbook ? [] : ['agent-cookbook']),
         ...(this.withPm ? ['pm-shortcuts'] : [])
       ]
     };

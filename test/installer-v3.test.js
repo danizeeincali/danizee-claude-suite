@@ -61,10 +61,10 @@ describe('Installer v3 — Coding Mode (default)', () => {
     }
   });
 
-  it('should have agent-cookbook configured by default', async () => {
-    const installer = new DaniZeeSuiteInstaller({ path: testDir });
-    const status = await installer.check();
-    assert.ok(status.plugins.agentCookbook, 'Agent cookbook should be installed by default');
+  it('should not write any Agent Cookbook config (plugin removed)', async () => {
+    await assert.rejects(fs.access(path.join(testDir, '.claude', 'agent-cookbook.json')));
+    const status = await new DaniZeeSuiteInstaller({ path: testDir }).check();
+    assert.equal('agentCookbook' in status.plugins, false);
   });
 });
 
@@ -137,7 +137,7 @@ describe('Installer v3 — PM Mode (--with-pm)', () => {
   });
 });
 
-describe('Installer v3 — Without Cookbook', () => {
+describe('Installer v3 — --without-cookbook is a no-op', () => {
   let testDir;
 
   before(async () => {
@@ -149,15 +149,20 @@ describe('Installer v3 — Without Cookbook', () => {
     try { await fs.rm(testDir, { recursive: true }); } catch {}
   });
 
-  it('should skip cookbook when withoutCookbook is true', async () => {
+  it('still installs when old scripts pass withoutCookbook', async () => {
     const installer = new DaniZeeSuiteInstaller({
       path: testDir, force: true, withoutCookbook: true
     });
     const result = await installer.install();
     assert.ok(result.success);
+    await assert.rejects(fs.access(path.join(testDir, '.claude', 'agent-cookbook.json')));
+  });
 
-    const status = await installer.check();
-    assert.equal(status.plugins.agentCookbook, false);
+  it('uninstall clears the marker an older install left', async () => {
+    const marker = path.join(testDir, '.claude', 'agent-cookbook.json');
+    await fs.writeFile(marker, '{"enabled":true}', 'utf-8');
+    await new DaniZeeSuiteInstaller({ path: testDir }).uninstall();
+    await assert.rejects(fs.access(marker));
   });
 });
 

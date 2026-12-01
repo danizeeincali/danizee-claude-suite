@@ -47,7 +47,6 @@ Options:
 ```bash
 npx github:danizeeincali/danizee-claude-suite init --force         # Overwrite existing files
 npx github:danizeeincali/danizee-claude-suite init --with-pm       # Include PM workflows
-npx github:danizeeincali/danizee-claude-suite init --without-cookbook  # Skip Agent Cookbook
 npx github:danizeeincali/danizee-claude-suite init --dry-run       # Preview without writing
 ```
 
@@ -695,7 +694,6 @@ npx github:danizeeincali/danizee-claude-suite uninstall     # Remove suite
 | `--force` | Overwrite existing files |
 | `--dry-run` | Preview without writing |
 | `--with-pm` | Include PM workflows |
-| `--without-cookbook` | Skip Agent Cookbook |
 | `--keep-settings` | Preserve settings.json on uninstall |
 | `-p, --path <dir>` | Target directory (default: cwd) |
 
@@ -751,7 +749,6 @@ WORKFLOW-SHORTCUTS.md       Generated reference
 | **Frontend Design** | UI component generation (React/Vue/Svelte) |
 | **Dot Shortcuts** | 24 /w- workflow shortcuts |
 | **PM Shortcuts** | 34 /w- PM workflows (opt-in) |
-| **Agent Cookbook** | Recipe registry integration |
 | **Terminal Agents** | MCP server for tmux + worktree agent orchestration |
 | **Autoresearch** | Autonomous experiment loop skill + hook |
 | **Marathon** | Finish-line runs: helper CLI, JSONL store, gate, budget, compaction hooks, reviewer kit |
