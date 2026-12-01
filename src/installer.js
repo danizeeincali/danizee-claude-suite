@@ -35,6 +35,19 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 /**
+ * Write a file only when nothing is there yet, so `update` never wipes a project-owned file.
+ */
+async function writeIfAbsent(filePath, content) {
+  try {
+    await fs.writeFile(filePath, content, { encoding: 'utf-8', flag: 'wx' });
+    return true;
+  } catch (err) {
+    if (err.code === 'EEXIST') return false;
+    throw err;
+  }
+}
+
+/**
  * DaniZee Suite Installer
  */
 export class DaniZeeSuiteInstaller {
@@ -155,6 +168,9 @@ export class DaniZeeSuiteInstaller {
       'AGENTS.md',
       'IMPLEMENTATION_PLAN.md'
     ];
+    // The project owns these once seeded: AGENTS.md holds its own validation commands and
+    // IMPLEMENTATION_PLAN.md is the loop's live task state. `update` must never overwrite them.
+    const projectOwned = new Set(['AGENTS.md', 'IMPLEMENTATION_PLAN.md']);
 
     for (const file of templateFiles) {
       const sourcePath = path.join(templatesDir, file);
@@ -162,6 +178,10 @@ export class DaniZeeSuiteInstaller {
 
       try {
         const content = await fs.readFile(sourcePath, 'utf-8');
+        if (projectOwned.has(file)) {
+          await writeIfAbsent(destPath, content);
+          continue;
+        }
         await fs.writeFile(destPath, content, 'utf-8');
 
         // Make loop.sh executable
@@ -174,11 +194,10 @@ export class DaniZeeSuiteInstaller {
       }
     }
 
-    // Create .gitkeep in specs directory
-    await fs.writeFile(
+    // Create .gitkeep in specs directory (left alone if the project already has one)
+    await writeIfAbsent(
       path.join(this.targetDir, 'specs', '.gitkeep'),
-      '# Place Ralph specification files here\n',
-      'utf-8'
+      '# Place Ralph specification files here\n'
     );
 
     return {

@@ -148,6 +148,20 @@ export function getNamespace() {
 }
 
 /**
+ * Write a file only when nothing is there yet. Project-owned files (seeds the project then edits)
+ * go through this so `update` never wipes them. The 'wx' flag makes the check and the write one step.
+ */
+async function writeIfAbsent(filePath, content) {
+  try {
+    await fs.writeFile(filePath, content, { encoding: 'utf-8', flag: 'wx' });
+    return true;
+  } catch (err) {
+    if (err.code === 'EEXIST') return false;
+    throw err;
+  }
+}
+
+/**
  * Install Compound Engineering plugin
  */
 export async function install(claudeDir, options = {}) {
@@ -189,16 +203,13 @@ export async function install(claudeDir, options = {}) {
     if (!options.dryRun) {
       await fs.mkdir(path.join(docsDir, subdir), { recursive: true });
 
-      // Create .gitkeep to preserve empty directories
-      await fs.writeFile(
-        path.join(docsDir, subdir, '.gitkeep'),
-        '',
-        'utf-8'
-      );
+      // Create .gitkeep to preserve empty directories (never touch one the project already has)
+      await writeIfAbsent(path.join(docsDir, subdir, '.gitkeep'), '');
     }
   }
 
-  // Create .claude/ralph-candidates.md for Ralph candidate tracking
+  // Seed .claude/ralph-candidates.md for Ralph candidate tracking. The project owns this file
+  // (workflows append RC entries to it), so it is written once and never overwritten by update.
   const ralphCandidatesPath = path.join(claudeDir, 'ralph-candidates.md');
   const ralphCandidatesContent = `# Ralph Candidates
 
@@ -401,7 +412,7 @@ STATUS: PASS|FAIL
 `;
 
   if (!options.dryRun) {
-    await fs.writeFile(ralphCandidatesPath, ralphCandidatesContent, 'utf-8');
+    await writeIfAbsent(ralphCandidatesPath, ralphCandidatesContent);
   }
 
   return {
