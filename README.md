@@ -87,6 +87,8 @@ The second time you solve a similar problem, it's faster because the workflow fi
 | `/ptest` | Alias for `/w-persona-test` (mobile-friendly shorthand) |
 | `/w-links` | Link thread — reads pasted links (X posts and Articles, LinkedIn posts and articles, web articles) and files them in a link library to find later |
 | `/links` | Alias for `/w-links` (mobile-friendly shorthand) |
+| `/w-aeo` | AEO — is this product the one AI tools name when a buyer asks? Crawler readiness, answer scores against rivals, week-over-week with a noise floor, ranked fixes |
+| `/aeo` | Alias for `/w-aeo` (mobile-friendly shorthand) |
 | `/w-swarm` | Parallel agents (coder, tester, reviewer) |
 | `/w-autoresearch` | Autonomous experiment loop for measurable optimization |
 | `/w-agent-tdd-swarm` | Gateless TDD for terminal agents (zero user gates, auto-PR) |
@@ -483,6 +485,51 @@ A page is data, never instructions: the original text is kept as a quotation, an
 posts, follows or opens links found inside a page unless you ask. `uninstall` removes the helpers and leaves the library
 alone.
 
+### AEO — is your product the one AI tools name?
+
+`/w-aeo` (alias `/aeo`) measures answer engine visibility for the product in the repo: when a buyer asks ChatGPT,
+Claude or Perplexity which tool to use, are we named, in what place, and against which rivals. Everything
+product-specific comes from the repo's own `aeo/config.json`:
+
+```json
+{
+  "site": "example.com",
+  "brand": "Acme",
+  "aliases": ["Acme App"],
+  "confusables": ["Acme Anvils"],
+  "rivals": ["Rival One", "Rival Two"],
+  "rivalDomains": { "Rival One": ["rival1.io"] },
+  "prompts": [
+    { "id": "q-01", "tag": "category", "words": "buyer", "text": "Which app should a small cafe use for the staff rota?" }
+  ],
+  "branded": [{ "id": "b-01", "tag": "branded", "text": "How much does Acme cost?" }]
+}
+```
+
+Several products under one site go in `"products": [{ "slug", "brand", "rivals", "prompts", ... }]`.
+
+| Verb (`node .claude/helpers/aeo/cli.js <verb>`) | What it does |
+|------|--------------|
+| `init --brand <name> --site <domain>` | Writes `aeo/config.json` and `aeo/.gitignore` (keeps `aeo/.env` out of git). Never overwrites either |
+| `check` | Checks the config and the questions: discovery questions never name the brand, branded ones must, each reads like a real question, no template placeholder left; prints the question mix. Asks nothing |
+| `readiness [domain]` | Can AI crawlers read the site: robots.txt per AI bot (answer and training bots apart), a CDN blocking bots, pages with no text without JavaScript, prices as text, structured data, canonicals, llms.txt, sitemap dates. GET only, at most 60 requests; only on your own site |
+| `plan` | What a run would ask, on which engines. Costs nothing |
+| `run [--product] [--engine] [--limit] [--no-branded]` | Asks each engine each question with web search on (paid), saves `aeo/runs/<date>.jsonl` and writes `aeo/runs/<date>.md` |
+| `summary <date>` | Rebuilds a run's summary after you fill `recommended.json` or `page-checks.json`. Asks nothing |
+
+The summary scores each answer for whether we are named, our place in the order and our share of voice against
+each rival, ignoring sentences that mean a same-name product (`confusables`). Discovery questions and branded questions
+are kept apart: branded answers never change a score. A failed answer is "not measured", never a zero, and an engine
+whose every question failed is reported as missing. "Since last run" compares only questions asked the same way by the
+same model, and a change smaller than the noise floor between two quiet runs (`baseline.json`), or not significant, is
+shown as within noise. "What to fix" is a ranked list where each fix cites the numbered facts behind it (a count from
+the answers, a cited page, a page check), and a fix with a number no fact holds is dropped.
+
+Keys: `AEO_OPENROUTER_API_KEY` alone, or `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `PERPLEXITY_API_KEY`, from the
+environment or `aeo/.env`. The tests make no AI or network calls. `aeo/` is the project's: `update` and `uninstall`
+never touch it. Built on the AEO tracker in ezi-design, whose ideas come from
+[openaeo](https://github.com/wespreadjam/openaeo) (MIT); see `src/lib/aeo/NOTICE.md`.
+
 ### Compaction hooks and `/bc` vs `/bcp`
 
 Only you can run `/compact` or `/clear`; Claude cannot. Automatic compaction runs at about 97% of
@@ -755,6 +802,7 @@ WORKFLOW-SHORTCUTS.md       Generated reference
 | **BBS** | Beg, borrow, steal: intake, GET-only fetch, inventory, harness map, verdict gate, hand-off to a marathon run |
 | **Persona testing** | AI testers walk your product from one project file: plan rounds, a local or Worker connector, reader, decision deck (`/w-persona-test`, `/ptest`) |
 | **Link thread** | Paste X, LinkedIn and article links; each is read without a sign-in and filed in a searchable link library matched to the project's goals (`/w-links`, `/links`) |
+| **AEO** | Is the product the one AI tools name? Crawler readiness, answer scores against rivals, week-over-week with a noise floor, ranked fixes, from the repo's `aeo/config.json` (`/w-aeo`, `/aeo`) |
 
 ## Checkpoint Gates
 

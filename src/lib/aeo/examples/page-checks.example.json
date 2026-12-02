@@ -1,0 +1,19 @@
+[
+  {
+    "promptId": "q-01",
+    "theirs": "https://www.g2.com/categories/example-category",
+    "ours": "https://example.com/",
+    "checks": {
+      "answersFirst": { "theirs": true, "ours": false },
+      "plainPrices": { "theirs": true, "ours": true },
+      "comparisonTable": { "theirs": true, "ours": false },
+      "honestDate": { "theirs": null, "ours": null }
+    }
+  },
+  {
+    "promptId": "q-07",
+    "theirs": "https://rival-one.example/pricing",
+    "ours": null,
+    "checks": {}
+  }
+]

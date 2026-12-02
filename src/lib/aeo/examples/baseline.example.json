@@ -1,0 +1,6 @@
+{
+  "floorRuns": ["2026-11-24", "2026-11-26"],
+  "shipped": [
+    { "date": "2026-12-03", "what": "Pricing page with prices in plain text", "urls": ["https://example.com/pricing"] }
+  ]
+}

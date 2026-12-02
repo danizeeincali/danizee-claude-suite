@@ -1,0 +1,18 @@
+{
+  "about": "A fake shop for the site readiness check. No network: kit.mjs readiness example-shop.test --fixture <this folder>. URLs not listed answer 404.",
+  "entries": [
+    { "url": "https://example-shop.test/", "ua": "ClaudeBot", "status": 403, "headers": { "content-type": "text/html" }, "body": "blocked.html" },
+    { "url": "https://example-shop.test/", "status": 200, "headers": { "content-type": "text/html" }, "body": "home.html" },
+    { "url": "https://example-shop.test/robots.txt", "status": 200, "headers": { "content-type": "text/plain" }, "body": "robots.txt" },
+    { "url": "https://example-shop.test/sitemap.xml", "status": 200, "headers": { "content-type": "application/xml" }, "body": "sitemap.xml" },
+    { "url": "https://example-shop.test/pricing", "status": 200, "headers": { "content-type": "text/html" }, "body": "pricing.html" },
+    { "url": "https://example-shop.test/features", "status": 200, "headers": { "content-type": "text/html" }, "body": "features.html" },
+    { "url": "https://example-shop.test/app", "status": 200, "headers": { "content-type": "text/html" }, "body": "app.html" },
+    { "url": "https://example-shop.test/old-page", "status": 200, "headers": { "content-type": "text/html" }, "body": "old-page.html" },
+    { "url": "https://example-shop.test/blog/hello", "status": 200, "headers": { "content-type": "text/html" }, "body": "blog.html" },
+    { "url": "https://example-shop.test/blog/broken", "error": "no answer within 15s" },
+    { "url": "https://example-shop.test/privacy", "status": 200, "headers": { "content-type": "text/html" }, "body": "privacy.html" },
+    { "url": "https://example-shop.test/terms", "status": 200, "headers": { "content-type": "text/html" }, "body": "terms.html" },
+    { "url": "https://docs.example-shop.test/", "status": 200, "headers": { "content-type": "text/html" }, "body": "docs.html" }
+  ]
+}

@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+
+User-agent: GPTBot
+User-agent: PerplexityBot
+Disallow: /pricing
+
+Sitemap: https://example-shop.test/sitemap.xml

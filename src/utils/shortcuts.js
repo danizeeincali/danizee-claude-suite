@@ -189,6 +189,7 @@ Use the \`/w-\` prefix for quick workflow invocation:
 | \`/w-bbs [source]\` | Absorb a power from an outside source: intake, fetch, inventory, map, verdict gate, hand-off to a marathon run (alias \`/bbs\`) |
 | \`/w-persona-test [round or read <n>]\` | Persona testing: AI testers walk your product from a project file; plan, publish, read and decide a round (alias \`/ptest\`) |
 | \`/w-links [links, find <words>, goals]\` | Link thread: reads pasted links (X posts and Articles, LinkedIn posts and articles, web articles) and files them in a link library to find later (alias \`/links\`) |
+| \`/w-aeo [setup, readiness, run, report]\` | AEO: is this product the one AI tools name when a buyer asks? Checks the site for AI crawlers, scores answers against rivals, compares week over week with a noise floor and ranks fixes, from the repo's \`aeo/config.json\` (alias \`/aeo\`) |
 | \`/w-background-compound\` | Background write-up + handoff + prune line; commits, never pushes (alias \`/bc\`) |
 | \`/bcp\` | Same as \`/bc\` with \`--push\`: commit, push and merge |
 | \`/w-swarm [task]\` | Parallel agents for rapid implementation |
