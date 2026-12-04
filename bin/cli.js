@@ -136,6 +136,7 @@ program
       console.log(`  ${status.plugins.bbs ? chalk.green('✓') : chalk.red('✗')} BBS helpers (/w-bbs, /bbs)`);
       console.log(`  ${status.plugins.persona ? chalk.green('✓') : chalk.red('✗')} Persona testing helpers (/w-persona-test, /ptest)`);
       console.log(`  ${status.plugins.links ? chalk.green('✓') : chalk.red('✗')} Link thread helpers (/w-links, /links)`);
+      console.log(`  ${status.plugins.hotreload ? chalk.green('✓') : chalk.red('✗')} Swift hot reload helpers (/w-hotreload, /hr)`);
       console.log(`  ${status.plugins.aeo ? chalk.green('✓') : chalk.red('✗')} AEO helper (/w-aeo, /aeo)`);
       console.log(`  ${status.plugins.projects ? chalk.green('✓') : chalk.red('✗')} Claude projects rules (.claude/rules/claude-projects.md)`);
       console.log(`  ${status.plugins.pmShortcuts ? chalk.green('✓') : chalk.dim('○')} PM Module (optional, --with-pm)`);

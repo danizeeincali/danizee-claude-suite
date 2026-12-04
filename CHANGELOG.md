@@ -4,6 +4,18 @@ Releases are version tags with a GitHub release; the suite is no longer publishe
 (npm stays at 4.1.0). Versions 4.2.0 to 4.5.0 were set in `package.json` but never published
 or tagged, so 4.6.0 is the first release after 4.1.0 and carries all of them.
 
+## 4.12.0 — 2026-12-04
+
+### Added
+- **`/w-hotreload`** (alias `/hr`) and the `hotreload` helper (`.claude/helpers/hotreload/hotreload.sh`): simulator-only
+  Swift hot reload for coding agents on a Mac, moved here from ezi-design's `tools/hotreload` (first tried in Rota).
+  InjectionLite 3.0.3 (MIT, see `src/lib/hotreload/NOTICE.md`) is built as a separate library and inserted at launch
+  with `SIMCTL_CHILD_DYLD_INSERT_LIBRARIES`; the hot reload build is a Debug build into `.hotreload/DerivedData` with its
+  settings on the xcodebuild command line, so project.yml and Release builds never change. `setup` adds
+  `<App>/Debug/HotReload.swift` (its code inside `#if DEBUG`) and the .gitignore lines; `wait <file>` prints one JSON
+  line per save and exits 0 reloaded (with `redrawn`), 1 failed (`file:line` errors, or `"action":"rebuild"` for a
+  changed type shape), 2 timeout, 3 not running. `build` and `loader` refuse while any other xcodebuild runs.
+
 ## 4.11.0 — 2026-12-01
 
 ### Added
