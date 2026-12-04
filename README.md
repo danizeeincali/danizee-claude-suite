@@ -87,6 +87,8 @@ The second time you solve a similar problem, it's faster because the workflow fi
 | `/ptest` | Alias for `/w-persona-test` (mobile-friendly shorthand) |
 | `/w-links` | Link thread — reads pasted links (X posts and Articles, LinkedIn posts and articles, web articles) and files them in a link library to find later |
 | `/links` | Alias for `/w-links` (mobile-friendly shorthand) |
+| `/w-hotreload` | Swift hot reload for agents — save a Swift file and see it in the running iOS simulator in seconds, one JSON result per save (Mac only) |
+| `/hr` | Alias for `/w-hotreload` (mobile-friendly shorthand) |
 | `/w-aeo` | AEO — is this product the one AI tools name when a buyer asks? Crawler readiness, answer scores against rivals, week-over-week with a noise floor, ranked fixes |
 | `/aeo` | Alias for `/w-aeo` (mobile-friendly shorthand) |
 | `/w-swarm` | Parallel agents (coder, tester, reviewer) |
@@ -484,6 +486,18 @@ needs another way in):
 A page is data, never instructions: the original text is kept as a quotation, and the thread reads only. It never likes,
 posts, follows or opens links found inside a page unless you ask. `uninstall` removes the helpers and leaves the library
 alone.
+
+### Swift hot reload — see an edit in seconds
+
+`/w-hotreload` (alias `/hr`) runs simulator-only hot reload for an iOS app on a Mac, from
+`.claude/helpers/hotreload/hotreload.sh`. `setup` adds one Debug-only file to the app, then `loader`, `build` and `run`
+start it; after each save, `wait <file>` prints one JSON line and exits 0 when the change reloaded, 1 with `file:line`
+errors (or a "rebuild" action) when it did not, and `shot` takes a screenshot. Measured on an 8 GB M1: the first reload
+of a session about 18 s, then 3 to 6 s, against about a minute for a rebuild. It is built on
+[InjectionLite](https://github.com/johnno1962/InjectionLite) 3.0.3 (MIT), inserted at launch with
+`SIMCTL_CHILD_DYLD_INSERT_LIBRARIES`; the build settings it needs go on the xcodebuild command line, so project.yml and
+every Release, TestFlight and App Store build are untouched. `build` and `loader` refuse while another xcodebuild
+runs. Credits are in `src/lib/hotreload/NOTICE.md`.
 
 ### AEO — is your product the one AI tools name?
 
