@@ -203,6 +203,9 @@ const KEYS = ["id", "tester", "started_utc", "minutes", "width", "finished", "wh
  * `jobs`, `remembered`, `would_pay`, and `sitting` (1 to 9) on a loop or screen.
  */
 export const DEEP_KEYS = ["jobs", "remembered", "would_pay"];
+/** A butler-blind walk's own keys, each optional and read only when given: what the product offered and the answer, the highest ladder rung reached, and whether the walker would leave. */
+export const LADDER_KEYS = ["rung_reached", "offers", "would_leave"];
+export const MAX_RUNG = 99;
 export const SITTINGS = 9;
 
 const empty = (problems) => ({ id: null, tester: null, started_utc: null, minutes: null, width: null, finished: null, why_not_finished: null, loops: null, screens: null, findings: null, first_five: null, come_back: null, questions: null, notes: "", problems });
@@ -234,7 +237,7 @@ export function parseReport(raw, opts) {
     return stripDeep(r, opts);
   }
   for (const k of KEYS) if (!(k in d)) problems.push(`missing key ${k}`);
-  for (const k of Object.keys(d)) if (!KEYS.includes(k) && !DEEP_KEYS.includes(k)) problems.push(`unexpected key ${k} (ignored)`);
+  for (const k of Object.keys(d)) if (!KEYS.includes(k) && !DEEP_KEYS.includes(k) && !LADDER_KEYS.includes(k)) problems.push(`unexpected key ${k} (ignored)`);
 
   const v = reader(problems);
   r.id = v.str("id", d.id, { required: true });
@@ -294,6 +297,9 @@ export function parseReport(raw, opts) {
     });
   if ("remembered" in d) r.remembered = v.obj("remembered", d.remembered, (x) => ({ yes: v.bool("remembered.yes", x.yes), missed: v.list("remembered.missed", x.missed, (m, at) => v.str(at, m, { required: true }), { items: "any" }) }));
   if ("would_pay" in d) r.would_pay = v.obj("would_pay", d.would_pay, (x) => ({ yes: v.bool("would_pay.yes", x.yes), reason: v.str("would_pay.reason", x.reason) }));
+  if ("rung_reached" in d) r.rung_reached = v.int("rung_reached", d.rung_reached, { min: 0, max: MAX_RUNG });
+  if ("offers" in d) r.offers = v.list("offers", d.offers, (x, at) => ({ what: v.str(`${at}: what`, x.what, { required: true }), said: v.yesNo(`${at}: said`, x.said) }));
+  if ("would_leave" in d) r.would_leave = d.would_leave === null ? null : v.bool("would_leave", d.would_leave);
   return stripDeep(r, opts);
 }
 
@@ -354,6 +360,18 @@ function reader(problems) {
         return n;
       }
       return bad(at, x === undefined ? null : x, "0 or 1");
+    },
+    yesNo(at, x) {
+      if (x === "yes" || x === "no") return x;
+      if (typeof x === "string" && ["yes", "no"].includes(x.trim().toLowerCase())) {
+        slip(at, x, x.trim().toLowerCase());
+        return x.trim().toLowerCase();
+      }
+      if (typeof x === "boolean") {
+        slip(at, x, x ? "yes" : "no");
+        return x ? "yes" : "no";
+      }
+      return bad(at, x === undefined ? null : x, "yes or no");
     },
     severity(at, x) {
       if (SEVERITY.includes(x)) return x;

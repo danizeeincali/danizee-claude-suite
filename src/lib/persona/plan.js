@@ -4,7 +4,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { checkProject, withDefaults, jobFits, touches } from "./project.js";
+import { MODES, checkProject, withDefaults, jobFits, touches } from "./project.js";
 import { rngFor, shuffle } from "./rng.js";
 import { writeAtomic } from "./fsx.js";
 import { REPORT_NAME } from "./report-shape.js";
@@ -33,8 +33,10 @@ export function walkId(round, n, persona, door) {
 }
 
 /**
- * `planRound(project, { round, walks, jobsPerWalk, seed = "r<round>", side = false, only = {doors, personas, jobs}, history })`
- * → `{ round, kind, seed, avoid, known, walks: [{ id, persona, door, jobs, width }] }`. `history` is the walks of earlier
+ * `planRound(project, { round, walks, jobsPerWalk, seed = "r<round>", side = false, mode, only = {doors, personas, jobs}, history })`
+ * → `{ round, kind, seed, avoid, known, walks: [{ id, persona, door, jobs, width, mode?, rung? }] }`. A butler-blind walk
+ * (`mode`, else the project's `defaults.mode`) carries one job and `mode: "butler-blind"`; a walk whose door starts on a
+ * ladder rung carries `rung`. Neither key is there otherwise, so a plain round reads as it always has. `history` is the walks of earlier
  * rounds (`historyOf(rounds.json)`): a pair used there is not used again until every pair has been, and jobs used there
  * come after jobs not yet used.
  */
@@ -49,7 +51,11 @@ export function planRound(projectIn, opts = {}) {
   if (!Number.isInteger(round) || round < 1) fail(`The round must be a whole number of 1 or more, not ${JSON.stringify(round)}.`);
   const walks = opts.walks ?? project.defaults.walks;
   if (!Number.isInteger(walks) || walks < 1 || walks > MAX_WALKS) fail(`The number of walks must be a whole number from 1 to ${MAX_WALKS}, not ${JSON.stringify(walks)}.`);
-  const jobsPerWalk = opts.jobsPerWalk ?? project.defaults.jobs_per_walk;
+  const mode = opts.mode ?? project.defaults.mode;
+  if (!MODES.includes(mode)) fail(`The mode must be "tasks" or "butler-blind", not ${JSON.stringify(mode)}.`);
+  const blind = mode === "butler-blind";
+  // A butler-blind walker came for one job: a second one would be the brief, not the product, moving them along.
+  const jobsPerWalk = blind ? 1 : opts.jobsPerWalk ?? project.defaults.jobs_per_walk;
   if (!Number.isInteger(jobsPerWalk) || jobsPerWalk < 1) fail(`The jobs per walk must be a whole number of 1 or more, not ${JSON.stringify(jobsPerWalk)}.`);
   const seed = opts.seed ?? `r${round}`;
   const avoid = side ? [...project.fixing] : [];
@@ -129,7 +135,10 @@ export function planRound(projectIn, opts = {}) {
     seed,
     avoid,
     known: project.known.map((k) => k.id),
-    walks: best.out.map((w, i) => ({ id: walkId(round, i + 1, w.persona, w.door), persona: w.persona, door: w.door, jobs: w.jobs, width: widths[i % widths.length] })),
+    walks: best.out.map((w, i) => {
+      const rung = project.doors.find((d) => d.id === w.door)?.rung ?? null;
+      return { id: walkId(round, i + 1, w.persona, w.door), persona: w.persona, door: w.door, jobs: w.jobs, width: widths[i % widths.length], ...(blind ? { mode } : {}), ...(rung === null ? {} : { rung }) };
+    }),
   };
 }
 
@@ -164,6 +173,7 @@ export function checkCoverage(plan, projectIn, { only = {} } = {}) {
     if (door && touches(door.areas, avoid)) problems.push(`walk ${w.id}: door "${door.id}" touches ${door.areas.filter((a) => avoid.includes(a)).join(", ")}, which is being fixed`);
     const jobs = Array.isArray(w.jobs) ? w.jobs : [];
     if (new Set(jobs).size !== jobs.length) problems.push(`walk ${w.id}: gets the same job twice`);
+    if (w.mode === "butler-blind" && jobs.length > 1) problems.push(`walk ${w.id}: a butler-blind walk carries one job, not ${jobs.length}`);
     if (door && !door.site_only && jobs.length === 0) problems.push(`walk ${w.id}: has no job, and door "${door.id}" needs one`);
     for (const id of jobs) {
       const job = project.jobs.find((j) => j.id === id);

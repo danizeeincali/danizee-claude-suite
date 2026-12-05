@@ -17,7 +17,7 @@ import { collect } from "./read.js";
 import { deliver } from "./deliver.js";
 import { startServer } from "./serve.js";
 import { MIN_KEY_CHARS } from "./http.js";
-import { stripDeep } from "./report-shape.js";
+import { MAX_REPORT_BYTES, show, stripDeep, stripFragments, submissionProblems, unreadableProblem } from "./report-shape.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const DEFAULT_DIR = "persona-testing";
@@ -37,9 +37,9 @@ const refuse = (m) => {
   throw new CliError(m, 2);
 };
 
-const USAGE = "Verbs: init, check, plan, serve, worker, connect, publish, bundle, note, notes-clear, status, questions, answer, close, fetch, read, deliver, known (add|list|drop), fixing (set|clear). Every verb takes --dir <folder> (default persona-testing).";
-const VALUE_FLAGS = new Set(["dir", "url", "product", "round", "walks", "jobs", "seed", "doors", "personas", "jobs-only", "port", "db", "out", "name", "id", "picks", "instead", "area", "host"]);
-const BOOL_FLAGS = new Set(["side", "replan", "reopen", "show-keys", "offline"]);
+const USAGE = "Verbs: init, check, plan, serve, worker, connect, publish, bundle, note, notes-clear, status, questions, answer, close, fetch, import, read, deliver, known (add|list|drop), fixing (set|clear). Every verb takes --dir <folder> (default persona-testing).";
+const VALUE_FLAGS = new Set(["dir", "url", "product", "round", "walks", "jobs", "seed", "doors", "personas", "jobs-only", "port", "db", "out", "name", "id", "picks", "instead", "area", "host", "mode", "walk", "file"]);
+const BOOL_FLAGS = new Set(["side", "replan", "reopen", "show-keys", "offline", "replace"]);
 
 /** `{ flags, rest }` from argv: `--name value`, `--name=value`, booleans, and the words left over. */
 export function parseArgs(argv) {
@@ -182,7 +182,7 @@ async function plan(dir, flags, io) {
   const round = intFlag(flags, "round", { required: true });
   const project = loadProject(dir);
   const only = { doors: listFlag(flags, "doors"), personas: listFlag(flags, "personas"), jobs: listFlag(flags, "jobs-only") };
-  const p = planRound(project, { round, walks: intFlag(flags, "walks"), jobsPerWalk: intFlag(flags, "jobs"), seed: flags.seed, side: flags.side === true, only, history: historyOf(readRounds(dir), round) });
+  const p = planRound(project, { round, walks: intFlag(flags, "walks"), jobsPerWalk: intFlag(flags, "jobs"), seed: flags.seed, side: flags.side === true, ...(flags.mode === undefined ? {} : { mode: flags.mode }), only, history: historyOf(readRounds(dir), round) });
   const keep = await reportedOnServer(dir, round, flags, io);
   // Every brief and the guide must render before anything is written, so rounds.json and briefs/ never fall out of step.
   const draft = recordRound(dir, p, { replan: flags.replan === true, keep, dryRun: true });
@@ -195,7 +195,7 @@ async function plan(dir, flags, io) {
   const recorded = recordRound(dir, p, { replan: flags.replan === true, keep });
   const written = writeRound(dir, project, recorded);
   const sent = readRounds(dir).rounds[String(round)]?.published === true;
-  return { round, ...(sent ? { next: `Round ${round} was published before: run publish --round ${round} again so the tester gets these briefs.` } : {}), kind: recorded.kind, seed: recorded.seed, avoid: recorded.avoid, walks: recorded.walks.map((w) => ({ id: w.id, persona: w.persona, door: w.door, jobs: w.jobs, width: w.width })), briefs: rel(io.cwd, written.folder), guide: rel(io.cwd, written.guide), coverage: checkCoverage(recorded, project, { only }) };
+  return { round, ...(sent ? { next: `Round ${round} was published before: run publish --round ${round} again so the tester gets these briefs.` } : {}), kind: recorded.kind, seed: recorded.seed, avoid: recorded.avoid, walks: recorded.walks.map((w) => ({ id: w.id, persona: w.persona, door: w.door, jobs: w.jobs, width: w.width, ...(w.mode ? { mode: w.mode } : {}), ...(Number.isInteger(w.rung) ? { rung: w.rung } : {}) })), briefs: rel(io.cwd, written.folder), guide: rel(io.cwd, written.guide), coverage: checkCoverage(recorded, project, { only }) };
 }
 
 async function serve(dir, flags, io) {
@@ -369,6 +369,42 @@ function plannedHere(dir, r) {
 }
 const reportsHere = (dir, r) => fs.existsSync(path.join(dir, "reports")) && fs.readdirSync(path.join(dir, "reports")).some((f) => f.startsWith(`r${r}-`));
 
+/**
+ * Brings in one walk's report from outside the connector (a tester that files a GitHub issue, an email, a pasted file):
+ * the text is stripped of sign-in paths and keys before anything else, read by the same rules as a handed-in report, and
+ * written to `reports/<walk>.md` only when the walk is planned in the round, the report is readable and its id is this
+ * walk's. Other problems are listed, as `read` would list them, and do not stop it.
+ */
+function importReport(dir, flags, io) {
+  if (!flags.round || !flags.walk || !flags.file) bad("import needs --round, --walk and --file, like: import --round 3 --walk r3-01-cafe-owner-cold-app --file issue.md");
+  const round = roundOf(flags);
+  const walk = String(flags.walk);
+  const entry = readRounds(dir).rounds[String(round)];
+  if (!entry) bad(notPlanned(round));
+  if (!(Array.isArray(entry.walks) ? entry.walks : []).some((w) => w?.id === walk)) bad(`${show(walk.slice(0, 80))} is not a walk of round ${round}: use a walk id from rounds.json.`);
+  const file = path.resolve(io.cwd, flags.file);
+  let st;
+  try {
+    st = fs.statSync(file);
+  } catch {
+    bad(`${flags.file} could not be read.`);
+  }
+  if (!st.isFile()) bad(`${flags.file} is not a file.`);
+  if (st.size > MAX_REPORT_BYTES) refuse(`${flags.file} is over 1 MB: a report is far smaller, so this is not one.`);
+  const opts = stripOpts(dir, io.env);
+  const text = stripFragments(fs.readFileSync(file, "utf8"), opts);
+  const { report, problems } = submissionProblems(text, walk, opts);
+  const unreadable = unreadableProblem(report);
+  if (unreadable) refuse(`Nothing was imported: the report for ${walk} has ${unreadable}. Ask the tester to put the report in one fenced json block.`);
+  const wrongId = problems.find((p) => /^id: .* is not this walk's id/.test(p));
+  if (wrongId) refuse(`Nothing was imported: ${wrongId}. Check which walk this report is for.`);
+  const out = path.join(dir, "reports", `${walk}.md`);
+  if (fs.existsSync(out) && flags.replace !== true) refuse(`${walk} already has a report: add --replace to put this one in its place.`);
+  fs.mkdirSync(path.dirname(out), { recursive: true });
+  writeAtomic(out, text);
+  return { round, walk, file: rel(io.cwd, out), problems, next: `Run read --round ${round} when the round's reports are in.` };
+}
+
 function fixing(dir, rest) {
   const [sub, ...words] = rest;
   if (sub === "clear") return editProject(dir, (obj) => ((obj.fixing = []), { fixing: [] }));
@@ -476,6 +512,9 @@ export async function run(argv, io = {}) {
         if (unlisted.length) result = { ...result, missing: [...result.missing, ...unlisted], next: `${unlisted.length} planned ${unlisted.length === 1 ? "walk is" : "walks are"} not on the server: run publish --round ${r} to send ${unlisted.length === 1 ? "it" : "them"}.` };
         break;
       }
+      case "import":
+        result = importReport(dir, flags, ctx);
+        break;
       case "read": {
         const r = roundOf(flags);
         if (!plannedHere(dir, r) && !reportsHere(dir, r)) bad(notPlanned(r));
