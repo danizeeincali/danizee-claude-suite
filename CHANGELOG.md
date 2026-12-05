@@ -4,6 +4,17 @@ Releases are version tags with a GitHub release; the suite is no longer publishe
 (npm stays at 4.1.0). Versions 4.2.0 to 4.5.0 were set in `package.json` but never published
 or tagged, so 4.6.0 is the first release after 4.1.0 and carries all of them.
 
+## 4.12.1 — 2026-12-05
+
+### Fixed
+- **Hot reload works on the first build of a fresh checkout.** On Dani's Mac the first full build left a cut-off
+  `.xcactivitylog` (it fails `gunzip -t`, though xcodebuild exited 0), so InjectionLite found no compile commands and
+  the first reload timed out until a second build. `build` now checks the newest log and builds once more (a few
+  seconds) when it is cut off, `run` passes the newest whole log, and `hotreload.sh buildlog` prints it.
+- **`wait <file>` says "rebuild" at once when the build log can't be read,** instead of timing out after 30 s: a
+  failure InjectionLite ties to no file now answers any file, and "Could not locate command for …" is read as
+  `"reason":"no-build-log","action":"rebuild"`.
+
 ## 4.12.0 — 2026-12-04
 
 ### Added

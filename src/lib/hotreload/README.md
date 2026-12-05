@@ -45,7 +45,8 @@ hint: check that `.hotReloadable()` is on the root view, and take the screenshot
 `{"result":"failed","reason":"compile","action":"fix","errors":[...]}`. Exit codes: 0 reloaded,
 1 failed, 2 no result within `HOTRELOAD_TIMEOUT` seconds (30), 3 hot reload not running.
 `events` shows the last 20 events; the raw app output is `.hotreload/app.log`, and `build` keeps
-its full output in `.hotreload/build.log` and prints only errors and warnings. One save can
+its full output in `.hotreload/build.log` and prints only errors and warnings. If the build's log comes out cut off
+(it happens on a first build), `build` builds once more; `buildlog` prints the log hot reload reads. One save can
 trigger two recompiles; `wait` returns on the first result.
 
 ## What reloads and what needs a rebuild

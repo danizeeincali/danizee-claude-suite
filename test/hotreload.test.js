@@ -1,7 +1,8 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
-import { mkdtempSync, writeFileSync, appendFileSync, mkdirSync, readFileSync, existsSync, statSync } from "node:fs";
+import { mkdtempSync, writeFileSync, appendFileSync, mkdirSync, readFileSync, existsSync, statSync, utimesSync } from "node:fs";
+import { gzipSync } from "node:zlib";
 import path from "node:path";
 import os from "node:os";
 import { execFileSync, spawnSync } from "node:child_process";
@@ -66,6 +67,15 @@ describe("hotreload: event parser", () => {
     assert.equal(createParser({ now: clock().now }).push("🔥 ⚠️ Logs dir not initialised. Edit a file and build your project.")[0].reason, "no-build-log");
   });
 
+  it("marks a file InjectionLite cannot find in the build log as needing a rebuild", () => {
+    const p = createParser({ now: clock().now });
+    const ev = p.push("🔥 ⚠️ Could not locate command for /Users/demi/code/rota-hr/Rota/Screens/FirstRunViews.swift. Try a clean build.")[0];
+    assert.equal(ev.event, "failed");
+    assert.equal(ev.file, "FirstRunViews.swift");
+    assert.equal(ev.reason, "no-build-log");
+    assert.equal(ev.action, "rebuild");
+  });
+
   it("reports the SwiftUI redraw and ignores unrelated app output", () => {
     const p = createParser({ now: clock().now });
     assert.equal(p.push("🔥 ✨ Redrawn 3")[0].generation, 3);
@@ -125,6 +135,15 @@ describe("hotreload: wait", () => {
     assert.match(n.hint, /hotReloadable/);
   });
 
+  it("answers any file with a failure that names no file (no readable build log) instead of timing out", async () => {
+    const { events, add } = setup();
+    add({ ts: "2026-12-04T08:00:01.000Z", event: "failed", file: null, reason: "no-build-log", action: "rebuild" });
+    const r = await waitForReload({ events, file: "FirstRunViews.swift", since, timeoutMs: 300, ...fast });
+    assert.equal(r.code, 1);
+    assert.equal(r.event.reason, "no-build-log");
+    assert.match(r.hint, /rebuild/);
+  });
+
   it("returns 3 when hot reload is not running", async () => {
     assert.equal((await waitForReload({ events: path.join(os.tmpdir(), "no-such-hr", "events.jsonl"), since: 0, timeoutMs: 50, ...fast })).code, 3);
   });
@@ -171,6 +190,25 @@ describe("hotreload: hotreload.sh", () => {
     assert.equal(readFileSync(path.join(dir, ".gitignore"), "utf8"), "build/\n.hotreload/\n.claude/helpers/hotreload/Loader/.swiftpm/\n");
     writeFileSync(path.join(dir, "Rota", "RotaApp.swift"), "WindowGroup { ContentView().hotReloadable() }\n");
     assert.match(execFileSync("bash", [SCRIPT, "setup"], { cwd: dir, env: env(dir), encoding: "utf8" }), /is on the root view/);
+  });
+
+  it("reads the newest whole build log and skips a cut-off one", () => {
+    const dir = fakeApp();
+    const logs = path.join(dir, ".hotreload", "DerivedData", "Logs", "Build");
+    mkdirSync(logs, { recursive: true });
+    const good = path.join(logs, "good.xcactivitylog");
+    writeFileSync(good, gzipSync(Buffer.from("compile commands")));
+    const cut = path.join(logs, "cut.xcactivitylog");
+    writeFileSync(cut, gzipSync(Buffer.from("x".repeat(5000) + Math.random())).subarray(0, 20));
+    utimesSync(good, new Date(Date.now() - 60_000), new Date(Date.now() - 60_000));
+    const out = execFileSync("bash", [SCRIPT, "buildlog"], { cwd: dir, env: env(dir), encoding: "utf8" }).trim();
+    assert.equal(out, good);
+  });
+
+  it("builds once more when the newest build log is cut off", () => {
+    const src = readFileSync(SCRIPT, "utf8");
+    const build = src.slice(src.indexOf("cmd_build()"), src.indexOf("stop_follower()"));
+    assert.match(build, /gunzip -t "\$newest"[\s\S]*"\$\{cmd\[@\]\}"/);
   });
 
   it("keeps macOS bash 3.2 safe and refuses an unknown command", () => {
