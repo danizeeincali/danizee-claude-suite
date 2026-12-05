@@ -58,6 +58,9 @@ export function createParser({ now = () => new Date() } = {}) {
       sizeTypes.push(m[1]);
     } else if (/Size of a type changed over injection.*blocked/.test(body)) {
       out.push(stamp({ event: "failed", file, reason: "type-shape", action: "rebuild", types: sizeTypes }));
+    } else if ((m = /Could not locate command for (\S+)/.exec(body))) {
+      // The build log has no compile command for this file (seen with a cut-off log): rebuild.
+      out.push(stamp({ event: "failed", file: m[1].replace(/[.,:]+$/, "").split("/").pop(), reason: "no-build-log", action: "rebuild" }));
     } else if (/Logs dir not initialised|Log scanning failed/.test(body)) {
       out.push(stamp({ event: "failed", file, reason: "no-build-log", action: "rebuild" }));
     } else if ((m = /✨ Redrawn (\d+)/.exec(body))) {
@@ -87,7 +90,8 @@ export async function waitForReload({ events, file, since, timeoutMs = 30000, po
   let failureSeenAt = 0;
   for (;;) {
     if (!existsSync(events)) return { code: 3, hint: "Hot reload is not running here. Start it with .claude/helpers/hotreload/hotreload.sh run." };
-    const list = readEvents(events).filter((e) => Date.parse(e.ts) >= since && sameFile(file, e.file));
+    // A failure InjectionLite can't tie to a file (no readable build log) is the answer for any file.
+    const list = readEvents(events).filter((e) => Date.parse(e.ts) >= since && (sameFile(file, e.file) || (e.event === "failed" && !e.file)));
     let last = null;
     for (const e of list) if (["reloaded", "failed", "compiling"].includes(e.event)) last = e;
     if (last?.event === "reloaded") {

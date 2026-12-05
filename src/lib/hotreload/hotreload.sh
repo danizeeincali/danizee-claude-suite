@@ -13,6 +13,7 @@
 #   hotreload.sh events [n]  the last n events, one JSON line each
 #   hotreload.sh shot [png]  screenshot of the hot reload simulator (relative names go in .hotreload/)
 #   hotreload.sh status      what is built and running
+#   hotreload.sh buildlog    the newest whole build log, the one hot reload reads
 #   hotreload.sh stop        quit the app and the event log
 #   hotreload.sh plan        print the commands, run nothing (works on Linux)
 set -euo pipefail
@@ -62,9 +63,14 @@ loader_path() {
     -type f 2>/dev/null | head -1
 }
 
+# The newest build log that is a whole gzip file. A fresh build can leave a cut-off log (seen on
+# Dani's Mac: 40,960 bytes, fails gunzip -t, though xcodebuild exited 0), and InjectionLite then
+# cannot find any compile command, so a cut-off log is skipped.
 newest_build_log() {
   if [ "$DRY" = 1 ]; then echo "$DD/Logs/Build/<newest>.xcactivitylog"; return; fi
-  ls -t "$DD"/Logs/Build/*.xcactivitylog 2>/dev/null | head -1
+  ls -t "$DD"/Logs/Build/*.xcactivitylog 2>/dev/null | while IFS= read -r f; do
+    if gunzip -t "$f" 2>/dev/null; then echo "$f"; break; fi
+  done || true   # with pipefail, no logs (or ls cut short by break) must not stop the script
 }
 
 cmd_loader() {
@@ -92,6 +98,14 @@ cmd_build() {
   (cd "$APP_ROOT" && "${cmd[@]}") > "$STATE/build.log" 2>&1 || rc=$?
   grep -E '(error|warning): ' "$STATE/build.log" | grep -Ev 'swift-frontend|-frontend ' | sort -u | head -40 || true
   if [ "$rc" -ne 0 ]; then echo "hotreload: build failed (exit $rc). Full log: $STATE/build.log" >&2; exit "$rc"; fi
+  # A cut-off newest log leaves hot reload without compile commands. A second (incremental, a few
+  # seconds) build writes a fresh one; do that once.
+  local newest; newest="$(ls -t "$DD"/Logs/Build/*.xcactivitylog 2>/dev/null | head -1)"
+  if [ -n "$newest" ] && ! gunzip -t "$newest" 2>/dev/null; then
+    echo "hotreload: the build log was cut off; building once more so hot reload can read it." >&2
+    (cd "$APP_ROOT" && "${cmd[@]}") >> "$STATE/build.log" 2>&1 || { echo "hotreload: second build failed. Full log: $STATE/build.log" >&2; exit 1; }
+  fi
+  [ -n "$(newest_build_log)" ] || echo "hotreload: no readable build log yet; hot reload will ask for a rebuild." >&2
   echo "hotreload: build ok. Full log: $STATE/build.log"
 }
 
@@ -192,8 +206,9 @@ case "${1:-}" in
     # A relative name goes under .hotreload, which git ignores.
     out="${2:-shot.png}"; case "$out" in /*) ;; *) out="$STATE/$out" ;; esac; mkdir -p "$(dirname "$out")"
     run xcrun simctl io "$(udid)" screenshot "$out" ;;
+  buildlog) newest_build_log ;;
   status) cmd_status ;;
   stop) cmd_stop ;;
   plan) DRY=1; echo "# loader"; cmd_loader; echo "# build"; cmd_build; echo "# run"; cmd_run ;;
-  *) die "usage: hotreload.sh setup|loader|build|run|wait [file]|events [n]|shot [png]|status|stop|plan" ;;
+  *) die "usage: hotreload.sh setup|loader|build|run|wait [file]|events [n]|shot [png]|status|buildlog|stop|plan" ;;
 esac
