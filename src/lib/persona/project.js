@@ -10,18 +10,22 @@ export const PROJECT_FILE = "project.json";
 /** An id: lower-case letters, digits and single hyphens. */
 export const ID_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-export const DEFAULTS = { walks: 12, jobs_per_walk: 2, minutes: 30, widths: [1280, 500] };
+export const DEFAULTS = { walks: 12, jobs_per_walk: 2, minutes: 30, widths: [1280, 500], mode: "tasks" };
+/** How a walk is told to use the product: "tasks" follows the jobs' steps; "butler-blind" asks only for the one job it came for, never what else the product can do, and says yes or no to what the product offers as the persona would. */
+export const MODES = ["tasks", "butler-blind"];
 export const TARGETS = { loops: 5, within_minutes: 30, first_aha_seconds: 120, stalls: 0 };
 
-const TOP_KEYS = ["kind", "v", "product", "rules", "rig", "secret_paths", "personas", "doors", "jobs", "known", "fixing", "defaults", "targets", "words"];
+const TOP_KEYS = ["kind", "v", "product", "rules", "rig", "secret_paths", "personas", "doors", "jobs", "known", "fixing", "defaults", "targets", "words", "ladder"];
 const PRODUCT_KEYS = ["name", "what", "tester"];
 const PERSONA_KEYS = ["id", "name", "role", "context", "voice", "facts", "tags"];
-const DOOR_KEYS = ["id", "label", "family", "start", "steps", "areas", "needs", "site_only", "reader", "exclusive"];
+const DOOR_KEYS = ["id", "label", "family", "start", "steps", "areas", "needs", "site_only", "reader", "exclusive", "rung"];
 const JOB_KEYS = ["id", "title", "areas", "steps", "for", "doors"];
 const STEP_KEYS = ["do", "done_when"];
 const FOR_KEYS = ["roles", "tags", "personas"];
 const KNOWN_KEYS = ["id", "text", "instead", "area"];
-const DEFAULT_KEYS = ["walks", "jobs_per_walk", "minutes", "widths"];
+const DEFAULT_KEYS = ["walks", "jobs_per_walk", "minutes", "widths", "mode"];
+const LADDER_KEYS = ["rungs"];
+const RUNG_KEYS = ["id", "name", "place"];
 const TARGET_KEYS = ["loops", "within_minutes", "first_aha_seconds", "stalls"];
 const WORDS_KEYS = ["loop", "steps", "who"];
 const WORD_STEP_KEYS = ["saw", "used", "reacted", "invented"];
@@ -74,6 +78,8 @@ function run(o, bad) {
   const jobs = list(o.jobs, "jobs", bad, true, "Add at least one job: something the tester tries to get done.");
   const known = list(o.known, "known", bad, false);
 
+  const rungs = ladderRungs(o.ladder, bad);
+
   const personaIds = idSet(personas, "personas", PERSONA_KEYS, bad, (p, at) => {
     reqStr(p, "name", at, bad, "The person's name.");
     reqStr(p, "role", at, bad, 'Their role, like "owner".');
@@ -91,6 +97,12 @@ function run(o, bad) {
     for (const k of ["site_only", "exclusive"]) if (d[k] !== undefined && typeof d[k] !== "boolean") bad(`${at}.${k}`, `${k} must be true or false.`, `Set ${k} to true or false.`);
     strList(d.steps, `${at}.steps`, bad);
     strList(d.areas, `${at}.areas`, bad, (s) => (ID_RE.test(s) ? null : "an area is a lower-case slug like \"billing\""));
+    if (d.rung !== undefined && d.rung !== null) {
+      const r = rungs?.get(d.rung);
+      if (!rungs) bad(`${at}.rung`, "A door's rung needs a ladder in the project file.", 'Add "ladder": {"rungs": [{"id": 0, "name": "..."}]}, or remove the rung.');
+      else if (!Number.isInteger(d.rung) || !r) bad(`${at}.rung`, `rung ${clip(d.rung)} is not a rung of the ladder.`, `Use one of: ${[...rungs.keys()].join(", ")}.`);
+      else if (!r.place) bad(`${at}.rung`, `rung ${d.rung} (${r.name}) is a move, not a place: nobody starts a walk on it.`, `Use a rung that is a place: ${[...rungs.values()].filter((x) => x.place).map((x) => x.id).join(", ")}.`);
+    }
     const hasSteps = Array.isArray(d.steps) && d.steps.some(isStr);
     if (!isStr(d.start) && !hasSteps) bad(at, "A door needs a start address or steps.", 'Add "start": "https://..." or "steps": ["..."].');
   });
@@ -126,6 +138,7 @@ function run(o, bad) {
   sub(o.defaults, "defaults", DEFAULT_KEYS, bad, (d) => {
     for (const k of ["walks", "jobs_per_walk", "minutes"]) if (d[k] !== undefined && !isInt(d[k])) bad(`defaults.${k}`, `${k} must be a whole number of at least 1.`, `Set ${k} to a number like ${DEFAULTS[k]}.`);
     if (d.widths !== undefined && !(Array.isArray(d.widths) && d.widths.length > 0 && d.widths.every(isInt))) bad("defaults.widths", "widths must be a list of window widths in pixels.", "Write [1280, 500].");
+    if (d.mode !== undefined && !MODES.includes(d.mode)) bad("defaults.mode", `mode must be "tasks" or "butler-blind", not ${clip(d.mode)}.`, 'Set "mode": "tasks" to follow the jobs\' steps, or "butler-blind" to ask only for the job the persona came for.');
   });
   sub(o.targets, "targets", TARGET_KEYS, bad, (t) => {
     for (const k of TARGET_KEYS) if (t[k] !== undefined && !isNum(t[k])) bad(`targets.${k}`, `${k} must be a number, 0 or more.`, `Set ${k} to a number like ${TARGETS[k]}.`);
@@ -141,6 +154,29 @@ function run(o, bad) {
       }
     }
   });
+}
+
+/** The ladder's rungs by id (`{name, place}`), or null when the project has no ladder. */
+function ladderRungs(v, bad) {
+  if (v === undefined || v === null) return null;
+  if (!isObj(v)) {
+    bad("ladder", "ladder must be an object with rungs.", 'Write "ladder": {"rungs": [{"id": 0, "name": "..."}]}.');
+    return new Map();
+  }
+  unknownKeys(v, LADDER_KEYS, "ladder", bad);
+  const rungs = new Map();
+  const items = list(v.rungs, "ladder.rungs", bad, true, 'Add the rungs, lowest first: [{"id": 0, "name": "Found us"}, ...].');
+  items.forEach((r, i) => {
+    const at = `ladder.rungs[${i}]`;
+    if (!isObj(r)) return bad(at, `${at} must be an object.`, 'Write {"id": 0, "name": "..."}.');
+    unknownKeys(r, RUNG_KEYS, at, bad);
+    reqStr(r, "name", at, bad, "The rung's name, as a person would say it.");
+    if (r.place !== undefined && typeof r.place !== "boolean") bad(`${at}.place`, "place must be true or false.", "Set place to false for a rung that is a move between places, where nobody stays.");
+    if (!Number.isInteger(r.id) || r.id < 0) bad(`${at}.id`, `${at}.id must be a whole number, 0 or more, not ${clip(r.id)}.`, "Number the rungs from 0, lowest first.");
+    else if (rungs.has(r.id)) bad(`${at}.id`, `rung ${r.id} is used twice in the ladder.`, "Give each rung its own number.");
+    else rungs.set(r.id, { name: isStr(r.name) ? r.name : String(r.id), place: r.place !== false });
+  });
+  return rungs;
 }
 
 function unknownKeys(o, allowed, at, bad) {
@@ -206,7 +242,7 @@ export function withDefaults(p) {
     rig: arr(p.rig),
     secret_paths: arr(p.secret_paths),
     personas: arr(p.personas).map((x) => ({ ...x, voice: x.voice ?? "", facts: arr(x.facts), tags: arr(x.tags) })),
-    doors: arr(p.doors).map((d) => ({ ...d, family: d.family ?? null, start: d.start ?? "", steps: arr(d.steps), areas: arr(d.areas), needs: d.needs ?? "", site_only: d.site_only === true, reader: d.reader ?? null, exclusive: d.exclusive === true })),
+    doors: arr(p.doors).map((d) => ({ ...d, family: d.family ?? null, start: d.start ?? "", steps: arr(d.steps), areas: arr(d.areas), needs: d.needs ?? "", site_only: d.site_only === true, reader: d.reader ?? null, exclusive: d.exclusive === true, rung: Number.isInteger(d.rung) ? d.rung : null })),
     jobs: arr(p.jobs).map((j) => ({
       ...j,
       areas: arr(j.areas),
@@ -217,6 +253,7 @@ export function withDefaults(p) {
     known: arr(p.known).map((k) => ({ ...k, instead: k.instead ?? "", area: k.area ?? null })),
     fixing: arr(p.fixing),
     defaults: { ...DEFAULTS, ...(p.defaults ?? {}) },
+    ladder: isObj(p.ladder) && Array.isArray(p.ladder.rungs) ? { rungs: p.ladder.rungs.map((r) => ({ id: r.id, name: r.name, place: r.place !== false })) } : null,
     targets: { ...TARGETS, ...(p.targets ?? {}) },
     words: { loop: w.loop ?? null, steps: { saw: w.steps?.saw ?? null, used: w.steps?.used ?? null, reacted: w.steps?.reacted ?? null, invented: w.steps?.invented ?? null }, who: w.who ?? "person" },
   };

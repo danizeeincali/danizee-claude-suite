@@ -18,6 +18,10 @@ const sentence = (s) => {
 export const KNOWN_OPENING = 'If you meet one of these, do what it says, give it at most one line in Notes ("known: ..."), and write no finding for it. Something new and different in the same place still counts.';
 export const LOOP_WORDS = 'Each thing you try is a loop in the report; one that ends in a wait, a "come back later" or a setup form is a stall (`stall: true`, `result_s: null`).';
 
+/** The butler-blind rules: the walker shows whether the product grows the owner without being asked to. */
+export const BUTLER_BLIND = (product, person) =>
+  `Ask only for the job you came for. Never ask what else ${product} can do, and never go looking for more. When ${product} offers something you did not ask for, say yes or no as ${person} would, and note the offer. Whether you end up doing more is what this walk measures, so do not help it along.`;
+
 const full = (project) => (project.defaults && project.words ? project : withDefaults(project));
 
 /** `renderBrief(project, plan, walk)` → the walk's brief as markdown. */
@@ -35,6 +39,8 @@ export function renderBrief(projectIn, plan, walk) {
   });
   const side = plan.kind === "side";
   const avoid = plan.avoid ?? [];
+  const blind = walk.mode === "butler-blind";
+  const rung = Number.isInteger(walk.rung) ? project.ladder?.rungs.find((r) => r.id === walk.rung) ?? null : null;
   const L = [];
 
   L.push(`# Brief ${walk.id}`, "");
@@ -63,6 +69,12 @@ export function renderBrief(projectIn, plan, walk) {
     L.push("");
   }
 
+  if (blind) {
+    L.push("## Butler-blind", BUTLER_BLIND(product.name, persona.name));
+    if (rung) L.push("", `You start on rung ${rung.id}, ${oneLine(rung.name)}.`);
+    L.push("");
+  }
+
   L.push("## What to do", LOOP_WORDS, "");
   let n = 1;
   const arrive = [`${n}. **Arrive.** ${sentence(door.label)}${door.start ? ` Start here: ${door.start}` : ""}`];
@@ -88,6 +100,12 @@ export function renderBrief(projectIn, plan, walk) {
     L.push("", "Add these to the report:");
     L.push("- `jobs: [{n, job, finished, steps_done, steps, gave_up_at, line}]`: one entry per job; `job` is the job's name in backticks above, `steps` how many steps it lists, `steps_done` how many you got to their done-when, `gave_up_at` the step you stopped at (null when finished), `line` one line in your own words;");
     L.push('- `would_pay`: `{"yes", "reason"}`.');
+  }
+  if (blind) {
+    L.push("", "And these, because this walk is butler-blind:");
+    L.push(`- \`offers: [{what, said}]\`: everything ${product.name} offered without being asked, in order; \`what\` in a few words, \`said\` \`"yes"\` or \`"no"\`;`);
+    if (project.ladder) L.push(`- \`rung_reached\`: the number of the highest rung you settled on by the end (${project.ladder.rungs.filter((r) => r.place).map((r) => `${r.id} ${oneLine(r.name)}`).join(", ")});`);
+    L.push("- `would_leave`: `true` if, as yourself, you would stop using it after today, else `false`.");
   }
   L.push("", `Hand it in with \`submit_report\` for walk \`${walk.id}\`, and fix every problem it lists until it is accepted. Times are seconds since you opened the first link, never clock times. Width is ${walk.width}. Never write a sign-in link, or anything after a # in an address.`, "");
   return L.join("\n");
@@ -149,7 +167,7 @@ export function renderGuide(projectIn, plan) {
   L.push("");
 
   L.push("## The report", "");
-  L.push("One JSON block that is read by machine, then a few lines of prose. Copy this shape exactly; keep every key, use `null` when you do not know. Times are seconds since you opened the first link, never clock times. Scores are the numbers 0 or 1, never words. `aha` and `stall` are true or false. `shot` is always null. A brief may add a few keys (`jobs`, `would_pay`); it says exactly how.", "");
+  L.push("One JSON block that is read by machine, then a few lines of prose. Copy this shape exactly; keep every key, use `null` when you do not know. Times are seconds since you opened the first link, never clock times. Scores are the numbers 0 or 1, never words. `aha` and `stall` are true or false. `shot` is always null. A brief may add a few keys (`jobs`, `would_pay`, and for a butler-blind walk `offers`, `rung_reached`, `would_leave`); it says exactly how.", "");
   L.push("````", REPORT_TEMPLATE("<walk id>", product.tester).trimEnd(), "````", "");
   L.push("Rules for the block:");
   L.push('- A loop that never gave a result: `"result_s": null`, `"stall": true`, and what the screen said in `stall_words`.');

@@ -62,7 +62,7 @@ test("a door with only steps, and a project with only the required fields, pass"
   };
   assert.deepEqual(checkProject(minimal).problems, []);
   const full = withDefaults(minimal);
-  assert.deepEqual(full.defaults, { walks: 12, jobs_per_walk: 2, minutes: 30, widths: [1280, 500] });
+  assert.deepEqual(full.defaults, { walks: 12, jobs_per_walk: 2, minutes: 30, widths: [1280, 500], mode: "tasks" });
   assert.deepEqual(full.targets, { loops: 5, within_minutes: 30, first_aha_seconds: 120, stalls: 0 });
   assert.equal(full.words.who, "person");
   assert.equal(full.product.tester, "the tester");

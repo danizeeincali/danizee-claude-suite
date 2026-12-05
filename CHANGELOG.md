@@ -4,6 +4,21 @@ Releases are version tags with a GitHub release; the suite is no longer publishe
 (npm stays at 4.1.0). Versions 4.2.0 to 4.5.0 were set in `package.json` but never published
 or tagged, so 4.6.0 is the first release after 4.1.0 and carries all of them.
 
+## 4.13.0 — 2026-12-05
+
+### Added
+- **Persona testing: ladders and butler-blind walks.** `project.json` may name a `ladder` (rungs numbered from 0,
+  `"place": false` on a rung that is a move, where nobody stays) and a `rung` on each door; `check` refuses a door rung
+  that is not a place. `plan --mode butler-blind` (or `defaults.mode`) gives each walk one job and a brief that says to
+  ask only for that job, never ask what else the product can do, and say yes or no to offers as the persona would; the
+  brief asks for `offers`, `rung_reached` and `would_leave`, which the report reader checks strictly when given.
+  `read` adds `ladder` to the findings: walks that moved up, stayed, moved down or left (`would_leave` is always churn),
+  the mean value of the moves (up 4, stay 3, down 2, churn 1) and the offers made and accepted. Plain rounds read
+  exactly as before: their walks carry no `mode` or `rung`.
+- **`persona import`**: brings in a report from outside the connector (a tester that files GitHub issues), stripped of
+  sign-in paths and keys first; it refuses a walk that is not in the round, a report with no readable json block or
+  another walk's id, and replaces a report only with `--replace`.
+
 ## 4.12.0 — 2026-12-04
 
 ### Added

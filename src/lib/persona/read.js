@@ -13,7 +13,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { writeAtomic } from "./fsx.js";
-import { MAX_LIST, MAX_REPORT_BYTES, REPORT_NAME, SEVERITY, STEPS, parseReport, safeName, show, stripDeep, stripFragments, unreadableProblem } from "./report-shape.js";
+import { LADDER_KEYS, MAX_LIST, MAX_REPORT_BYTES, REPORT_NAME, SEVERITY, STEPS, parseReport, safeName, show, stripDeep, stripFragments, unreadableProblem } from "./report-shape.js";
 
 export { MAX_LIST, MAX_REPORT_BYTES, parseReport, safeName, stripDeep, stripFragments };
 
@@ -111,6 +111,40 @@ export function deepMeasure(r) {
     missed: (r.remembered?.missed ?? []).filter((x) => typeof x === "string"),
     wouldPay: r.would_pay?.yes ?? null,
     wouldPayReason: r.would_pay?.reason ?? null,
+  };
+}
+
+/** The value of each move on a ladder, highest first: up beats staying, staying beats moving down, and anything beats leaving. */
+export const MOVE_VALUE = Object.freeze({ up: 4, stay: 3, down: 2, churn: 1 });
+
+/** The move a walk made from the rung it started on: churn when the walker would leave, whatever the rung; null when a rung is not known. */
+export function ladderMove(start, reached, wouldLeave) {
+  if (wouldLeave === true) return "churn";
+  if (!Number.isInteger(start) || !Number.isInteger(reached)) return null;
+  return reached > start ? "up" : reached < start ? "down" : "stay";
+}
+
+/** One walk's place on the ladder: where it started, the rung it reached, the move, and the offers it met. */
+function ladderOf(start, r) {
+  const offers = (r.offers ?? []).filter((o) => o && typeof o === "object");
+  return { start, reached: r.rung_reached ?? null, move: ladderMove(start, r.rung_reached ?? null, r.would_leave ?? null), offers: offers.length, said_yes: offers.filter((o) => o.said === "yes").length };
+}
+
+/** A round's ladder: how many walks moved up, stayed, moved down or left, the mean value of their moves, and the offers. */
+function ladderSummary(ls) {
+  const moved = ls.filter((l) => l.move !== null);
+  const count = (m) => moved.filter((l) => l.move === m).length;
+  const offers = ls.reduce((a, l) => a + l.offers, 0);
+  const yes = ls.reduce((a, l) => a + l.said_yes, 0);
+  return {
+    walks: ls.length,
+    up: count("up"),
+    stay: count("stay"),
+    down: count("down"),
+    churn: count("churn"),
+    unknown: ls.length - moved.length,
+    value: moved.length ? Math.round((moved.reduce((a, l) => a + MOVE_VALUE[l.move], 0) / moved.length) * 100) / 100 : null,
+    offers: { made: offers, yes, no: offers - yes },
   };
 }
 
@@ -369,7 +403,7 @@ function readProject(dir, unreadable) {
   const personas = new Map();
   for (const x of Array.isArray(p.personas) ? p.personas : []) if (isObj(x) && typeof x.id === "string") personas.set(x.id, { role: typeof x.role === "string" ? x.role : null, context: typeof x.context === "string" ? x.context : null });
   const doors = new Map();
-  for (const x of Array.isArray(p.doors) ? p.doors : []) if (isObj(x) && typeof x.id === "string") doors.set(x.id, { siteOnly: x.site_only === true, reader: typeof x.reader === "string" && x.reader.trim() ? x.reader : null });
+  for (const x of Array.isArray(p.doors) ? p.doors : []) if (isObj(x) && typeof x.id === "string") doors.set(x.id, { siteOnly: x.site_only === true, reader: typeof x.reader === "string" && x.reader.trim() ? x.reader : null, rung: Number.isInteger(x.rung) && x.rung >= 0 ? x.rung : null });
   const name = typeof p.product?.name === "string" && p.product.name.trim() ? p.product.name.trim() : "the product";
   return { name, targets: targetsOf(p), personas, doors, secretPaths: (Array.isArray(p.secret_paths) ? p.secret_paths : []).filter((s) => typeof s === "string") };
 }
@@ -398,7 +432,7 @@ export function collect(dir, round, { secrets = [] } = {}) {
     const door = typeof w?.door === "string" ? w.door : null;
     const p = persona ? project.personas.get(persona) : null;
     const d = door ? project.doors.get(door) : null;
-    return { persona, door, role: p?.role ?? null, context: p?.context ?? null, siteOnly: d ? d.siteOnly : null, reader: d?.reader ?? null, jobs: Array.isArray(w?.jobs) ? w.jobs.filter((j) => typeof j === "string") : [] };
+    return { persona, door, role: p?.role ?? null, context: p?.context ?? null, siteOnly: d ? d.siteOnly : null, reader: d?.reader ?? null, jobs: Array.isArray(w?.jobs) ? w.jobs.filter((j) => typeof j === "string") : [], rung: Number.isInteger(w?.rung) && w.rung >= 0 ? w.rung : d?.rung ?? null };
   };
   const walks = [];
   for (const file of files) {
@@ -439,6 +473,9 @@ export function collect(dir, round, { secrets = [] } = {}) {
   const deepRound = !siteOnlyRound && appAsked.length > 0 && appAsked.every((m) => m.jobs.length > 0);
   const clock = readClock(dir, round, unreadable);
   const deepOf = new Map(deepRound ? walks.map((w) => [w.report.id, deepMeasure(w.report)]) : []);
+  // A ladder round: a walk was asked to start on a rung, or a report says which rung it reached.
+  const ladderRound = askedMetas.some((m) => m.rung !== null) || walks.some((w) => LADDER_KEYS.some((k) => k in w.report));
+  const ladderOfWalk = new Map(ladderRound ? walks.map((w) => [w.report.id, ladderOf(w.meta.rung, w.report)]) : []);
   const items = walks.map((w) => ({ m: w.m, persona: w.meta.persona ?? "unknown", door: w.meta.door, siteOnly: w.meta.siteOnly, reader: w.meta.reader, findings: w.findings }));
   const knownItems = walks.flatMap((w) => w.known.map((text) => ({ walk: w.report.id, text })));
   const result = stripDeep(
@@ -448,6 +485,7 @@ export function collect(dir, round, { secrets = [] } = {}) {
       product: project.name,
       ...(siteOnlyRound ? { siteOnlyRound: true } : {}),
       ...(deepRound ? { deepRound: true, deep: deepSummary([...deepOf.values()]) } : {}),
+      ...(ladderRound ? { ladder: ladderSummary([...ladderOfWalk.values()]) } : {}),
       briefs: asked.length,
       reports: walks.length,
       missing: asked.filter((id) => !walks.some((w) => w.report.id === id)),
@@ -476,6 +514,7 @@ export function collect(dir, round, { secrets = [] } = {}) {
         notes: typeof w.report.notes === "string" ? w.report.notes.slice(0, MAX_NOTES_KEPT) : w.report.notes,
         known_met: w.known,
         ...(deepRound ? { deep: deepOf.get(w.report.id) } : {}),
+        ...(ladderRound ? { ladder: ladderOfWalk.get(w.report.id) } : {}),
         ...(clock ? { clock: clock.has(w.report.id) ? { real_minutes: clock.get(w.report.id), tester_minutes: w.report.minutes } : null } : {}),
       })),
     },
