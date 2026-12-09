@@ -1,9 +1,9 @@
 # Marathon 2026-12-09-unhobble
 
 - State: RUNNING
-- Budget: 1,403,737 / 14,000,000 tokens
+- Budget: 1,362,025 / 14,000,000 tokens
 - Allowance: unknown (ceiling 100%)
-- Gate (run-wide, all streams): 0/1 clean reviews — build gate not met, full gate not met
+- Gate (run-wide, all streams): 1/1 clean reviews — build gate not met, full gate not met
 - Escapes: 0
 - Next for you: Continue stream "other" (next: build) — /w-marathon --resume 2026-12-09-unhobble.
 
@@ -13,14 +13,14 @@
 |---|---|---|---|---|---|---|---|---|
 | marathon | ../suite-marathon |  | done | met |  | build |  | 0 |
 | pt | ../suite-pt |  | done | met |  | build |  | 0 |
-| other | ../suite-other |  | active | clean 0/1 |  | build |  | 0 |
+| other | ../suite-other |  | active | clean 1/1 |  | build |  | 0 |
 
 ## Finish line
 
 | Line | Owner | Status | Actual | Target |
 |---|---|---|---|---|
 | Green unit runs in a row | build | met | 3 | at_least 1 |
-| Clean reviews in a row | build | failing | 0 | at_least 1 |
+| Clean reviews in a row | build | met | 1 | at_least 1 |
 | High findings in the latest review | build | met | 0 | at_most 0 |
 | Open high findings | build | met | 0 | at_most 0 |
 | Helpers that blew their budget | build | met | 2 | at_most 2 |

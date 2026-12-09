@@ -4,6 +4,29 @@ Releases are version tags with a GitHub release; the suite is no longer publishe
 (npm stays at 4.1.0). Versions 4.2.0 to 4.5.0 were set in `package.json` but never published
 or tagged, so 4.6.0 is the first release after 4.1.0 and carries all of them.
 
+## 4.14.0 — 2026-12-09
+
+### Changed
+- **Leaner workflows, per "Unhobbling agent harnesses".** The commands a build loads are about a third smaller
+  (build path 115,762 → BUILD_AFTER tokens) and carry no MANDATORY, VIOLATION, restart-the-workflow or double-check
+  lines (152 → 0). Each command now gives the goal, the reasons and what done means. Audit:
+  `docs/audits/2026-12-09-unhobble.md`.
+- **One completion review per stream.** `passes_in_a_row` defaults to 1 (was 2); a second round runs only after a
+  round over tolerance was fixed, and round 1 reviews the finished change as a whole.
+- **Helpers are optional.** /pt, /w-swarm, /w-review and /bh no longer start a fixed roster of specialist agents;
+  a helper's brief carries its token budget, and on a timed run the deadline and time left.
+- **Tests run once on the finished change**, with retries bounded at three rounds on the same failure, instead of
+  verification checkpoints that re-checked what git and the test runner show.
+- **UI kit blocks moved to playbooks** (`.claude/helpers/kit/playbooks/ui-marathon.md`, `ui-pt.md`, `ui-perf.md`,
+  `review-calibration.md`), read only by UI streams.
+- The /mt kickoff question is always asked, even when an owner's go filled the kickoff; a coordinator's or another
+  agent's brief is never the owner's go.
+
+### Added
+- `scripts/prompt-size.js` (load cost and ritual lines per command) and `scripts/sync-commands.js` (regenerate the
+  installed command files from the source; `--check` lists stale copies).
+- `/w-hotreload` and `/hr` are installed (the source had them; the installed files were missing).
+
 ## 4.13.0 — 2026-12-05
 
 ### Added

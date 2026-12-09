@@ -1,3 +1,4 @@
 {"stream":"pt","counts":{"high":0,"medium":1,"low":1},"angle":"did the cleanup lose anything that mattered","tokens":150000,"pass":true,"round":1,"commit":"8a3c227","id":"4e3af957-7bb8-4a32-b0cf-6212420f63a6","ts":"2026-12-09T06:48:26.675Z"}
 {"stream":"marathon","counts":{"high":0,"medium":2,"low":4},"angle":"did the cleanup lose anything that mattered","tokens":150000,"pass":true,"round":1,"commit":"921eba7","id":"57c1cac4-872b-43f2-81a1-db9e7e097a08","ts":"2026-12-09T06:51:08.004Z"}
 {"stream":"other","counts":{"high":0,"medium":3,"low":3},"angle":"did the cleanup lose anything that mattered","tokens":150000,"pass":false,"round":1,"commit":"aff8955","id":"0a7d6bc3-a9ce-4ece-9489-325818fe81d1","ts":"2026-12-09T07:08:18.614Z"}
+{"stream":"other","counts":{"high":0,"medium":1,"low":5},"angle":"one input method at a time","tokens":158288,"commit":"da755f0","pass":true,"round":2,"id":"2742be2b-722f-40ba-993c-c056c1c57858","ts":"2026-12-09T07:18:21.805Z"}

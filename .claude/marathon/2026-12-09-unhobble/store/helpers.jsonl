@@ -11,3 +11,4 @@
 {"role":"review","model":"opus","stream":"other","budget":200000,"event":"spawn","id":"5ee9570e-56d9-4c46-a7d6-b7fdc5ad5351","ts":"2026-12-09T07:04:27.746Z"}
 {"helper_id":"5ee9570e-56d9-4c46-a7d6-b7fdc5ad5351","tokens":150000,"outcome":"green","event":"done","id":"7430f9a7-401a-4a8c-96d0-83a620d18e82","ts":"2026-12-09T07:08:18.541Z"}
 {"role":"review","model":"opus","stream":"other","budget":200000,"event":"spawn","id":"a7d30b0f-7b03-4731-a425-a8db52c2c92d","ts":"2026-12-09T07:15:30.646Z"}
+{"helper_id":"a7d30b0f-7b03-4731-a425-a8db52c2c92d","tokens":158288,"outcome":"green","event":"done","id":"99aca2e5-7594-4821-8d5a-3a51954c6f4a","ts":"2026-12-09T07:18:21.726Z"}
