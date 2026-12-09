@@ -29,10 +29,10 @@ const WF = {
   layout: '.claude/commands/analysis/layout.md'
 };
 const H = {
-  interview: '⛔ CHECKPOINT 1: Interview (MANDATORY - NEVER SKIP)',
+  interview: '⛔ CHECKPOINT 1: Interview',
   plan: '⛔ CHECKPOINT 2: Plan',
   spec: '⛔ CHECKPOINT 3: Spec',
-  tests: '⛔ CHECKPOINT 4: Tests (BLOCKING GATE)',
+  tests: '⛔ CHECKPOINT 4: Tests',
   build: '⛔ CHECKPOINT 5: Build',
   review: '⛔ CHECKPOINT 6: Review',
   mInterview: '⛔ CHECKPOINT 1: Interview (HIL — once)',
@@ -78,18 +78,35 @@ after(() => { fs.rmSync(dir, { recursive: true, force: true }); });
  * (`.claude/helpers/kit/playbooks/<name>.md`, read only for UI work), the playbook's section under the same heading is
  * read in at the pointer line, so the reach is still proven end to end: the command points to the playbook, and the
  * playbook's section runs the verb.
+ *
+ * The UI kit steps of a workflow live in a playbook the command points to at each checkpoint (2026-12-09-unhobble), so
+ * they load only for UI work. The step of such a checkpoint is the playbook's section, reached only through the
+ * command's pointer: the checkpoint must name "the <Section> section of `<playbook>`".
  */
+const PLAYBOOKS = {
+  [WF.plan]: { file: '.claude/helpers/kit/playbooks/ui-pt.md', sections: { [H.interview]: 'Interview', [H.plan]: 'Plan', [H.spec]: 'Spec', [H.tests]: 'Tests', [H.build]: 'Build', [H.review]: 'Review' } }
+};
+
+/** The step text under `heading` of the installed workflow file (or of the playbook section it points to). */
 function step(file, heading) {
   const text = fs.readFileSync(path.join(ROOT, file), 'utf-8');
   const s = stepSection(text, heading);
   assert.ok(s, `${file} has no heading "${heading}"`);
-  const lines = s.split('\n');
-  const at = lines.findIndex(l => PLAYBOOK.test(l));
-  if (at < 0) return s;
-  const pb = lines[at].match(PLAYBOOK)[1];
-  const section = stepSection(fs.readFileSync(path.join(ROOT, pb), 'utf-8'), heading);
-  assert.ok(section, `${file} › ${heading} points to ${pb}, which has no "${heading}" section`);
-  return [...lines.slice(0, at + 1), '', ...section.split('\n').slice(1), '', ...lines.slice(at + 1)].join('\n');
+  const pb = PLAYBOOKS[file];
+  const name = pb && pb.sections[heading];
+  if (!name) {
+    const lines = s.split('\n');
+    const at = lines.findIndex(l => PLAYBOOK.test(l));
+    if (at < 0) return s;
+    const file2 = lines[at].match(PLAYBOOK)[1];
+    const section = stepSection(fs.readFileSync(path.join(ROOT, file2), 'utf-8'), heading);
+    assert.ok(section, `${file} › ${heading} points to ${file2}, which has no "${heading}" section`);
+    return [...lines.slice(0, at + 1), '', ...section.split('\n').slice(1), '', ...lines.slice(at + 1)].join('\n');
+  }
+  assert.ok(s.includes(`the ${name} section of \`${pb.file}\``), `${file} › ${heading} points to the ${name} section of ${pb.file}`);
+  const p = stepSection(fs.readFileSync(path.join(ROOT, pb.file), 'utf-8'), name);
+  assert.ok(p, `${pb.file} has no heading "${name}"`);
+  return p;
 }
 const PLAYBOOK = /`(\.claude\/helpers\/kit\/playbooks\/[\w-]+\.md)`/;
 
@@ -382,6 +399,13 @@ describe('Keyframe track story engine (keyframes)', () => {
 });
 
 describe('Deterministic frame capture (frame-capture)', () => {
+  it('the /pt Tests pointer reaches animation work without a reference design', () => {
+    const src = fs.readFileSync(path.join(ROOT, WF.plan), 'utf8');
+    const line = src.split('\n').find(l => l.includes('Tests section of') && l.includes('ui-pt.md'));
+    assert.ok(line, 'the Tests checkpoint points at the playbook');
+    assert.doesNotMatch(line.split(':**')[0], /reference design/, 'the condition is not limited to work with a reference design');
+    assert.match(line, /animation work/);
+  });
   for (const [file, heading] of [[WF.plan, H.tests], [WF.perf, H.profiling]]) {
     it(`${file} › ${heading}: frames are stepped on a fake clock, the same every run`, () => {
       const { section, command } = cmd(file, heading, 'frame-capture', 'plan');

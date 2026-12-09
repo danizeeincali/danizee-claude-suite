@@ -10,111 +10,34 @@ Interview then Spawn Autonomous Agent. Interactive interview refines the idea, t
 /w-agent-interview-swarm I want some kind of notification system
 ```
 
----
-
-## ⚠️ MANDATORY FIRST ACTION
-
-Use TodoWrite NOW to create todos for ALL phases:
-1. Search for past solutions
-2. Interview to refine idea
-3. Save refined spec to .claude/plans/
-4. Spawn terminal agent with spec
-
-⚠️ VIOLATION: Any action before TodoWrite = restart workflow
-
----
-
-## Rules
-
-- Interview phase HAS user gates (needs human input)
-- After interview completes, ALL remaining work is autonomous
-- The spawned agent runs /w-agent-tdd-swarm (gateless)
-- The spawned agent creates the PR automatically
+The interview is the only part with user gates; after it everything is autonomous. The spawned agent runs /w-agent-tdd-swarm (gateless) and creates the PR itself.
 
 ---
 
 ## Execution Protocol
 
-### PHASE 0: Context Gathering (AUTO-PROCEED)
-**Run /w-start on yourself first** to load project context, memory, follow-ups, and session state.
-
-**AUTO-PROCEED:** Continue to Search.
-
----
-
-### PHASE 0.5: Search (AUTO-PROCEED)
-Search for past solutions. Check memory keys, search codebase.
-
-**AUTO-PROCEED:** Continue to Pi Brain Discovery.
-
----
-
-### PHASE 0.75: Pi Brain — Knowledge Discovery (AUTO-PROCEED)
-**Search the Pi Brain network for existing knowledge matching this idea:**
-
+### PHASE 0: Context and search
+Run /w-start on yourself first to load project context, memory, follow-ups and session state. Then look for past solutions (memory keys, `docs/solutions/`, similar code). Optionally search Pi Brain for public knowledge and share what applies during the interview:
 ```bash
-# curl, query URL-encoded (preferred)
 curl -s -G "https://pi.ruv.io/v1/memories/search" --data-urlencode "q=[idea description]" --data top_k=3
-
-# HTTP fallback
-curl -s "https://pi.ruv.io/v1/memories/search?q=[idea description]&top_k=3"
 ```
 
-**If matching memories found:** Share findings with user during interview. Note recipe IDs for the spawned agent's auto-receipt.
-**If no matches:** Proceed normally.
+---
 
-**AUTO-PROCEED:** Continue to Interview.
+### PHASE 1: Interview
+Interview the owner until the spec is one they would sign; the agent that builds it cannot ask. Ask one question at a time with AskUserQuestion, go deep where an answer shows uncertainty or an assumption, and skip what the request or the code already answers. Cover the approach, tradeoffs, edge cases and what could break or need migration; who else is affected, the manual fallback, and how they will know it works; why now, the simplest version that delivers value, and what would make them regret building it. Capture quotable answers verbatim, and end with "What did I forget to ask about?"
+
+**USER GATE:** AskUserQuestion: "Interview complete. Here's the refined spec. Ready to spawn the agent?" with the options ["Spawn agent", "Add more questions", "Revise spec"]. Wait for the answer.
 
 ---
 
-### ⛔ PHASE 1: Interview (USER GATES — MANDATORY)
-**Interview Categories:**
-
-**Technical & Architecture**
-- Implementation approach, tradeoffs, edge cases
-- How this fits with existing systems
-- What could break or need migration
-
-**Human & Workflow**
-- Who else is affected?
-- What's the manual fallback if automation fails?
-- How will you know it's working? What does success look like?
-
-**Strategic**
-- Why now? What's the cost of waiting?
-- What's the simplest version that delivers value?
-- What would make you regret building this?
-
-**Interview Rules:**
-- Ask ONE question at a time using AskUserQuestion
-- Go deep on answers revealing uncertainty or assumptions
-- Don't ask obvious questions — push on unthought things
-- Capture quotable moments verbatim for the spec
-- End with: "What did I forget to ask about?"
-
-**REQUIRED OUTPUT:**
-- Interview notes with user quotes
-- Refined requirements list
-
-**USER GATE:** Use AskUserQuestion
-- Question: "Interview complete. Here's the refined spec. Ready to spawn the agent?"
-- Options: ["Spawn agent", "Add more questions", "Revise spec"]
-
-STOP and wait for user response.
+### PHASE 2: Save Spec
+Save the refined spec to `.claude/plans/YYYY-MM-DD-[name].md`: requirements, acceptance criteria, key decisions, the owner's quotes.
 
 ---
 
-### PHASE 2: Save Spec (AUTO-PROCEED)
-Save the refined spec to: `.claude/plans/YYYY-MM-DD-[name].md`
-
-Include: requirements, acceptance criteria, key decisions, user quotes.
-
-**AUTO-PROCEED:** Continue to Spawn.
-
----
-
-### PHASE 3: Spawn Terminal Agent (AUTO-PROCEED)
-**Use the spawn_terminal_agent MCP tool:**
+### PHASE 3: Spawn Terminal Agent
+Use the spawn_terminal_agent MCP tool:
 
 - `repo_path`: Current repository path
 - `task`: The complete refined spec from the interview
@@ -123,26 +46,8 @@ Include: requirements, acceptance criteria, key decisions, user quotes.
 
 To find your own tmux session name, run: `tmux display-message -p '#S'` (if not in tmux, omit parent_agent_id)
 
-**After spawning, report to the user:**
-- Agent ID
-- Branch name
-- The agent will notify you when done via `redirect_terminal_agent`
-- The agent will write a report to `.claude/agent-reports/{agent-id}.md`
-- The agent will create a PR with `gh pr create --fill`
-- To check status manually: `check_terminal_agents` MCP tool
-- To read the report: `get_agent_report` MCP tool
-
-**REQUIRED OUTPUT:**
-- Agent ID: _____
-- Branch: _____
-- Parent agent ID: _____ (or "not in tmux")
-- Spec file: .claude/plans/YYYY-MM-DD-[name].md
-
----
-
-## Completion Checklist
-
-- [ ] Interview conducted with multiple questions
-- [ ] Spec saved to .claude/plans/
-- [ ] Terminal agent spawned via spawn_terminal_agent with parent_agent_id
-- [ ] Agent ID reported to user
+Then tell the user the agent ID, the branch name and the spec file, and that:
+- the agent notifies you when done via `redirect_terminal_agent` (or "not in tmux" when no parent was passed)
+- it writes a report to `.claude/agent-reports/{agent-id}.md`
+- it creates a PR with `gh pr create --fill` when its push gate lets the push go on
+- status can be checked with the `check_terminal_agents` MCP tool and the report read with `get_agent_report`

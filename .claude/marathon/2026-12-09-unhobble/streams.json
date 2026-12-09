@@ -11,7 +11,7 @@
     },
     {
       "name": "marathon",
-      "state": "active",
+      "state": "done",
       "next": "build",
       "tasks": [],
       "isolation": "../suite-marathon",
@@ -19,7 +19,7 @@
     },
     {
       "name": "pt",
-      "state": "active",
+      "state": "done",
       "next": "build",
       "tasks": [],
       "isolation": "../suite-pt",
