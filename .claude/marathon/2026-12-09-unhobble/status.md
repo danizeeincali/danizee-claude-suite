@@ -5,15 +5,15 @@
 - Allowance: unknown (ceiling 100%)
 - Gate (run-wide, all streams): 0/1 clean reviews — build gate not met, full gate not met
 - Escapes: 0
-- Next for you: Next stream "marathon": create its worktree (`git worktree add ../<repo>-marathon -b marathon/2026-12-09-unhobble/marathon`) and activate it with `cli.js stream marathon state=active isolation=<path>`, then /w-marathon --resume 2026-12-09-unhobble.
+- Next for you: Continue stream "marathon" (next: build) — /w-marathon --resume 2026-12-09-unhobble.
 
 ## Streams
 
 | Stream | Isolation | Plan | State | Gate | Phase | Next | Tasks | Escapes |
 |---|---|---|---|---|---|---|---|---|
-| marathon |  |  | queued | clean 0/1 |  | build |  | 0 |
-| pt |  |  | queued | clean 0/1 |  | build |  | 0 |
-| other |  |  | queued | clean 0/1 |  | build |  | 0 |
+| marathon | ../suite-marathon |  | active | clean 0/1 |  | build |  | 0 |
+| pt | ../suite-pt |  | active | clean 0/1 |  | build |  | 0 |
+| other | ../suite-other |  | active | clean 0/1 |  | build |  | 0 |
 
 ## Finish line
 

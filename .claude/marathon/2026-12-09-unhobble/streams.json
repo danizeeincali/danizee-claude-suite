@@ -11,21 +11,27 @@
     },
     {
       "name": "marathon",
-      "state": "queued",
+      "state": "active",
       "next": "build",
-      "tasks": []
+      "tasks": [],
+      "isolation": "../suite-marathon",
+      "base": "e2baa2738b728e97e1ea634119655c1139309415"
     },
     {
       "name": "pt",
-      "state": "queued",
+      "state": "active",
       "next": "build",
-      "tasks": []
+      "tasks": [],
+      "isolation": "../suite-pt",
+      "base": "e2baa2738b728e97e1ea634119655c1139309415"
     },
     {
       "name": "other",
-      "state": "queued",
+      "state": "active",
       "next": "build",
-      "tasks": []
+      "tasks": [],
+      "isolation": "../suite-other",
+      "base": "e2baa2738b728e97e1ea634119655c1139309415"
     }
   ],
   "handoff": null
