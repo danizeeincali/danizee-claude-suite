@@ -1,166 +1,61 @@
 # /w-tdd-swarm
 
-Full TDD Swarm - Combines planning + test-first + parallel build + comprehensive review.
-
-**Philosophy:** Plan like Full Cycle, test like TDD, build like Swarm.
+Full TDD Swarm: plan the feature, write failing tests, build until they pass, review the finished change once, then compound the solution.
 
 ## Usage
 ```
 /w-tdd-swarm [feature description]
 ```
 
----
+For a long run, keep a task list so the owner can follow it.
 
-## ⚠️ MANDATORY FIRST ACTION
-
-Use TodoWrite NOW to create todos for ALL phases:
-1. Search for past solutions
-2. Plan architecture
-3. Write spec/acceptance criteria
-4. Write ALL tests (must fail)
-5. Build implementation (tests pass)
-6. Run full review
-7. Compound solution
-
-⚠️ VIOLATION: Any action before TodoWrite = restart workflow
-
----
-
-## Rules
-
-- NEVER skip checkpoints - each requires user confirmation
-- NEVER proceed to Build before all tests exist and FAIL
-- NEVER skip compound phase at the end
-- VIOLATION: Starting implementation without search = restart workflow
+## What holds the quality bar
+- Tests are written and fail before Build starts; Build ends when they pass. A test is never loosened to make it pass.
+- One review of the finished change, not a reviewer on every step; a second round only when the first found high findings that were then fixed.
+- Verification is what a program decides (the full test run, scrub, the push gate), not a re-check of what tests and git already show.
+- Compound closes every run.
 
 ---
 
 ## Execution Protocol
 
 ### ⛔ CHECKPOINT 0: Search
-
-**🌐 BROWSER CHECK (conditional):**
-If this task involves UI, frontend, or visual changes:
-1. Use agent-browser to screenshot the current state before changes
-2. `agent-browser open <url>` → `agent-browser screenshot`
-3. Note current UI state for comparison after build
-
-If agent-browser is not available, prompt: `npx playwright install`
-Skip this block for non-UI tasks.
-
-**REQUIRED OUTPUT:**
-- List of past solutions (0+ items with memory keys)
-- Relevance assessment for each
-
-**USER GATE:** Use AskUserQuestion
-- Question: "Found [N] past solutions. Proceed to Plan or use existing?"
-- Options: ["Proceed to Plan", "Use existing solution", "Show more detail"]
-
-STOP and wait for user response.
-
----
-
-### 🧠 CHECKPOINT 0.5: Pi Brain — Knowledge Discovery
-**Search the Pi Brain network for existing knowledge matching this feature:**
-
+Look for past solutions (memory keys, `docs/solutions/`, similar code). If one already covers the task, ask the owner with AskUserQuestion whether to use it before planning. Optionally search Pi Brain for public knowledge too:
 ```bash
-# curl, query URL-encoded (preferred)
 curl -s -G "https://pi.ruv.io/v1/memories/search" --data-urlencode "q=[feature description]" --data top_k=3
-
-# HTTP fallback
-curl -s "https://pi.ruv.io/v1/memories/search?q=[feature description]&top_k=3"
 ```
 
-**If matching memories found:** Review steps for applicable patterns. Adapt proven approaches. Note memory IDs for voting later.
-**If no matches:** Proceed normally.
-
-**REQUIRED OUTPUT:**
-- Pi Brain memories found: _____ (0+ results)
-- Applicable patterns: _____
+**🌐 Browser check (UI, frontend or visual changes only):** screenshot the current state with agent-browser before changing anything (`agent-browser open <url>` → `agent-browser screenshot`); after Build, check it (`agent-browser snapshot -i`) and compare before and after, including responsive layout, dark mode and accessibility. If agent-browser is not available, prompt: `npx playwright install`.
 
 ---
 
 ### ⛔ CHECKPOINT 1: Plan
-**REQUIRED OUTPUT:**
-- Architecture summary (3-5 bullets)
-- Files to create/modify (list)
-- Approach and rationale
+Write the architecture (3-5 bullets), the files to create or change, and the approach with its reasons.
 
-**USER GATE:** Use AskUserQuestion
-- Question: "Plan complete. Proceed to Spec?"
-- Options: ["Continue", "Revise plan", "Show more detail"]
-
-STOP and wait for user response.
+**USER GATE:** AskUserQuestion: "Plan complete. Proceed to Spec?" with the options ["Continue", "Revise plan", "Show more detail"]. Wait for the answer.
 
 ---
 
 ### ⛔ CHECKPOINT 2: Spec
-**REQUIRED OUTPUT:**
-- Acceptance criteria (numbered list)
-- Test cases (numbered list)
-
-**AUTO-PROCEED:** Continue to Tests phase.
+Write numbered acceptance criteria and the test cases that prove each one.
 
 ---
 
-### ⛔ CHECKPOINT 3: Tests (BLOCKING GATE)
-**REQUIRED OUTPUT:**
-- Test file paths: _____
-- Test count: _____ tests written
-- Test run result: "All _____ tests FAIL as expected"
-
-**BLOCKING RULE:**
-NEVER proceed to Build until:
-- [ ] All tests written
-- [ ] All tests RUN and FAIL
-- [ ] Failure output captured
-
-**AUTO-PROCEED:** Continue to Build phase after tests fail.
+### ⛔ CHECKPOINT 3: Tests
+Write the tests and run them. Build is blocked until every new test runs and fails for the reason the spec gives; keep the failure output.
 
 ---
 
 ### ⛔ CHECKPOINT 4: Build
+Make the failing tests pass.
 
-**RuFlo Swarm Execution (optional — for complex builds):**
-If the implementation is complex enough to benefit from parallel agents, initialize a ruflo swarm:
-```bash
-npx ruflo@latest swarm init --topology hierarchical --agents 3
-npx ruflo@latest agent spawn --domain core --role coder --task "Implement core feature logic"
-npx ruflo@latest agent spawn --domain support --role tester --task "Verify tests pass with implementation"
-npx ruflo@latest agent spawn --domain support --role reviewer --task "Review implementation quality"
-```
-Alternatively, use the Agent tool to spawn parallel agents with `isolation: "worktree"`.
-For simple builds, proceed with serial implementation.
-
-**🌐 BROWSER CHECK (conditional):**
-If this task involves UI, frontend, or visual changes:
-1. Use agent-browser to verify the implementation visually
-2. `agent-browser open <url>` → `agent-browser snapshot -i` → verify elements
-3. Compare against pre-change screenshots from Search phase
-
-If agent-browser is not available, prompt: `npx playwright install`
-Skip this block for non-UI tasks.
-
-**REQUIRED OUTPUT:**
-- Implementation file paths: _____
-- Test run result: "All _____ tests PASS"
-
-**AUTO-PROCEED:** Continue to Review phase.
+The lead builds small or tightly coupled work itself; that is the common case. Parallel helpers pay only for independent parts that each have their failing tests ready: spawn one builder per part, each in its own worktree (`isolation: "worktree"`), with the Agent tool or a RuFlo swarm (`npx ruflo@latest swarm init --topology hierarchical --agents <n>`, then one `npx ruflo@latest agent spawn --domain <domain> --role coder --task "<part>"` per part). Give each helper an explicit model (`sonnet` for a well-scoped part, `opus` for a hard one; on red tests retry one tier up) and its token budget in the brief. Build is done when every test passes.
 
 ---
 
 ### ⛔ CHECKPOINT 5: Review
+Review the finished change once, as a whole: correctness against the spec, security, performance, architecture. A large or risky change gets one fresh reviewer (`opus`); a small one the lead reviews inline.
 
-**🌐 BROWSER CHECK (conditional):**
-If this task involves UI, frontend, or visual changes:
-1. Final visual verification with agent-browser
-2. `agent-browser open <url>` → `agent-browser screenshot` → compare before/after
-3. Verify responsive layout, dark mode, accessibility
-
-If agent-browser is not available, prompt: `npx playwright install`
-Skip this block for non-UI tasks.
-
-**REQUIRED OUTPUT:**
 | Category | Finding | Severity |
 |----------|---------|----------|
 | Security | _____ | _____ |
@@ -187,35 +82,10 @@ case $RC in 0) node .claude/helpers/kit/cli.js impact --diff "$D" --base "$B"; R
 How to read the results: each entry in `fired` (lenses) has a `name`, the `files` it matched and a `body` to apply as an extra check on those files: add its findings to the review findings above, and mention a non-empty `capped` list. For impact, check every entry of `removed_with_live_callers` (a removal with a caller left behind is a defect until shown otherwise), the `risk` level with its `reasons` and every row of `cuts`; when `risk.lower_bound` is true or `cuts` is not empty the level is a floor, never write "nothing else is affected". Print each symbol's `sentences` as they are; a symbol with `floor: true` and no callers found is not unused.
 Exit 3 from `diff-range` means an empty range: report "no change to review", never a failure and never "no lens applies"; the block sets its own status to 0 in that case. Exit 1 is wrong input or a broken state: report it, never skip the step. Exit 2 is a refusal (the repository, a range over 32 MiB, or the verb itself): report it as printed and stop that step, never retry it. Exit 0 from `diff-range` can still leave files out: it writes a note to stderr for an untracked file over the size cap (`too_large`, named) and for untracked files over the count cap (`max_untracked`, a count only); name each skipped file in the findings, say it was not analysed, and treat every result as a floor. If `diff-range` itself fails the step prints "diff-range failed" and the verb does not run; if the temp file cannot be made it prints "mktemp failed": report that the change was not analysed, never "nothing found". Any other non-zero exit (for example 127, or a signal) is a failure of that step: report it, never read it as nothing found.
 
-
-**AUTO-PROCEED:** Continue to Verification phase.
-
 ---
 
-### ✅ VERIFICATION CHECKPOINT — Cross-Method Validation
-**Independent verification of deliverables. Do NOT trust self-reported results.**
-
-**Verification Checks:**
-1. **Files Exist** — Verify all claimed implementation file paths actually exist on disk
-2. **Tests Re-run** — Independent re-run of ALL tests (not trusting earlier output)
-3. **Git Diff Matches Plan** — Compare `git diff --stat` against planned files-to-modify list
-4. **Build Compiles** — Run build command if applicable, verify zero errors
-5. **No Regressions** — Run full test suite to catch regressions beyond new tests
-
-**REQUIRED OUTPUT:**
-- Files verified: _____ / _____ exist
-- Tests re-run: _____ pass / _____ total
-- Git diff matches plan: yes/no
-- Build status: pass/fail/n-a
-- Regressions: none / [list]
-
-**RETRY LOGIC (max 3 retries):**
-- PASS → proceed to next phase
-- FAIL + retries remaining → log failure reason, fix the issue, re-verify
-- FAIL + max retries exceeded → escalate to user with AskUserQuestion
-
----
-
+### ✅ VERIFICATION CHECKPOINT
+Run the full test suite yourself (an independent re-run, not a helper's report of one) and the build command if the project has one: all green, no regressions. On a failure, fix it and run them again; after 3 retries, escalate to the owner with AskUserQuestion.
 
 ---
 
@@ -235,27 +105,12 @@ Exit 0 means the receipt was written; exit 1 is wrong input or a broken state an
 
 ---
 
-### ⛔ CHECKPOINT 6: Compound (MANDATORY - NEVER SKIP)
-**REQUIRED OUTPUT:**
-- Memory key: project/full-tdd-swarm/_____
-- Doc path: docs/solutions/full-tdd-swarm/_____.md
-- Pattern stored: yes/no
+### ⛔ CHECKPOINT 6: Compound
+Write the solution doc `docs/solutions/full-tdd-swarm/[feature-name].md` and the memory key `project/full-tdd-swarm/[feature-name]`.
 
-**RALPH CANDIDATE CHECK (MANDATORY):**
-- Dev pattern identified for future Ralph loop: yes/no
-- If yes, logged to: .claude/ralph-candidates.md (use format: RC-NNN)
+**Ralph candidate check:** if the work showed a dev pattern worth a future Ralph loop, log it to `.claude/ralph-candidates.md` (format RC-NNN).
 
-**AUTORESEARCH CANDIDATE CHECK (RC-A):**
-Scan the work just completed for measurable optimization targets:
-1. **Static scan:** Analyze git diff for measurable patterns (function runtimes, test duration, bundle size, query counts, memory usage, coverage gaps)
-2. **Agent reflection:** What about this work could be measured and autonomously optimized?
-3. **Impact scoring:** Rate each candidate on 4 dimensions (weighted composite):
-   - potential (0.35): estimated improvement magnitude (1-10)
-   - blast_radius (0.15): files/systems affected, inverted (1-10)
-   - risk (0.15): breaking change likelihood, inverted (1-10)
-   - value (0.35): user/business value of improvement (1-10)
-   - Composite = (potential * 0.35) + ((10 - blast_radius) * 0.15) + ((10 - risk) * 0.15) + (value * 0.35)
-4. If candidates found, append RC-A entries to .claude/ralph-candidates.md:
+**Autoresearch candidate check (RC-A):** look in the diff for measurable optimization targets (function runtimes, test duration, bundle size, query counts, memory usage, coverage gaps). Score each: Composite = (potential * 0.35) + ((10 - blast_radius) * 0.15) + ((10 - risk) * 0.15) + (value * 0.35), each dimension 1-10. Append each candidate to `.claude/ralph-candidates.md`:
 ```
 ## RC-A[NNN]: [Title]
 **KPI:** [metric_name]
@@ -264,35 +119,6 @@ Scan the work just completed for measurable optimization targets:
 **Impact Score:** [composite] (potential: N, blast_radius: N, risk: N, value: N)
 **Files in scope:** [paths]
 **Constraints:** [what must not break]
-```
-- RC-A candidates found: yes/no
-- If yes, logged with impact scores to .claude/ralph-candidates.md
-
-
-NEVER skip this phase. Workflow is INCOMPLETE without compound.
-
----
-
-## Completion Checklist
-
-Before marking workflow complete, verify ALL boxes:
-- [ ] TodoWrite used at start with all 7 phases
-- [ ] Checkpoints 0-2 completed with user confirmation
-- [ ] Checkpoints 3-6 completed (auto-proceed)
-- [ ] All required outputs generated
-- [ ] All tests pass
-- [ ] Pi Brain discovery completed (CHECKPOINT 0.5)
-- [ ] Compound phase executed
-- [ ] Memory key stored: _____
-- [ ] Solution doc created: _____
-- [ ] Ralph candidate check completed
-
-⚠️ Workflow INCOMPLETE until all boxes checked
-
-## Compounds
-```
-Memory: project/full-tdd-swarm/[feature-name]
-Doc: docs/solutions/full-tdd-swarm/[feature-name].md
 ```
 
 ## Example

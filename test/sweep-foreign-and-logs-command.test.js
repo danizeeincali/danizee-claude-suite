@@ -116,8 +116,9 @@ describe('repo copies of the six swept shortcuts equal the generator output', ()
   it('w-swarm.md (RuFlo variant, generator-ported) carries the callers and lenses blocks verbatim', async () => {
     const md = await fs.readFile(path.join(SHORTCUTS_DIR, 'w-swarm.md'), 'utf-8');
     const g = commands['w-swarm'].content;
-    const callers = g.slice(g.indexOf('**🔗 CALLERS'), g.indexOf('**REQUIRED OUTPUT:**\n- Callers of'));
-    const lenses = g.slice(g.indexOf('- Lens findings: _____'), g.indexOf('**RETRY LOGIC'));
+    const callers = g.slice(g.indexOf('**🔗 CALLERS'), g.indexOf('Then decompose:'));
+    const lenses = g.slice(g.indexOf('**🔎 Code Analysis (lenses'), g.indexOf('On a failure, fix it'));
+    assert.ok(g.indexOf('**🔗 CALLERS') < g.indexOf('Then decompose:') && g.indexOf('**🔎 Code Analysis (lenses') < g.indexOf('On a failure, fix it'));
     assert.ok(callers.length > 500 && lenses.length > 500);
     assert.ok(md.includes(callers), 'callers block');
     assert.ok(md.includes(lenses), 'lenses block');
@@ -152,16 +153,18 @@ describe('w-swarm and w-fix: callers at the start, lenses at the verification ch
     ['w-swarm', '### ⛔ CHECKPOINT 1: Task Decomposition', '### ⛔ CHECKPOINT 2', '### ⛔ CHECKPOINT 4'],
     ['w-fix', '### ⛔ CHECKPOINT 1: Investigation', '### ⛔ CHECKPOINT 2', '### ⛔ CHECKPOINT 3'],
   ]) {
+    // w-swarm has no REQUIRED OUTPUT boilerplate (2026-12-09-unhobble): the callers step comes before the decomposition, the lenses before the retry line
+    const [outputAt, retryAt] = name === 'w-swarm' ? ['Then decompose:', 'On a failure, fix it'] : ['**REQUIRED OUTPUT:**', '**RETRY LOGIC'];
     it(`${name}: callers step before the required output`, () => {
       const s = section(name, from, to);
       assertCallers(s);
-      assert.ok(s.indexOf('callers --symbol') < s.indexOf('**REQUIRED OUTPUT:**'));
+      assert.ok(s.indexOf('callers --symbol') < s.indexOf(outputAt));
       assert.ok(!s.includes('\\`'));
     });
     it(`${name}: lenses inside the verification checkpoint, before the retry logic`, () => {
       const s = section(name, '### ✅ VERIFICATION CHECKPOINT', after);
       assertLenses(s);
-      assert.ok(s.indexOf('Code Analysis') < s.indexOf('**RETRY LOGIC'));
+      assert.ok(s.indexOf('Code Analysis') >= 0 && s.indexOf('Code Analysis') < s.indexOf(retryAt));
       assert.ok(!s.includes('\\`'));
     });
   }

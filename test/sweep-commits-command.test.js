@@ -286,7 +286,7 @@ describe('sweep-commits round 2 review fixes', () => {
     assert.match(p9, /- Push: pushed \/ not pushed — <reason>/);
     assert.match(p9, /Agent \{id\} finished: pushed PR \{url\} \| not pushed — \{reason\}\. Report:/);
     assert.ok(!c.includes('Agent {id} completed. PR:'));
-    assert.match(c, /ALWAYS create a PR at the end with `gh pr create --fill` when the push gate lets the push go on; otherwise report "not pushed — <reason>" and create none/);
+    assert.match(c, /Create a PR at the end with `gh pr create --fill` when the push gate lets the push go on; otherwise report "not pushed — <reason>" and create none/);
     assert.match(c, /- \[ \] PR created with `gh pr create --fill`, or "not pushed — <reason>" reported/);
   });
 
