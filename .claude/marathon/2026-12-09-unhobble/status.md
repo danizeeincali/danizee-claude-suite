@@ -1,11 +1,11 @@
 # Marathon 2026-12-09-unhobble
 
-- State: RUNNING
+- State: FINISHED
 - Budget: 1,362,025 / 14,000,000 tokens
 - Allowance: unknown (ceiling 100%)
 - Gate (run-wide, all streams): 1/1 clean reviews — build gate met, full gate met
 - Escapes: 0
-- Next for you: All streams done and the build gate is met — run `cli.js gate`, then `cli.js finish`.
+- Next for you: Run is finished. Start a new one with /w-marathon <finish line>.
 
 ## Streams
 
