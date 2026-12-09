@@ -42,7 +42,7 @@ Exit 3 from `diff-range` means an empty range: report "no change to review", nev
 
 ### ⛔ CHECKPOINT 5: Candidate Updated
 
-If all tests pass: set the status to `complete`, add the completion date and move the candidate to the Archived section of `.claude/ralph-candidates.md`. If any fails: keep `in-progress` and log the progress for the next attempt. Ask whether to mark it complete, keep it in progress or mark it blocked, then write the final status.
+Ask whether to mark it complete, keep it in progress or mark it blocked (suggest complete when all tests pass, in progress when any fails), then write the status the user chose: complete sets the completion date and moves the candidate to the Archived section of `.claude/ralph-candidates.md`; in progress logs the progress for the next attempt.
 
 ---
 

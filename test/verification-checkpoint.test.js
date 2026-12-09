@@ -141,7 +141,7 @@ describe('Finished-work check — commands that no longer carry the verification
   for (const f of FINISHED_ONCE) {
     it(`${f} runs the tests once on the finished change and names what stops a loop`, () => {
       const c = contents[f];
-      assert.match(c, /tests/i);
+      assert.match(c, /tests[^.\n]{0,60}\bonce\b|run once|is not repeated|once on the finished/i, 'the tests run once on the finished change');
       assert.match(c, /three rounds|3 retries|after three/i, 'a retry bound is stated');
       assert.ok(!/Cross-Method|Do NOT trust self-reported|Independent re-run/i.test(c), 'no re-verification ritual');
     });

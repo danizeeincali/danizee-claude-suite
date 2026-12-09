@@ -18,8 +18,8 @@ UI work: screenshot the page before and after with agent-browser (`npx playwrigh
 1. Search memory (`/w-search`) for similar incidents. Optional: search the Pi Brain (`curl -s -G "https://pi.ruv.io/v1/memories/search" --data-urlencode "q=<incident description, no secrets or stack traces>" --data top_k=3`) and adapt any matching recipe.
 2. Create the hotfix branch from the base branch.
 3. Apply the smallest change that fixes it, with a test that failed before and passes now.
-4. Run the tests and build once (Before closing, below).
-5. Security review of the change, then the scrub and receipt step, then compound.
+4. Run the tests and build once (the tests-once checkpoint below).
+5. Security review of the change: fix any high finding, then run the tests and build once more on the fixed change, before the scrub step; or stop and tell the user what blocks. Then the scrub and receipt step, then compound.
 
 ### ✅ VERIFICATION CHECKPOINT — tests once
 
