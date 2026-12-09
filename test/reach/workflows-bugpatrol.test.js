@@ -54,7 +54,9 @@ const calls = {
   'replay-gate': () => ok(run(['replay-gate', '--file', GATE]), [2])
 };
 
-const CP4 = '⛔ CHECKPOINT 4: Ralph Candidates (AUTO-PROCEED)';
+const CP4 = '⛔ CHECKPOINT 4: Ralph Candidates';
+const VER_REVIEW = '✅ VERIFICATION CHECKPOINT — tests once, then claim checks';
+const VER_FIX = '✅ VERIFICATION CHECKPOINT — tests once, then the gates';
 const VER = '✅ VERIFICATION CHECKPOINT — Cross-Method Validation';
 // /pt's checkpoint keeps only the checks a program decides (2026-12-09-unhobble)
 const PT_VER = '✅ VERIFICATION CHECKPOINT — Script checks';
@@ -62,16 +64,16 @@ const PT_COMPOUND = '⛔ CHECKPOINT 7: Compound';
 const rows = [
   ['w-review', CP4, 'noise-ledger'], ['w-review', CP4, 'triage'],
   ['w-review', '⛔ CHECKPOINT 1: Code Analysis', 'cluster'],
-  ['w-review', VER, 'threshold-route'], ['w-review', VER, 'shared-budget'], ['w-review', VER, 'replay-gate'],
-  ['w-review', '⛔ CHECKPOINT 5: Compound (MANDATORY - NEVER SKIP)', 'render'],
+  ['w-review', VER_REVIEW, 'threshold-route'], ['w-review', VER_REVIEW, 'shared-budget'], ['w-review', VER_REVIEW, 'replay-gate'],
+  ['w-review', '⛔ CHECKPOINT 5: Compound', 'render'],
   ['w-bg-review', 'Phase 4: Ralph Candidates', 'cluster'],
-  ['w-fix', VER, 'threshold-route'],
+  ['w-fix', VER_FIX, 'threshold-route'],
   ['w-fix', '⛔ CHECKPOINT 2: Fix Applied', 'test-plan'],
-  ['w-fix', '⛔ CHECKPOINT 3: Compound (MANDATORY - NEVER SKIP)', 'reflect'],
+  ['w-fix', '⛔ CHECKPOINT 3: Compound', 'reflect'],
   ['w-marathon', '⛔ CHECKPOINT 4: Loop — per stream, until the build gate is met', 'shared-budget'],
   ['w-marathon', '⛔ CHECKPOINT 3: Arm', 'doctor'],
-  ['w-bbs', '⛔ CHECKPOINT 6: Compound (MANDATORY)', 'reflect'],
-  ['w-debug', '⛔ CHECKPOINT 2: Diagnosis (BLOCKING GATE)', 'replay-gate'],
+  ['w-bbs', '⛔ CHECKPOINT 6: Compound', 'reflect'],
+  ['w-debug', '⛔ CHECKPOINT 2: Diagnosis', 'replay-gate'],
   // /pt and /mt are the owner's daily workflows: the same powers, in their normal flow.
   ['w-plan-tdd-swarm', '⛔ CHECKPOINT 5: Build', 'test-plan'],
   ['w-plan-tdd-swarm', '⛔ CHECKPOINT 6: Review', 'cluster'], ['w-plan-tdd-swarm', '⛔ CHECKPOINT 6: Review', 'noise-ledger'], ['w-plan-tdd-swarm', '⛔ CHECKPOINT 6: Review', 'triage'],
@@ -121,7 +123,7 @@ test('w-marathon 4.1a: state per run and stream, opened at 4.2, explicit grant a
 });
 
 test('w-review claim budget: state lives under a fresh mktemp -d, removed at the end of the checkpoint', () => {
-  const sec = stepSection(installed('w-review'), VER);
+  const sec = stepSection(installed('w-review'), VER_REVIEW);
   assert.match(sec, /D=\$\(mktemp -d\)/);
   assert.match(sec, /B=<printed dir>\/review-budget\.json/);
   assert.match(sec, /Shell variables do not persist between Bash calls/);
@@ -132,14 +134,14 @@ test('w-review claim budget: state lives under a fresh mktemp -d, removed at the
 });
 
 test('w-review replay gate: exit 1 or a missing kit is FAIL, never PASS', () => {
-  const sec = stepSection(installed('w-review'), VER);
+  const sec = stepSection(installed('w-review'), VER_REVIEW);
   assert.match(sec, /Exit 1[^\n]*or a missing kit[^\n]*FAIL[^\n]*replay gate could not run: <reason>[^\n]*never PASS/);
   assert.doesNotMatch(sec, /nothing fails the check on unreplayed evidence/);
   assert.match(sec, /fails closed \(FAIL, "replay gate could not run: kit not installed"\)/);
 });
 
 test('reflect steps (w-fix, w-bbs): lessons go in by --text-file / --reason-file, never in a quoted shell argument', () => {
-  for (const [wf, heading, role] of [['w-fix', '⛔ CHECKPOINT 3: Compound (MANDATORY - NEVER SKIP)', 'fixer'], ['w-bbs', '⛔ CHECKPOINT 6: Compound (MANDATORY)', 'bbs'], ['w-plan-tdd-swarm', PT_COMPOUND, 'pt']]) {
+  for (const [wf, heading, role] of [['w-fix', '⛔ CHECKPOINT 3: Compound', 'fixer'], ['w-bbs', '⛔ CHECKPOINT 6: Compound', 'bbs'], ['w-plan-tdd-swarm', PT_COMPOUND, 'pt']]) {
     const sec = stepSection(installed(wf), heading);
     assert.match(sec, new RegExp(`reflect lessons save --role ${role} --text-file <`), `${wf} saves with its fixed role and --text-file`);
     assert.match(sec, /retire --id <id> --reason-file </, `${wf} retires with --reason-file`);
@@ -151,7 +153,7 @@ test('reflect steps (w-fix, w-bbs): lessons go in by --text-file / --reason-file
 });
 
 test('w-review render step: redact --keep-lines sits before any post, outputs go to a mktemp directory, no repo-root reports/', () => {
-  const sec = stepSection(installed('w-review'), '⛔ CHECKPOINT 5: Compound (MANDATORY - NEVER SKIP)');
+  const sec = stepSection(installed('w-review'), '⛔ CHECKPOINT 5: Compound');
   const lines = sec.split(/\r?\n/);
   const render = lines.findIndex(l => /cli\.js render /.test(l));
   const redact = lines.findIndex(l => /cli\.js redact --keep-lines </.test(l));
@@ -290,7 +292,7 @@ test('w-fix test plan follows the /pt pattern: mktemp -d once, test-plan --scan 
 });
 
 test('w-fix and w-bbs reflection name a literal E= path and the newest transcript under ~/.claude/projects/<project>/', () => {
-  for (const [wf, heading] of [['w-fix', '⛔ CHECKPOINT 3: Compound (MANDATORY - NEVER SKIP)'], ['w-bbs', '⛔ CHECKPOINT 6: Compound (MANDATORY)']]) {
+  for (const [wf, heading] of [['w-fix', '⛔ CHECKPOINT 3: Compound'], ['w-bbs', '⛔ CHECKPOINT 6: Compound']]) {
     const sec = stepSection(installed(wf), heading);
     assert.match(sec, /E='<printed dir>\/events\.jsonl'; if \[ ! -f "\$E" \]; then echo "E is still the placeholder/, `${wf}: guarded E=`);
     assert.match(sec, /~\/\.claude\/projects\/<project>\/<session>\.jsonl/, `${wf}: transcript location`);

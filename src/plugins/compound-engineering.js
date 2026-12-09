@@ -74,26 +74,20 @@ git worktree add ../feature-oauth feature/oauth2-google
     },
     'review': {
       name: 'review',
-      description: 'Multi-agent comprehensive code review',
+      description: 'Comprehensive code review of the finished change, with optional specialist helpers',
       content: `# Review Workflow
 
-Run comprehensive multi-agent code review.
+Run a comprehensive code review.
 
 ## Usage
 \`\`\`
 /compound-engineering:workflows:review [PR number or branch]
 \`\`\`
 
-## Agents Deployed
-| Agent | Focus |
-|-------|-------|
-| code-simplicity-reviewer | Complexity, readability |
-| security-sentinel | Vulnerabilities, auth issues |
-| performance-oracle | Bottlenecks, optimization |
-| architecture-strategist | Design patterns, structure |
-| pattern-recognition-specialist | Anti-patterns, best practices |
+## How it runs
+One comprehensive review of the finished change by the lead, covering code simplicity, security, performance, architecture and patterns. A specialist helper (code-simplicity-reviewer, security-sentinel, performance-oracle, architecture-strategist, pattern-recognition-specialist) is available for a part that needs a fresh context or a security angle; none is required.
 
-## Checkpoints
+## Report
 1. Code analysis findings
 2. Security scan results
 3. Performance recommendations

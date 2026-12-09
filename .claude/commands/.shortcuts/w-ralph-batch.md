@@ -15,27 +15,11 @@ Supports Diagnostic→Fix flow for automated QA verification.
 
 ---
 
-## ⚠️ MANDATORY FIRST ACTION
-
-Use TodoWrite NOW to create todos for ALL phases:
-1. Load candidates from .claude/ralph-candidates.md
-2. Filter by status (ready) and priority (if specified)
-3. Select execution mode
-4. Execute batch or generate script
-5. Update candidate statuses
-6. Generate summary report
-
-⚠️ VIOLATION: Any action before TodoWrite = restart workflow
-
----
-
 ## Rules
 
-- NEVER skip checkpoints - each requires user confirmation
-- NEVER execute without reviewing candidate list first
-- NEVER skip status updates after completion
-- ALWAYS generate summary report at end
-- For diagnostics: ALWAYS run RC-D### before paired RC-F###
+- Show the candidate list and get the user's choice of mode and go before anything runs: a batch can run for hours, so the user decides what it spends.
+- Update each candidate's status in `.claude/ralph-candidates.md` as it finishes, and end with a summary report.
+- For diagnostics, run RC-D### before its paired RC-F###.
 
 ---
 
@@ -67,17 +51,12 @@ Use TodoWrite NOW to create todos for ALL phases:
 
 ---
 
-## Execution Protocol
+## Execution
+
+Ask the user to pick the mode (interactive one by one, generate a script, phased P1 to P3, diagnostics first, or all at once) from the count of ready candidates, then to confirm the configuration, then run it; when it is done, offer to retry failures, show details or run the generated script.
 
 ### ⛔ CHECKPOINT 0: Load & Filter Candidates
-**REQUIRED OUTPUT:**
-- Candidates file: .claude/ralph-candidates.md
-- Total candidates: _____
-- Ready candidates: _____
-- Ready diagnostics (RC-D###): _____
-- Ready fixes (RC-F###): _____
-- Filtered candidates (if priority specified): _____
-
+Read `.claude/ralph-candidates.md` and count the ready candidates (general, RC-D diagnostics, RC-F fixes), filtered by priority when one was given.
 **General Candidates:**
 | ID | Priority | Name | Completion Tests | Status |
 |----|----------|------|------------------|--------|
@@ -87,12 +66,6 @@ Use TodoWrite NOW to create todos for ALL phases:
 | Diagnostic | Verifies | Paired Fix | Status |
 |------------|----------|------------|--------|
 | RC-D___ | _____ | RC-F___ | ready |
-
-**USER GATE:** Use AskUserQuestion
-- Question: "Found [N] ready candidates ([X] diagnostics, [Y] fixes, [Z] general). Select execution mode:"
-- Options: ["Interactive (one by one)", "Generate script", "Phased (P1→P2→P3)", "Diagnostics first", "All at once"]
-
-STOP and wait for user response.
 
 ---
 
@@ -120,12 +93,6 @@ STOP and wait for user response.
 - Run fixes only on failure: yes (default)
 - Re-verify after fix: yes (default)
 - Processing order: by diagnostic ID
-
-**USER GATE:** Use AskUserQuestion
-- Question: "Configuration ready. Proceed with [mode]?"
-- Options: ["Start execution", "Adjust config", "Change mode"]
-
-STOP and wait for user response.
 
 ---
 
@@ -279,74 +246,13 @@ STATUS: PASS|FAIL
 ACTION: VERIFIED|RESTORED|FAILED
 ```
 
-**AUTO-PROCEED:** Continue until all candidates processed or script generated.
-
 ---
 
 ### ⛔ CHECKPOINT 3: Summary Report
-**REQUIRED OUTPUT:**
 
-**Execution Summary:**
-| Metric | Value |
-|--------|-------|
-| Total candidates | _____ |
-| Processed | _____ |
-| Successful | _____ |
-| Failed/Blocked | _____ |
-| Skipped | _____ |
-
-**General Candidate Results:**
-| ID | Name | Result | Iterations | Notes |
-|----|------|--------|------------|-------|
-| RC-___ | _____ | success/failed/blocked | ___ | _____ |
-
-**Diagnostic Results (if applicable):**
-| Diagnostic | Verifies | Status | Action | Fix Run |
-|------------|----------|--------|--------|---------|
-| RC-D___ | _____ | PASS/FAIL | VERIFIED/RESTORED/FAILED | RC-F___/skipped |
-
-**Diagnostic Summary:**
-| Metric | Count |
-|--------|-------|
-| Total diagnostics run | _____ |
-| Verified (PASS, no fix needed) | _____ |
-| Restored (FAIL → fix → PASS) | _____ |
-| Failed (FAIL → fix → still FAIL) | _____ |
-
-**Script Generated (if applicable):**
-- Path: ./overnight-ralph.sh
-- Chmod: +x applied
-- Run command: `./overnight-ralph.sh`
-
-**Status Updates:**
-- Candidates marked complete: [IDs]
-- Candidates still in-progress: [IDs]
-- Candidates blocked: [IDs]
-- Diagnostics verified: [RC-D### IDs]
-- Diagnostics restored: [RC-D### IDs]
-- Archived: [IDs]
-
-**USER GATE:** Use AskUserQuestion
-- Question: "Batch complete. [X/Y] successful. [Z] diagnostics verified. Next action?"
-- Options: ["Done", "Retry failed", "View details", "Run generated script"]
-
-STOP and wait for user response.
+Report the totals (processed, successful, failed or blocked, skipped), each candidate's result with its iterations and notes, the diagnostics verified or restored (RC-D result, action, and the RC-F run or skipped), the generated script path if any, and the status updates written to `.claude/ralph-candidates.md` (successful candidates archived).
 
 ---
-
-## Completion Checklist
-
-Before marking workflow complete, verify ALL boxes:
-- [ ] TodoWrite used at start with all 6 phases
-- [ ] Checkpoints 0-1 completed with user confirmation
-- [ ] Checkpoint 2 completed (execution/generation)
-- [ ] Checkpoint 3 completed with summary
-- [ ] All candidate statuses updated in .claude/ralph-candidates.md
-- [ ] Successful candidates archived
-- [ ] Diagnostics verified/restored (if applicable)
-- [ ] Summary report generated
-
-⚠️ Workflow INCOMPLETE until all boxes checked
 
 ## Script Output Location
 - Default: ./overnight-ralph.sh

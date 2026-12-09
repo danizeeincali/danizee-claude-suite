@@ -31,9 +31,9 @@ describe('/w-bbs command content', () => {
     assert.match(c(), /\/bbs\s+\(alias\)|alias.*\/bbs/i);
   });
 
-  it('uses TaskCreate first, never TodoWrite, and lists the seven phases as todos', () => {
-    assert.match(c(), /MANDATORY FIRST ACTION/);
-    assert.match(c(), /TaskCreate/);
+  it('carries no first-action ritual, keeps a plain task-list line, and names the seven phases as checkpoints', () => {
+    assert.ok(!/MANDATORY|VIOLATION|restart workflow/.test(c()));
+    assert.match(c(), /keep a task list so the owner can follow it/);
     assert.ok(!c().includes('TodoWrite'));
     for (const phase of ['Intake', 'Fetch', 'Inventory', 'Map', 'Verdict', 'Hand-off', 'Compound']) {
       assert.match(c(), new RegExp(`CHECKPOINT[^\\n]*${phase}`), `phase ${phase} missing`);
@@ -103,7 +103,7 @@ describe('/bbs alias', () => {
     assert.ok(commands.bbs, 'bbs alias missing');
     assert.match(commands.bbs.content, /\.shortcuts:w-bbs/);
     assert.match(commands.bbs.content, /verbatim/);
-    assert.match(commands.bbs.content, /TaskCreate/);
+    assert.ok(!/MANDATORY|TaskCreate/.test(commands.bbs.content));
     assert.match(commands.bbs.description, /alias for \/w-bbs/);
   });
 });
@@ -181,7 +181,7 @@ describe('/w-bbs command — review r2 regressions', () => {
     const s = section('### ⛔ CHECKPOINT 5', '### ⛔ CHECKPOINT 6');
     assert.match(s, /resume_line is null/);
     assert.match(s, /no marathon run is expected/i);
-    assert.match(c(), /Marathon run created and resume line printed — or, with no approved power, the note and memos printed/);
+    assert.match(c(), /When the JSON's resume_line is null \(no approved power\), print its note and list the buy memos; no marathon run is expected/);
   });
 
   it('an empty inventory (every helper none_found) passes one powers [] object, reports no powers found and stops before map', () => {
@@ -623,7 +623,7 @@ describe('/w-bbs command — kit wiring (safe-git, redact, scrub)', () => {
   });
 
   it('the closing checklist carries the kit line', () => {
-    assert.match(section('## Completion Checklist', '## Example'), /Kit steps \(safe-git[^)]*redact[^)]*scrub[^)]*\)/);
+    assert.match(c(), /\*\*Kit steps\*\* \(safe-git[^)]*redact[^)]*scrub[^)]*\)/);
   });
 });
 
@@ -636,7 +636,6 @@ describe('/w-bbs — the usage step (marathon 2026-10-10-bbs-integration)', () =
     assert.match(c(), /Never assume where a power belongs/);
     assert.match(c(), /evidence: none/);
     assert.match(c(), /--workflows <a,b>/);
-    assert.match(c(), /5\. Usage: which workflows the owner actually runs/);
   });
 });
 
@@ -649,7 +648,6 @@ describe('/w-bbs — the surfaces and targets steps (marathon 2026-10-10-bbs-int
     assert.match(c(), /cli\.js surfaces \[--run <id>\]/);
     assert.match(c(), /cli\.js surfaces --add <kind>:<file>\[#<anchor>\]/);
     for (const kind of ['\\*\\*UI\\*\\* page', '\\*\\*API\\*\\* endpoint', '\\*\\*job\\*\\*', '\\*\\*model\\*\\*', '\\*\\*CLI\\*\\* command', '\\*\\*feature\\*\\* flag', '\\*\\*library\\*\\* entry', '\\*\\*workflow\\*\\*']) assert.match(c(), new RegExp(kind));
-    assert.match(c(), /6\. Surfaces: where a user meets a feature in this project, found in the code/);
   });
 
   it('every power names where it lands before the verdict, and the one question approves it', () => {
@@ -663,7 +661,6 @@ describe('/w-bbs — the surfaces and targets steps (marathon 2026-10-10-bbs-int
     assert.match(c(), /cli\.js targets --set <power>@<where>/);
     assert.match(c(), /workflows=a,b/);
     assert.match(c(), /<power>@<kind>:<file>/);
-    assert.match(c(), /7\. Targets: where each power lands on those surfaces/);
     assert.match(c(), /Building a power is not the deliverable; a user reaching it is/);
   });
 
@@ -687,6 +684,6 @@ describe('/w-bbs — integration-gate review r6 regressions', () => {
     const c = commands['w-bbs'].content;
     assert.match(c, /no `rebuild` or `use` of a power that lands only in a workflow is recorded until that answer is/);
     assert.match(c, /A power with a code-surface target .* does not need it\./);
-    assert.match(c, /probes and the targets helper on `sonnet`/);
+    assert.match(c, /Targets helper[^\n]*`sonnet`/);
   });
 });

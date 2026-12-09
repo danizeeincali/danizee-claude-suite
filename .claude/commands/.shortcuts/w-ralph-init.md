@@ -18,12 +18,6 @@ Pure Ralph is the bash loop approach to AI development:
 
 ---
 
-## ⚠️ MANDATORY EXECUTION
-
-This command sets up the Pure Ralph structure. Execute ALL steps.
-
----
-
 ## What Gets Created
 
 ```
@@ -40,46 +34,11 @@ specs/
 
 ---
 
-## Execution Protocol
+## Execution
 
-### ⛔ CHECKPOINT 0: Verify Structure
-**Check if Ralph files already exist:**
+Check whether `.claude/ralph/` already exists (`ls -la .claude/ralph/`). If it does, ask the user whether to overwrite all, keep the existing files, or merge (keep customizations); do not overwrite without an answer. Then create the directories (`mkdir -p .claude/ralph specs .claude/plans`) and copy the template files from the installation, or create defaults.
 
-```bash
-ls -la .claude/ralph/
-```
-
-**REQUIRED OUTPUT:**
-- Ralph directory exists: yes/no
-- Files present: _____
-
-**If exists:**
-**USER GATE:** Use AskUserQuestion
-- Question: "Ralph structure exists. Overwrite?"
-- Options: ["Overwrite all", "Keep existing", "Merge (keep customizations)"]
-
-**If not exists:**
-**AUTO-PROCEED:** Create structure.
-
----
-
-### ⛔ CHECKPOINT 1: Create/Update Structure
-**Create directories:**
-```bash
-mkdir -p .claude/ralph specs .claude/plans
-```
-
-**Copy template files from installation or create defaults.**
-
-**REQUIRED OUTPUT:**
-- Directories created: .claude/ralph/, specs/, .claude/plans/
-- Files created: loop.sh, PROMPT_*.md, AGENTS.md, IMPLEMENTATION_PLAN.md
-- loop.sh made executable: yes/no
-
----
-
-### ⛔ CHECKPOINT 2: Customize AGENTS.md
-**Detect project type and customize validation commands:**
+Customize AGENTS.md: detect the project type and set its validation commands (`--customize` lets the user edit them).
 
 | Project Type | Detection | Commands |
 |--------------|-----------|----------|
@@ -88,16 +47,9 @@ mkdir -p .claude/ralph specs .claude/plans
 | Go | go.mod | go test, go build |
 | Rust | Cargo.toml | cargo test, cargo build |
 
-**USER GATE:** Use AskUserQuestion
-- Question: "Detected [project type]. Customize AGENTS.md commands?"
-- Options: ["Auto-configure", "Manual edit", "Skip customization"]
-
-STOP and wait for user response.
-
 ---
 
-### ⛔ CHECKPOINT 3: Setup Complete
-**REQUIRED OUTPUT:**
+When done, print:
 ```
 Pure Ralph initialized!
 
@@ -120,19 +72,6 @@ Modes:
 ```
 
 ---
-
-## Completion Checklist
-
-- [ ] Ralph directory created: .claude/ralph/
-- [ ] loop.sh created and executable
-- [ ] PROMPT_build.md created
-- [ ] PROMPT_plan.md created
-- [ ] AGENTS.md created (and customized if requested)
-- [ ] IMPLEMENTATION_PLAN.md created
-- [ ] specs/ directory created
-- [ ] User informed of next steps
-
-⚠️ Command INCOMPLETE until all boxes checked
 
 ## Example
 ```

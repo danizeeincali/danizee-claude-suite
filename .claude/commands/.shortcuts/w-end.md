@@ -7,55 +7,21 @@ Gracefully end a session by compounding knowledge and committing work.
 /w-end
 /w-end [category]
 ```
-
 Categories: feature, bug, security, performance, architecture, debug
 
 ---
 
-## ⚠️ MANDATORY EXECUTION
+## What it does
 
-This command MUST complete all steps. NEVER skip compound or commit.
+Summarize the session (work accomplished, files modified, tests added or changed, key decisions), store the lessons, and commit the session's work. It stops to ask only about pushing: the push is the owner's call.
 
----
+### ⛔ CHECKPOINT 1: Compound
 
-## Execution Protocol
+Store the memory key `project/[category]/[name]` and the doc `docs/solutions/[category]/[name].md` (problems solved and approaches used, key decisions, patterns discovered).
 
-### ⛔ CHECKPOINT 0: Summary
-**REQUIRED OUTPUT:**
-- Work accomplished: _____
-- Files modified: _____
-- Tests added/changed: _____
-- Key decisions: _____
+Ralph candidate check: when the work shows a pattern that will repeat, add an `RC-NNN` entry (next free id, priority P1 to P3, completion tests a script can check) to `.claude/ralph-candidates.md`.
 
-**USER GATE:** Use AskUserQuestion
-- Question: "Session summary ready. Proceed to Compound?"
-- Options: ["Continue", "Add more details"]
-
-STOP and wait for user response.
-
----
-
-### ⛔ CHECKPOINT 1: Compound (MANDATORY - NEVER SKIP)
-**REQUIRED OUTPUT:**
-- Memory key: project/[category]/_____
-- Doc path: docs/solutions/[category]/_____.md
-- Patterns captured: _____
-
-**RALPH CANDIDATE CHECK (MANDATORY):**
-- Dev pattern identified for future Ralph loop: yes/no
-- If yes, logged to: .claude/ralph-candidates.md (use format: RC-NNN)
-
-**AUTORESEARCH CANDIDATE CHECK (RC-A):**
-Scan the work just completed for measurable optimization targets:
-1. **Static scan:** Analyze git diff for measurable patterns (function runtimes, test duration, bundle size, query counts, memory usage, coverage gaps)
-2. **Agent reflection:** What about this work could be measured and autonomously optimized?
-3. **Impact scoring:** Rate each candidate on 4 dimensions (weighted composite):
-   - potential (0.35): estimated improvement magnitude (1-10)
-   - blast_radius (0.15): files/systems affected, inverted (1-10)
-   - risk (0.15): breaking change likelihood, inverted (1-10)
-   - value (0.35): user/business value of improvement (1-10)
-   - Composite = (potential * 0.35) + ((10 - blast_radius) * 0.15) + ((10 - risk) * 0.15) + (value * 0.35)
-4. If candidates found, append RC-A entries to .claude/ralph-candidates.md:
+Autoresearch candidate check (RC-A): when the diff shows something measurable that could be optimized unattended (a runtime, test duration, bundle size, query count, coverage), append an `RC-A[NNN]` entry to `.claude/ralph-candidates.md`. Score it 1 to 10 on potential, blast_radius, risk and value; composite = potential*0.35 + (10-blast_radius)*0.15 + (10-risk)*0.15 + value*0.35.
 ```
 ## RC-A[NNN]: [Title]
 **KPI:** [metric_name]
@@ -65,14 +31,9 @@ Scan the work just completed for measurable optimization targets:
 **Files in scope:** [paths]
 **Constraints:** [what must not break]
 ```
-- RC-A candidates found: yes/no
-- If yes, logged with impact scores to .claude/ralph-candidates.md
 
-**AUTO-PROCEED:** Continue to Commit phase.
+### ⛔ CHECKPOINT 2: Commit
 
----
-
-### ⛔ CHECKPOINT 2: Commit (MANDATORY - NEVER SKIP)
 Stage the specific session files (not `git add -A`), then scrub them, then commit.
 
 **Scrub before the commit:** `git add` the paths to commit first (and any new file they create): `scrub --worktree` scans tracked files only, so an untracked file is not scanned. Then scan the tracked files as they are on disk for secrets. Before the scrub, check that no tracked file has unstaged changes: run a plain `git diff --quiet` with no path (exit 0 means none). Check the whole index, not only the paths just staged: `git commit` commits everything staged, by anyone, earlier included, so a check limited to the paths just staged misses an earlier staged path whose disk copy differs. The scrub reads each file's content from disk but git commits the index, so the two must agree. Exit 1 means unstaged changes: re-stage (`git add`) only the paths that appear in both `git diff --name-only` and `git diff --cached --name-only` (staged files with a later edit on disk), then check once more before the scrub. For any other path `git diff --name-only` lists, do not run `git add` on it: stop and ask the owner with AskUserQuestion: "Unstaged edits in <paths> are not part of this session's files. Include them, leave them out, or stop?" with options ["Leave them out and commit", "Include them", "Stop"]. "Include them" means `git add` those paths, then check again; "Stop" means do not commit; "Leave them out and commit" means the check is run as `git diff --quiet -- $(git diff --cached --name-only)` over the staged paths only: run the block with that command in place of its first `git diff --quiet`, so the scrub still runs only when that check exits 0. Any other exit (128 and above) is a git error: report it and do not commit. The block below runs the scrub only when this check exits 0: on exit 1 it prints the message, runs no scrub and exits 1, on 128 and above it runs no scrub and exits with that code, so after the re-stage run the whole block again (never only its scrub line) and commit only when that run exits 0. If the re-check still exits non-zero, report it and do not commit. If `.claude/helpers/kit/cli.js` is missing, say so in one line and continue; the kit is advisory and never blocks a workflow that worked before.
@@ -83,17 +44,11 @@ Exit 0 is clean for the tracked files (or no pattern file is configured: then no
 
 Commit only after the scrub exited 0 (or the kit is not installed); after a refusal write "not committed — scrub refused: <hits>" as the commit message line below; nothing was committed.
 
-**REQUIRED OUTPUT:**
-- Commit message: _____
-- Files staged: _____
-- Scrub: clean / refused (<hits>) / kit not installed
-- Commit hash: _____
+When it is done, say the commit message, the files staged, the scrub result (clean, refused with the hits, or kit not installed) and the commit hash.
 
-**USER GATE:** Use AskUserQuestion. The gate depends on the scrub result:
+**Gate:** the push is the owner's call, and the question depends on the scrub result.
 - After a scrub refusal (nothing was committed): Question: "Not committed: scrub refused. Fix and retry?" Options: ["Fix and retry", "Done without committing"]. There is no push option on this path.
 - On the normal path: Question: "Commit complete. Session ended. Run /w-start to resume later." Options: ["Done", "Push to remote"]
-
-STOP and wait for user response.
 
 **On "Push to remote" (normal path only):** run the push gate first. If `.claude/helpers/kit/cli.js` is missing, say so in one line and continue; the kit is advisory and never blocks a workflow that worked before.
 ```bash
@@ -105,29 +60,6 @@ Read the printed `decision` and `reason`. The gate stays advisory: it only absta
 - Exit 0 with any other `ask` (a failed review, another threshold, or "only an earlier review exists, for a different version of this change", which also fires when the repository's store holds a receipt for another version or for another branch or change in the same repository): **not pushed**; only the "no review recorded" ask lets the push go on. Write "not pushed — gate asks: <reason>" (the `reason` as printed) and let the owner decide; never answer the ask yourself. The remedy for the "earlier review" ask is to run /w-review (or record a receipt) on the current change and rerun the check.
 - Exit 2 is a deny (read `decision` and `reason`) or a refused receipt store (`kit: refused:` on stderr): **not pushed**; report it as printed.
 - Exit 1 is an error: report it and do not push. Any other non-zero exit is a failure of the step: report it and do not push.
-
----
-
-## What Gets Captured
-- Problems solved and approaches used
-- Key decisions made
-- Patterns discovered
-- Files modified
-- Tests added/changed
-
-## Completion Checklist
-
-- [ ] Checkpoint 0 completed with user confirmation
-- [ ] Checkpoint 1 completed (auto-proceed)
-- [ ] Checkpoint 2 completed with user confirmation
-- [ ] Session summary created
-- [ ] Compound phase completed
-- [ ] Memory key stored: _____
-- [ ] Solution doc created: _____
-- [ ] Changes committed
-- [ ] Ralph candidate check completed
-
-⚠️ Session NOT properly ended until all steps complete
 
 ## Example
 ```

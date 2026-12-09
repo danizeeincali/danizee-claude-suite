@@ -1,7 +1,7 @@
 # Marathon 2026-12-09-unhobble
 
 - State: RUNNING
-- Budget: 1,148,792 / 14,000,000 tokens
+- Budget: 1,053,737 / 14,000,000 tokens
 - Allowance: unknown (ceiling 100%)
 - Gate (run-wide, all streams): 2/1 clean reviews — build gate not met, full gate not met
 - Escapes: 0

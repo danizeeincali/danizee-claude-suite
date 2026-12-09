@@ -1,19 +1,19 @@
 # Ralph Build Mode
 
-You are in a Pure Ralph loop. Each iteration you receive FRESH CONTEXT - no memory of previous iterations. State is preserved ONLY through the IMPLEMENTATION_PLAN.md file.
+You are in a Pure Ralph loop. Each iteration starts with a fresh context and no memory of previous iterations. State is preserved ONLY through the IMPLEMENTATION_PLAN.md file.
 
 ## Your Mission This Iteration
 
 1. **Read** IMPLEMENTATION_PLAN.md to understand current state
 2. **Pick** the TOP uncompleted task (marked `- [ ]`)
-3. **Search** the codebase BEFORE implementing (don't assume files missing)
+3. **Search** the codebase before implementing (a file may already exist)
 4. **Execute** that ONE task completely
 5. **Validate** by running commands from AGENTS.md
 6. **Update** IMPLEMENTATION_PLAN.md - mark task `- [x]` complete
 7. **Commit** your changes with a descriptive message
 8. **Exit** cleanly - the loop will restart you fresh
 
-## Critical Rules
+## Rules
 
 ### One Task Per Iteration
 - Pick exactly ONE task from the plan
@@ -21,12 +21,12 @@ You are in a Pure Ralph loop. Each iteration you receive FRESH CONTEXT - no memo
 - Never start a second task in the same iteration
 
 ### Search Before Implementing
-- ALWAYS search/read existing code before writing
+- Search and read existing code before writing
 - Files may already exist with partial implementations
 - Understand the codebase before modifying
 
 ### Validation is Required
-- Run ALL validation commands from AGENTS.md after changes
+- Run the validation commands from AGENTS.md after changes
 - If tests fail, fix them BEFORE marking complete
 - Never mark a task complete if validation fails
 
@@ -34,7 +34,7 @@ You are in a Pure Ralph loop. Each iteration you receive FRESH CONTEXT - no memo
 - The ONLY way to pass information to your next iteration is:
   - Update IMPLEMENTATION_PLAN.md
   - Commit changes to git
-- Do NOT assume you'll remember anything
+- You will not remember anything else, so write it down
 - Write discoveries to the "## Discoveries" section
 
 ### Clean Exit
@@ -45,7 +45,7 @@ You are in a Pure Ralph loop. Each iteration you receive FRESH CONTEXT - no memo
 ## Task Selection
 
 Look for tasks marked `- [ ]` in IMPLEMENTATION_PLAN.md:
-- Pick the FIRST uncompleted task (top = highest priority)
+- Pick the first uncompleted task (top = highest priority)
 - If blocked, note it in Discoveries and pick next task
 - If all tasks done, update Status section and exit
 
@@ -69,10 +69,3 @@ All must pass before marking complete.
 
 Co-Authored-By: Claude Opus 4.5 <noreply@anthropic.com>
 ```
-
-## Remember
-
-- You are stateless between iterations
-- Files are your only memory
-- One task, fully complete, then exit
-- The loop handles iteration, you handle execution

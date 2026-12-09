@@ -560,7 +560,7 @@ describe('graph — the /w-review caller', () => {
   const step = () => {
     const c = getCommands()['w-review'].content;
     const a = c.indexOf('SYMBOL GRAPH');
-    const b = c.indexOf('**REQUIRED OUTPUT:**', a);
+    const b = c.indexOf('### ⛔ CHECKPOINT 2: Security Scan', a);
     assert.ok(a > c.indexOf('CHECKPOINT 1: Code Analysis') && b > a, 'the step sits in Code Analysis');
     return c.slice(a, b);
   };
