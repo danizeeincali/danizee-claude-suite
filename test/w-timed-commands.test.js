@@ -25,8 +25,11 @@ for (const [name, alias] of [['w-marathon-times', 'mtt'], ['w-bug-hunt', 'bh']])
       assert.match(commands[alias].description, new RegExp(`alias for /${name}`));
     });
 
-    it('uses TaskCreate first, never TodoWrite, and has no escaped backticks', () => {
-      assert.match(c(), /MANDATORY FIRST ACTION[\s\S]*TaskCreate/);
+    it('carries no booster ritual, never TodoWrite, and has no escaped backticks', () => {
+      for (const ritual of [/MANDATORY/, /VIOLATION/, /restart workflow/i, /REQUIRED OUTPUT/, /AUTO-PROCEED/, /Workflow INCOMPLETE/]) {
+        assert.doesNotMatch(c(), ritual);
+        assert.doesNotMatch(commands[alias].content, ritual);
+      }
       assert.ok(!c().includes('TodoWrite'));
       assert.ok(!c().includes('\\`'));
     });
@@ -59,7 +62,7 @@ for (const [name, alias] of [['w-marathon-times', 'mtt'], ['w-bug-hunt', 'bh']])
       assert.match(c(), /cli\.js budget/);
       assert.match(c(), /non-zero/);
       assert.match(c(), /NEVER weaken|never weaken|NEVER weaken, skip or delete/i);
-      assert.match(c(), /NEVER push or merge without the owner's go/);
+      assert.match(c(), /never push or merge without the owner's go/i);
       assert.match(c(), /waitingOnHuman/);
       assert.match(c(), /\/bc\b/);
       assert.match(c(), /Nothing, go\./);
@@ -86,6 +89,11 @@ describe('/w-marathon-times specifics', () => {
     assert.match(c(), /wrap-up\.md/);
   });
 
+  it('every helper brief shows the deadline and the time left', () => {
+    assert.match(c(), /Show every helper the real limits\.\*\* Each brief states the deadline \(`deadline_local`\), the minutes of work left \(`work_minutes_left`/);
+    assert.match(c(), /`wrap_up_at`\) and its token budget/);
+  });
+
   it('a budget stop leaves the run paused: no helpers, no /bc, no finish', () => {
     assert.match(c(), /After a `budget` exit 2\*\* the run is PAUSED and no helper may start, so there is no `\/bc` and no `cli\.js finish`/);
   });
@@ -93,15 +101,25 @@ describe('/w-marathon-times specifics', () => {
 
 describe('/w-bug-hunt specifics', () => {
   const c = () => commands['w-bug-hunt'].content;
-  it('hunts with a Workflow of read-only hunters and a separate verifier per claim', () => {
+  it('hunts with a Workflow of read-only hunters and one separate check of the claimed bugs per round', () => {
     assert.match(c(), /Workflow tool/);
     assert.match(c(), /export const meta = \{/);
-    assert.match(c(), /pipeline\(/);
+    assert.match(c(), /parallel\(ANGLES\.map/);
+    assert.match(c(), /then \*\*one\*\* check of the round's claimed bugs as a batch \(not one verifier per claim\)/);
+    assert.equal((c().match(/phase: 'Check'/g) || []).length, 1, 'one check agent per round, not one per row');
+    assert.doesNotMatch(c(), /pipeline\(/);
     assert.match(c(), /model: 'opus'/);
     assert.match(c(), /read-only/i);
     assert.match(c(), /The verifier is never the hunter/);
     assert.match(c(), /r && Array\.isArray\(r\.rows\)/, 'a lost hunter never crashes the round');
     assert.match(c(), /found\.flat\(\)\.filter\(Boolean\)/);
+  });
+
+  it('the hunter roster is optional: angles are a menu and the lead may hunt alone', () => {
+    assert.match(c(), /\*\*Angles:\*\* a menu, not a roster/);
+    assert.match(c(), /0 means the lead hunts alone/);
+    assert.match(c(), /For a small area the lead hunts itself/);
+    assert.match(c(), /give every helper its real limits: its token budget, the deadline and the minutes of work left/);
   });
 
   it('counts a bug only when a program proves it twice; the rest are leads', () => {

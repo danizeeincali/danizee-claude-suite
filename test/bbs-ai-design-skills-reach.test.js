@@ -73,13 +73,25 @@ before(() => {
 });
 after(() => { fs.rmSync(dir, { recursive: true, force: true }); });
 
-/** The step text under `heading` of the installed workflow file. */
+/**
+ * The step text under `heading` of the installed workflow file. Where the step points to a kit playbook
+ * (`.claude/helpers/kit/playbooks/<name>.md`, read only for UI work), the playbook's section under the same heading is
+ * read in at the pointer line, so the reach is still proven end to end: the command points to the playbook, and the
+ * playbook's section runs the verb.
+ */
 function step(file, heading) {
   const text = fs.readFileSync(path.join(ROOT, file), 'utf-8');
   const s = stepSection(text, heading);
   assert.ok(s, `${file} has no heading "${heading}"`);
-  return s;
+  const lines = s.split('\n');
+  const at = lines.findIndex(l => PLAYBOOK.test(l));
+  if (at < 0) return s;
+  const pb = lines[at].match(PLAYBOOK)[1];
+  const section = stepSection(fs.readFileSync(path.join(ROOT, pb), 'utf-8'), heading);
+  assert.ok(section, `${file} › ${heading} points to ${pb}, which has no "${heading}" section`);
+  return [...lines.slice(0, at + 1), '', ...section.split('\n').slice(1), '', ...lines.slice(at + 1)].join('\n');
 }
+const PLAYBOOK = /`(\.claude\/helpers\/kit\/playbooks\/[\w-]+\.md)`/;
 
 /** The exact kit commands a piece of step text tells the agent to run for `verb` (guarded bash lines or inline code). */
 function commands(text, verb) {
@@ -402,7 +414,7 @@ describe('Reference frame fidelity gate in /w-marathon', () => {
     assert.equal(met([{ key: 'fidelity_ui', value: false }]), false);
     assert.equal(met([{ key: 'fidelity_ui', value: false }, { key: 'fidelity_ui', value: true }]), true);
     assert.equal(met([{ key: 'fidelity_ui', value: true }, { key: 'fidelity_ui', value: false }]), false);
-    const interview = stepSection(fs.readFileSync(path.join(ROOT, WF.marathon), 'utf-8'), H.mInterview);
-    assert.match(String(interview?.text ?? interview), /fidelity_<s>/, 'the Interview adds the line for UI streams');
+    const interview = step(WF.marathon, H.mInterview);
+    assert.match(interview, /fidelity_<s>/, 'the Interview adds the line for UI streams (through the UI playbook)');
   });
 });

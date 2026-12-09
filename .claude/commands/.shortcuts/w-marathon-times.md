@@ -1,6 +1,6 @@
 # /w-marathon-times
 
-Timed marathon — the machinery of `/w-marathon` (state in files, one worktree per stream, a wake-up timer, a hard cost ceiling, fresh reviewers) with one difference: the run stops on the **clock**, not on a review bar. Give it a time and a backlog; it works the backlog in order until the wrap-up point, then finishes the step in hand, writes what got done and what did not, runs `/bc` and stops.
+Timed marathon: the machinery of `/w-marathon` (state in files, one worktree per stream, a wake-up timer, a hard cost ceiling, a fresh completion review per stream) with one difference: the run stops on the **clock**, not on a review bar. Give it a time and a backlog; it works the backlog in order until the wrap-up point, then finishes the step in hand, writes what got done and what did not, runs `/bc` and stops.
 
 ## Usage
 ```
@@ -16,9 +16,9 @@ Timed marathon — the machinery of `/w-marathon` (state in files, one worktree 
 
 | | `/w-marathon` | `/w-marathon-times` |
 |---|---|---|
-| The run stops when | the finish line is met (clean reviews in a row, green streaks) | the deadline comes (`cli.js deadline` exits 2), the budget stops it, or the backlog is done and the kickoff says stop early |
-| A stream is done when | its gate passes with N clean reviews in a row | its last unit run is green, it has had one review, and no high finding is open (the timed finish line; the owner may tighten it) |
-| Reviews | rounds until the clean streak | one fresh review per stream; highs are always fixed, mediums and lows while time allows, the rest are listed |
+| The run stops when | the finish line is met (clean reviews, green streaks) | the deadline comes (`cli.js deadline` exits 2), the budget stops it, or the backlog is done and the kickoff says stop early |
+| A stream is done when | its gate passes | its last unit run is green, it has had one review, and no high finding is open (the timed finish line; the owner may tighten it) |
+| Reviews | one completion review per stream, a second round only after an over round | one fresh review per stream; highs are always fixed, mediums and lows while time allows, the rest are listed |
 | Ends with | gate met, then `cli.js finish` | the wrap-up report, `/bc`, then `cli.js finish` |
 
 Every judgment about time is a script, like every count and budget in `/w-marathon`:
@@ -32,35 +32,19 @@ node .claude/helpers/marathon/cli.js deadline                    # exit 0 keep w
 
 Every call after the kickoff names the run with `--run <run-id>`: after `cli.js finish` there is no ACTIVE run to fall back on. `deadline` prints `phase` (`work`, `wrap_up`, `over`), `remaining`, `work_minutes_left` and `wrap_up_at`. The wrap-up reserve is the last 10% of the run, at least 10 and at most 60 minutes (`timed` in `.claude/marathon.json`; `--wrap-up <minutes>` on `deadline set` overrides it). Never compute time left in chat.
 
----
-
-## ⚠️ MANDATORY FIRST ACTION
-
-Use TaskCreate NOW to create todos for ALL phases:
-1. Search past solutions
-2. Interview once (time, backlog, defaults, if the backlog runs out, budget)
-3. Kickoff: init the timed run, write kickoff.md, queue the streams, set the deadline on "Nothing, go."
-4. Arm the wake-up
-5. Loop streams until the clock says stop
-6. Wrap up: report, page, finish
-7. Compound every stream with /bc
-
-⚠️ VIOLATION: Any action before TaskCreate = restart workflow
-
----
-
 ## Rules
 
-- **Run `cli.js deadline` before every step and before every fan-out, beside `cli.js budget`.** Exit 2 → go to CHECKPOINT 5 (Wrap-up). **Never start a helper, a review, a fix round or a new stream after a `deadline` exit 2.** Exit 3 → the run is finished: stop. Exit 1 → the deadline is missing or broken: fix it with `deadline set <time> --replace`, rerun, do not spawn.
-- **NEVER spawn a helper after any non-zero exit from `cli.js budget`** — the `/w-marathon` budget rule, unchanged.
+- **Run `cli.js deadline` before every step and before every fan-out, beside `cli.js budget`.** Exit 2 → go to CHECKPOINT 5 (Wrap-up). Never start a helper, a review, a fix round or a new stream after a `deadline` exit 2. Exit 3 → the run is finished: stop. Exit 1 → the deadline is missing or broken: fix it with `deadline set <time> --replace`, rerun, do not spawn.
+- **Never spawn a helper after any non-zero exit from `cli.js budget`**: the `/w-marathon` budget rule, unchanged.
+- **Show every helper the real limits.** Each brief states the deadline (`deadline_local`), the minutes of work left (`work_minutes_left` from the latest `cli.js deadline`), the wrap-up time (`wrap_up_at`) and its token budget, and asks it to stop at a green point and report if its work will not fit.
 - **Fit the step to the clock.** Before a step, compare its size with `work_minutes_left`. A step that will not fit is split, or a smaller item is taken; a half-built change is never merged.
 - **The clock never excuses broken code.** Everything committed on a stream branch has green tests. Unfinished work stays on its branch with a `next=` note.
-- **NEVER weaken an assertion.** **NEVER retry a `waitingOnHuman` line.** **NEVER push or merge without the owner's go** (`/bc` commits only; `/bcp` is the owner's go). **Ask once.**
-- Update `status.md` through `cli.js` after every step and commit `.claude/marathon/` after every step.
+- Never weaken an assertion. Never retry a `waitingOnHuman` line. Never push or merge without the owner's go (`/bc` commits only; `/bcp` is the owner's go). Ask once.
+- Update `status.md` through `cli.js` after every step and commit `.claude/marathon/` after every step. For a long run, keep a task list too, so the owner can follow it.
 
-## Model Policy and the shared steps
+## Shared steps
 
-The model policy (lead on the session model, `cli.js route` for builders, opus reviewers, haiku routines, one tier up on red tests) and the detailed blocks for the steps marked **as /w-marathon** below are the ones in `/w-marathon`. Read `.claude/commands/.shortcuts/w-marathon.md` once at the start of the run (Model Policy, Files, and CHECKPOINT 3 to 6) and follow those blocks exactly; this file only says where a timed run differs.
+The model policy (helpers optional, `cli.js route` for spawned builders, opus reviewers, haiku routines, one tier up on red tests) and the detailed blocks for the steps marked **as /w-marathon** below are the ones in `/w-marathon`. Read `.claude/commands/.shortcuts/w-marathon.md` once at the start of the run (Helpers and the Model Policy, Files, and CHECKPOINT 3 to 6) and follow those blocks; this file only says where a timed run differs. A UI stream also follows `.claude/helpers/kit/playbooks/ui-marathon.md` as `/w-marathon` says.
 
 ---
 
@@ -70,25 +54,23 @@ If invoked with `--resume` or `--status`, skip to those sections at the bottom.
 
 ### ⛔ CHECKPOINT 0: Search
 
-As /w-marathon CHECKPOINT 0: memory, `docs/solutions/`, past runs under `.claude/marathon/` and the kit lessons (`node .claude/helpers/kit/cli.js reflect lessons list --role mtt` when the kit is installed). Sweeps on `model: haiku`.
-
-**AUTO-PROCEED.**
+Optional and quick, as /w-marathon CHECKPOINT 0: memory, `docs/solutions/`, past runs under `.claude/marathon/` and the kit lessons (`node .claude/helpers/kit/cli.js reflect lessons list --role mtt` when the kit is installed).
 
 ---
 
 ### ⛔ CHECKPOINT 1: Interview (HIL — once, short: the clock has not started)
 
-The arguments are the owner's words: write them to a file with the Write tool and pass `--text-file <file>` (never inside a shell argument). First read the time: `cli.js deadline split --text-file <file>` gives the `time` and the `rest` (the work); with no time at the start, ask for one and read it with `cli.js deadline parse <time>`. Show `deadline_local`, the minutes and the wrap-up reserve; say so when `rolled` (it moved to tomorrow) or `zone_assumed` (no zone was given: the machine's zone was used). One question at a time with AskUserQuestion, with a default offered for each:
+The arguments are the owner's words: write them to a file with the Write tool and pass `--text-file <file>` (never inside a shell argument). First read the time: `cli.js deadline split --text-file <file>` gives the `time` and the `rest` (the work); with no time at the start, ask for one and read it with `cli.js deadline parse <time>`. Show `deadline_local`, the minutes and the wrap-up reserve; say so when `rolled` (it moved to tomorrow) or `zone_assumed` (no zone was given: the machine's zone was used).
 
-1. **Time:** the parsed deadline above — right?
-2. **Backlog:** the work in priority order. Each item becomes a stream; the first one starts first.
-3. **You may decide on your own / Ask me before / Never:** the three kickoff lines from `/w-marathon`.
-4. **If the backlog runs out before the deadline:** stop early (default), or keep going with a next-up list the owner names (tests, docs, polish, or a `/bh` bug hunt on what was built).
-5. **Budget:** run token budget and usage ceiling (defaults 20M and 70%).
+The kickoff must settle, with a default offered for each:
 
-End with: "What did I forget to ask about?"
+- **Time:** the parsed deadline above.
+- **Backlog:** the work in priority order. Each item becomes a stream; the first one starts first.
+- **You may decide on your own / Ask me before / Never:** the three kickoff lines from `/w-marathon`.
+- **If the backlog runs out before the deadline:** stop early (default), or keep going with a next-up list the owner names (tests, docs, polish, or a `/bh` bug hunt on what was built).
+- **Budget:** run token budget and usage ceiling (defaults 20M and 70%).
 
-**REQUIRED OUTPUT:** the parsed deadline, the ordered backlog, the kickoff lines, the run-out rule, the budget.
+Ask only what the request leaves open (AskUserQuestion), and end with "What did I forget to ask about?". When the run starts from an owner's go that already answers these, fill the kickoff from it and list your assumptions instead of asking again.
 
 ---
 
@@ -101,8 +83,9 @@ End with: "What did I forget to ask about?"
 
 **USER GATE:** AskUserQuestion — "Kickoff written (printed above). The clock starts when you say go. Nothing, go?"
 Options: ["Nothing, go.", "Change the time", "Change the backlog"]
+When the owner's go already covered the kickoff, print it with its assumptions and treat that go as "Nothing, go.".
 
-On "Nothing, go.": **`cli.js deadline set`** — for a duration pass the duration, so the clock starts now; for a clock time pass the `absolute` value the parse printed (`2026-10-22 19:00 UTC`) with `--zone <the zone the parse printed>` so status lines show the owner's own zone, so the deadline the owner approved cannot roll to tomorrow while you talked. If it refuses because that time has passed, ask for a new time. Print its `deadline_local` and `wrap_up_at`, then commit the run dir (`git add .claude/marathon && git commit -m "marathon(<run-id>): timed kickoff"`).
+On "Nothing, go.": **`cli.js deadline set`**. For a duration pass the duration, so the clock starts now; for a clock time pass the `absolute` value the parse printed (`2026-10-22 19:00 UTC`) with `--zone <the zone the parse printed>` so status lines show the owner's own zone, and so the deadline the owner approved cannot roll to tomorrow while you talked. If it refuses because that time has passed, ask for a new time. Print its `deadline_local` and `wrap_up_at`, then commit the run dir (`git add .claude/marathon && git commit -m "marathon(<run-id>): timed kickoff"`).
 
 ---
 
@@ -110,21 +93,19 @@ On "Nothing, go.": **`cli.js deadline set`** — for a duration pass the duratio
 
 As /w-marathon CHECKPOINT 3 (doctor, `cli.js wake --cron` → CronCreate, `cli.js wake --fallback` printed and not installed). The wake prompt of a timed run checks `cli.js deadline` first, so a wake-up after the deadline goes straight to the wrap-up. Say the deadline in one line.
 
-**AUTO-PROCEED.**
-
 ---
 
 ### ⛔ CHECKPOINT 4: Loop — per stream, until the clock says stop
 
 Take the `active` stream, else the first `queued` one. Update the stream row after every step (`cli.js stream <name> phase=<phase> next="<the next step>"`) and commit `.claude/marathon/`.
 
-**4.0 Clock — before every step.** `cli.js deadline --run <run-id>`. Exit 0 → go on, and size the step to `work_minutes_left`. **Exit 2 → CHECKPOINT 5. Do not spawn.** Exit 3 → the run is finished: stop. Exit 1 → fix the deadline, do not spawn.
+**4.0 Clock — before every step.** `cli.js deadline --run <run-id>`. Exit 0 → go on, and size the step to `work_minutes_left` (and put the clock in any helper's brief, as the rules say). **Exit 2 → CHECKPOINT 5. Do not spawn.** Exit 3 → the run is finished: stop. Exit 1 → fix the deadline, do not spawn.
 
 **4.1 Budget and 4.1a shared helper allowance** — as /w-marathon.
 
 **4.2 Isolate** — as /w-marathon (one worktree per stream, the private scrub patterns copied in).
 
-**4.3 Build and 4.4 record runs** — as /w-marathon, taking the slice of the stream that fits the time left. Red tests → one tier up before any review is spent.
+**4.3 Build and 4.4 record runs** — as /w-marathon, taking the slice of the stream that fits the time left; the lead may build a small slice itself. Red tests → one tier up before any review is spent.
 
 **4.5 Review — one fresh reviewer per stream** once its build is green, as /w-marathon 4.5 (brief, kit analysis, cluster and triage, `record review`, one `record finding` per row, `review-writeup`, the push-gate receipt). A stream is not done without its review: if the review cannot fit before the wrap-up point, leave the stream active with `next="review"` and say so in the wrap-up.
 
@@ -134,11 +115,9 @@ Take the `active` stream, else the first `queued` one. Update the stream row aft
 
 **4.8 Gate** — the scrub, then `cli.js gate --stream <s>` against the timed finish line, as /w-marathon 4.8. Exit 0 and a clean scrub → `cli.js stream <s> state=done`, `cli.js model-stats`, `/bc`, and start the next queued stream now. Exit 1 → back to 4.0.
 
-**Backlog done before the deadline:** follow the run-out rule from the kickoff — stop early (go to CHECKPOINT 5), or queue the next-up items (`cli.js stream <name> state=queued`) and continue at 4.0.
+**Backlog done before the deadline:** follow the run-out rule from the kickoff: stop early (go to CHECKPOINT 5), or queue the next-up items (`cli.js stream <name> state=queued`) and continue at 4.0.
 
 Light check-ins: "How's it going?" gets `cli.js status` (it shows the deadline line) and nothing else changes.
-
-**REQUIRED OUTPUT per step:** the `cli.js deadline` JSON; per round, the `cli.js gate` and `cli.js budget` JSON and the review write-up path.
 
 ---
 
@@ -157,7 +136,7 @@ Reached on a `deadline` exit 2, a `budget` exit 2, or a finished backlog with "s
 
 ---
 
-### ⛔ CHECKPOINT 6: Compound (MANDATORY — per stream)
+### ⛔ CHECKPOINT 6: Compound (per stream)
 
 As /w-marathon CHECKPOINT 6: `/bc` after every stream (write-up, handoff rows, memory, commit, never push), memory key `project/marathon/<run-id>/<stream>`, and before any `/bcp`: `/bc`, re-record the receipt, `push-gate check`, then `/bcp`.
 
@@ -180,17 +159,14 @@ As /w-marathon CHECKPOINT 6: `/bc` after every stream (write-up, handoff rows, m
 
 ## Completion Checklist
 
-- [ ] TaskCreate used at start with all 7 phases
-- [ ] The time read with `cli.js deadline parse` and confirmed in the interview
+- [ ] The time read with `cli.js deadline parse` and confirmed (or taken from the owner's go)
 - [ ] Run created with `cli.js init <slug> --mode timed`; streams queued in backlog order
 - [ ] `cli.js deadline set` run on "Nothing, go."; wake-up armed
-- [ ] `cli.js deadline` run before every step; nothing started after its exit 2
+- [ ] `cli.js deadline` run before every step; nothing started after its exit 2; every helper brief carried the deadline and time left
 - [ ] `cli.js budget` run before every fan-out; no spawn after a non-zero exit
 - [ ] One fresh review per stream; high findings fixed before a stream is done
 - [ ] `wrap-up.md` written from the scripts' output; page published or its path given
 - [ ] `/bc` run after every stream; `cli.js finish` run; nothing pushed without `/bcp`
-
-⚠️ Workflow INCOMPLETE until all boxes checked
 
 ## Example
 ```
