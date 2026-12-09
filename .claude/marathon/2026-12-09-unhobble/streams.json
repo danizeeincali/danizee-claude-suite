@@ -27,11 +27,12 @@
     },
     {
       "name": "other",
-      "state": "active",
+      "state": "done",
       "next": "build",
       "tasks": [],
       "isolation": "../suite-other",
-      "base": "e2baa2738b728e97e1ea634119655c1139309415"
+      "base": "e2baa2738b728e97e1ea634119655c1139309415",
+      "phase": "done"
     }
   ],
   "handoff": null

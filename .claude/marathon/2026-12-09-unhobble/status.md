@@ -3,9 +3,9 @@
 - State: RUNNING
 - Budget: 1,362,025 / 14,000,000 tokens
 - Allowance: unknown (ceiling 100%)
-- Gate (run-wide, all streams): 1/1 clean reviews — build gate not met, full gate not met
+- Gate (run-wide, all streams): 1/1 clean reviews — build gate met, full gate met
 - Escapes: 0
-- Next for you: Continue stream "other" (next: build) — /w-marathon --resume 2026-12-09-unhobble.
+- Next for you: All streams done and the build gate is met — run `cli.js gate`, then `cli.js finish`.
 
 ## Streams
 
@@ -13,7 +13,7 @@
 |---|---|---|---|---|---|---|---|---|
 | marathon | ../suite-marathon |  | done | met |  | build |  | 0 |
 | pt | ../suite-pt |  | done | met |  | build |  | 0 |
-| other | ../suite-other |  | active | clean 1/1 |  | build |  | 0 |
+| other | ../suite-other |  | done | clean 1/1 | done | build |  | 0 |
 
 ## Finish line
 
@@ -24,9 +24,9 @@
 | High findings in the latest review | build | met | 0 | at_most 0 |
 | Open high findings | build | met | 0 | at_most 0 |
 | Helpers that blew their budget | build | met | 2 | at_most 2 |
-| Ritual lines left in installed commands (MANDATORY/VIOLATION/restart workflow/double-check) | build | failing | — | at_most 0 |
-| Cut in tokens loaded by build-path commands (%) | build | failing | — | at_least 25 |
-| npm test green | build | failing | — | is true |
+| Ritual lines left in installed commands (MANDATORY/VIOLATION/restart workflow/double-check) | build | met | 0 | at_most 0 |
+| Cut in tokens loaded by build-path commands (%) | build | met | 36.4 | at_least 25 |
+| npm test green | build | met | true | is true |
 
 ## Waiting on human
 

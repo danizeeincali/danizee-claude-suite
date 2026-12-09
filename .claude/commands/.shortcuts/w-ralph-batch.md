@@ -91,7 +91,7 @@ Read `.claude/ralph-candidates.md` and count the ready candidates (general, RC-D
 **For Diagnostics Mode:**
 - Diagnostic pairs to process: [list RC-D### → RC-F### pairs]
 - Run fixes only on failure: yes (default)
-- Re-verify after fix: yes (default)
+- Run the diagnostic again after its fix: yes (default)
 - Processing order: by diagnostic ID
 
 ---

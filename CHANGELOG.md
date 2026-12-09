@@ -8,7 +8,7 @@ or tagged, so 4.6.0 is the first release after 4.1.0 and carries all of them.
 
 ### Changed
 - **Leaner workflows, per "Unhobbling agent harnesses".** The commands a build loads are about a third smaller
-  (build path 115,762 → BUILD_AFTER tokens) and carry no MANDATORY, VIOLATION, restart-the-workflow or double-check
+  (build path 115,762 → 73,654 tokens) and carry no MANDATORY, VIOLATION, restart-the-workflow or double-check
   lines (152 → 0). Each command now gives the goal, the reasons and what done means. Audit:
   `docs/audits/2026-12-09-unhobble.md`.
 - **One completion review per stream.** `passes_in_a_row` defaults to 1 (was 2); a second round runs only after a

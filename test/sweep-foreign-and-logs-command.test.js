@@ -154,22 +154,34 @@ describe('w-swarm and w-fix: callers at the start, lenses at the verification ch
     ['w-fix', '### ⛔ CHECKPOINT 1: Investigation', '### ⛔ CHECKPOINT 2', '### ⛔ CHECKPOINT 3'],
   ]) {
     // w-swarm has no REQUIRED OUTPUT boilerplate (2026-12-09-unhobble): the callers step comes before the decomposition, the lenses before the retry line
-    const [outputAt, retryAt] = name === 'w-swarm' ? ['Then decompose:', 'On a failure, fix it'] : ['**REQUIRED OUTPUT:**', '**RETRY LOGIC'];
+    const [outputAt, retryAt] = ['Then decompose:', 'On a failure, fix it'];
     it(`${name}: callers step before the required output`, () => {
       const s = section(name, from, to);
       assertCallers(s);
-      const ro = s.indexOf(outputAt);
-      if (name === 'w-swarm') assert.ok(ro >= 0, 'w-swarm keeps its decomposition anchor');
-      if (ro >= 0) assert.ok(s.indexOf('callers --symbol') < ro);
+      if (name === 'w-swarm') {
+        const ro = s.indexOf(outputAt);
+        assert.ok(ro >= 0, 'w-swarm keeps its decomposition anchor');
+        assert.ok(s.indexOf('callers --symbol') < ro);
+      } else {
+        // w-fix: the callers step is the first thing in CHECKPOINT 1
+        assert.match(s, /^### ⛔ CHECKPOINT 1: Investigation\n\n\*\*🔗 CALLERS/);
+      }
       assert.ok(!s.includes('\\`'));
     });
     it(`${name}: lenses inside the verification checkpoint, before the retry logic`, () => {
       const s = section(name, '### ✅ VERIFICATION CHECKPOINT', after);
       assertLenses(s);
       assert.ok(s.indexOf('Code Analysis') >= 0);
-      const rl = s.indexOf(retryAt);
-      if (name === 'w-swarm') assert.ok(rl >= 0, 'w-swarm keeps its retry anchor');
-      if (rl >= 0) assert.ok(s.indexOf('Code Analysis') < rl);
+      if (name === 'w-swarm') {
+        const rl = s.indexOf(retryAt);
+        assert.ok(rl >= 0, 'w-swarm keeps its retry anchor');
+        assert.ok(s.indexOf('Code Analysis') < rl);
+      } else {
+        // w-fix: the tests run once, the auto-fix gate routes the fix, then the lenses read the change
+        const gate = s.indexOf('AUTO-FIX GATE');
+        assert.ok(gate >= 0, 'w-fix keeps its auto-fix gate');
+        assert.ok(gate < s.indexOf('Code Analysis'));
+      }
       assert.ok(!s.includes('\\`'));
     });
   }
