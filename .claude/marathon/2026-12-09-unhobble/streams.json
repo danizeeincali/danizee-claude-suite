@@ -1,0 +1,32 @@
+{
+  "streams": [
+    {
+      "name": "_meta",
+      "state": "meta",
+      "isolation": "worktree",
+      "mode": "marathon",
+      "command": "w-marathon",
+      "created": "2026-12-09T06:14:48.040Z",
+      "tasks": []
+    },
+    {
+      "name": "marathon",
+      "state": "queued",
+      "next": "build",
+      "tasks": []
+    },
+    {
+      "name": "pt",
+      "state": "queued",
+      "next": "build",
+      "tasks": []
+    },
+    {
+      "name": "other",
+      "state": "queued",
+      "next": "build",
+      "tasks": []
+    }
+  ],
+  "handoff": null
+}
