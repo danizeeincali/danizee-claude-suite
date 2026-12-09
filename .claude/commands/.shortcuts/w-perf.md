@@ -20,7 +20,7 @@ Search memory (`/w-search`) for past optimizations first.
 ## Checks
 N+1 query detection, memory leaks, CPU bottlenecks, I/O, caching opportunities, bundle size. Report a table of category, finding, impact and location, and what you measured to know.
 
-UI, landing page or animation work: read and follow `.claude/helpers/kit/playbooks/ui-perf.md` (reference frame fidelity, deterministic frame capture). Skip it for everything else.
+UI, landing page or animation work: read and follow `.claude/helpers/kit/playbooks/ui-perf.md` (reference frame fidelity, deterministic frame capture). If that file is missing (kit not installed), say so in one line and profile with plain screenshots. Skip it for everything else.
 
 ---
 

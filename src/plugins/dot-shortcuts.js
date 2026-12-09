@@ -2021,7 +2021,7 @@ Exit 0: run every \`plan\` item, with its \`reason\` (direct-change, shared-comp
 
 Run the project's tests (and the build, if there is one) once on the finished change and read the result. A green run is not repeated. Fix what fails and run again; after three rounds on the same failure, stop and tell the user what blocks.
 
-**🧭 AUTO-FIX GATE (blocking):** Before a fix is accepted, route the model's confidence. Write one item per fix to \`<printed dir>/route.json\` (\`[{"id","answer":{"kind":"fix","confidence":0.0-1.0},"deterministicRegression":true|false}]\`; \`deterministicRegression\` is true when a failing regression test from the re-run above exists). Shell variables do not persist between Bash calls: run \`mktemp -d\` once and read the printed directory, write the file with the Write tool there, and put the literal path in the block (\`<printed dir>\` is a placeholder: write the printed one in its place; the block refuses to run until you do); remove the directory when done.
+**🧭 AUTO-FIX GATE (blocking):** Before a fix is accepted, route the model's confidence. Write one item per fix to \`<printed dir>/route.json\` (\`[{"id","answer":{"kind":"fix","confidence":0.0-1.0},"deterministicRegression":true|false}]\`; \`deterministicRegression\` is true when a failing regression test from the test run above exists). Shell variables do not persist between Bash calls: run \`mktemp -d\` once and read the printed directory, write the file with the Write tool there, and put the literal path in the block (\`<printed dir>\` is a placeholder: write the printed one in its place; the block refuses to run until you do); remove the directory when done.
 \`\`\`bash
 R='<printed dir>/route.json'; if [ ! -f "$R" ]; then echo "R is still the placeholder or does not exist: put the file you wrote under the directory mktemp -d printed in place of <printed dir>" >&2; (exit 1); elif [ ! -f .claude/helpers/kit/cli.js ]; then echo "kit not installed: auto-fix gate fails closed, ask the user before accepting any fix" >&2; (exit 1); else node .claude/helpers/kit/cli.js threshold-route --file "$R"; fi
 \`\`\`
@@ -2204,8 +2204,8 @@ UI work: screenshot the page before and after with agent-browser (\`npx playwrig
 1. Search memory (\`/w-search\`) for similar incidents. Optional: search the Pi Brain (\`curl -s -G "https://pi.ruv.io/v1/memories/search" --data-urlencode "q=<incident description, no secrets or stack traces>" --data top_k=3\`) and adapt any matching recipe.
 2. Create the hotfix branch from the base branch.
 3. Apply the smallest change that fixes it, with a test that failed before and passes now.
-4. Run the tests and build once (Before closing, below).
-5. Security review of the change: fix any high finding before the scrub step, or stop and tell the user what blocks. Then the scrub and receipt step, then compound.
+4. Run the tests and build once (the tests-once checkpoint below).
+5. Security review of the change: fix any high finding, then run the tests and build once more on the fixed change, before the scrub step; or stop and tell the user what blocks. Then the scrub and receipt step, then compound.
 
 ### ✅ VERIFICATION CHECKPOINT — tests once
 
@@ -2611,7 +2611,7 @@ Search memory (\`/w-search\`) for past optimizations first.
 ## Checks
 N+1 query detection, memory leaks, CPU bottlenecks, I/O, caching opportunities, bundle size. Report a table of category, finding, impact and location, and what you measured to know.
 
-UI, landing page or animation work: read and follow \`.claude/helpers/kit/playbooks/ui-perf.md\` (reference frame fidelity, deterministic frame capture). Skip it for everything else.
+UI, landing page or animation work: read and follow \`.claude/helpers/kit/playbooks/ui-perf.md\` (reference frame fidelity, deterministic frame capture). If that file is missing (kit not installed), say so in one line and profile with plain screenshots. Skip it for everything else.
 
 ---
 
@@ -5719,7 +5719,7 @@ Exit 3 from \`diff-range\` means an empty range: report "no change to review", n
 
 ### ⛔ CHECKPOINT 5: Candidate Updated
 
-If all tests pass: set the status to \`complete\`, add the completion date and move the candidate to the Archived section of \`.claude/ralph-candidates.md\`. If any fails: keep \`in-progress\` and log the progress for the next attempt. Ask whether to mark it complete, keep it in progress or mark it blocked, then write the final status.
+Ask whether to mark it complete, keep it in progress or mark it blocked (suggest complete when all tests pass, in progress when any fails), then write the status the user chose: complete sets the completion date and moves the candidate to the Archived section of \`.claude/ralph-candidates.md\`; in progress logs the progress for the next attempt.
 
 ---
 

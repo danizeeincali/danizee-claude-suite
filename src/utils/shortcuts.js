@@ -182,7 +182,7 @@ Use the \`/w-\` prefix for quick workflow invocation:
 | \`/w-review [PR#]\` | Comprehensive multi-agent review |
 | \`/w-security [target]\` | OWASP security audit |
 | \`/w-perf [target]\` | Performance bottleneck analysis |
-| \`/w-architect [system]\` | Hive-mind architecture design |
+| \`/w-architect [system]\` | Architecture: three options, one recommended |
 | \`/w-multi-repo [task]\` | Cross-repository coordination |
 | \`/w-compound\` | Store current solution in memory |
 | \`/w-search [query]\` | Search past solutions |
@@ -672,8 +672,6 @@ mcp__claude-flow__memory_usage { action: "store", key: "project/bugs/auth-logout
 **Phase 2: TDD-Swarm Fix**
 - Plan fix → Write regression tests (must fail) → Build fix → Review
 
-**Strict TDD Rule:** Fix phase is BLOCKED until regression tests are written and failing.
-
 **Where it stops:** it works through to the end on its own and asks you only where it needs a choice.
 
 **Compounds:**
@@ -695,17 +693,12 @@ User: Debug workflow for intermittent API timeouts in production
 # Phase 1: Debug Investigation
 mcp__claude-flow__memory_search { pattern: "debugging/*timeout*" }
 npx claude-flow@v3alpha sparc debugger "[issue]"
-Task("analyst", "Analyze patterns...", "analyst")
-Task("git-history-analyzer", "Check recent changes...", "researcher")
-# CHECKPOINT: Root cause confirmed
+# Read the code and recent git history; root cause confirmed
 
 # Phase 2: TDD-Swarm Fix
 /compound-engineering:workflows:plan
-Task("tester", "Write regression tests that reproduce bug", "tester")
-# GATE: npm run test → MUST FAIL (bug still exists)
-npx claude-flow@v3alpha swarm init --topology hierarchical
-Task("coder", "Implement fix to pass tests", "coder")
-# VERIFY: npm run test → ALL MUST PASS
+# Regression tests written and seen failing (the bug still exists)
+# Build the fix; run the tests once on the finished change
 /compound-engineering:workflows:review
 
 # Compound
@@ -789,8 +782,8 @@ mcp__claude-flow__memory_search { pattern: "reviews/*" }
 
 # Execute
 /compound-engineering:workflows:review PR#47
-# Runs: code-simplicity-reviewer, security-sentinel, performance-oracle,
-#       architecture-strategist, pattern-recognition-specialist
+# One review pass over the whole change plus the security scan;
+# a specialist helper only where a part needs a fresh context
 
 # Compound
 mcp__claude-flow__memory_usage { action: "store", key: "project/reviews/pr-47-auth" }
@@ -882,9 +875,9 @@ mcp__claude-flow__memory_usage { action: "store", key: "project/performance/dash
 
 ## Architecture Workflows
 
-### Hive-Mind Architecture
+### Architecture
 
-**Say:** "Hive-mind architecture for [system]"
+**Say:** "Architecture options for [system]"
 **Slash:** \`/w-architect [system]\`
 
 **What it does:** Explores at least three design options for a complex change and recommends one.
@@ -900,7 +893,7 @@ Pattern: decision rationale + trade-offs considered
 
 **Example:**
 \`\`\`
-User: Hive-mind architecture for microservices migration
+User: Architecture options for microservices migration
 \`\`\`
 
 <details>
@@ -911,10 +904,7 @@ User: Hive-mind architecture for microservices migration
 mcp__claude-flow__memory_search { pattern: "architecture/*microservices*" }
 
 # Execute
-npx claude-flow@v3alpha hive-mind init
-Task("system-architect", "Design system...", "architect")
-Task("analyst", "Analyze trade-offs...", "analyst")
-mcp__claude-flow__collective-intelligence-coordinator
+# Three or more design options, trade-offs, one recommendation (an ADR)
 
 # Compound
 mcp__claude-flow__memory_usage { action: "store", key: "project/architecture/microservices" }
@@ -1361,7 +1351,7 @@ During compound phases, patterns are logged to \`.claude/ralph-candidates.md\`:
 | Full Review | \`/w-review\` | "full review of PR [#]" | Comprehensive review |
 | Security Audit | \`/w-security\` | "security audit on [X]" | Security analysis |
 | Perf Audit | \`/w-perf\` | "performance audit on [X]" | Optimization |
-| Hive Architect | \`/w-architect\` | "hive-mind architecture for [X]" | Complex design |
+| Architect | \`/w-architect\` | "architecture options for [X]" | Complex design |
 | Multi-Repo | \`/w-multi-repo\` | "multi-repo workflow for [X]" | Cross-repo changes |
 | Compound This | \`/w-compound\` | "compound this solution" | Ad-hoc capture |
 | Search Solutions | \`/w-search\` | "search for solutions to [X]" | Find past work |
