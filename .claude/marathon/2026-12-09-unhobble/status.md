@@ -1,7 +1,7 @@
 # Marathon 2026-12-09-unhobble
 
 - State: RUNNING
-- Budget: 0 / 14,000,000 tokens
+- Budget: 600,000 / 14,000,000 tokens
 - Allowance: unknown (ceiling 100%)
 - Gate (run-wide, all streams): 0/1 clean reviews — build gate not met, full gate not met
 - Escapes: 0
@@ -19,7 +19,7 @@
 
 | Line | Owner | Status | Actual | Target |
 |---|---|---|---|---|
-| Green unit runs in a row | build | failing | 0 | at_least 1 |
+| Green unit runs in a row | build | met | 1 | at_least 1 |
 | Clean reviews in a row | build | failing | 0 | at_least 1 |
 | High findings in the latest review | build | failing | — | at_most 0 |
 | Open high findings | build | met | 0 | at_most 0 |

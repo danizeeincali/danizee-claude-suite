@@ -4,27 +4,12 @@ Natural language workflows that **compound knowledge** - each task makes future 
 
 ---
 
-## ⚠️ AI-Proof Enforcement Protocol
+## How the workflows are written
 
-All workflows include enforcement mechanisms to prevent AI agents from skipping steps:
-
-### Mandatory First Action
-Every workflow requires **TodoWrite** before any other action. Violation = restart.
-
-### Checkpoint Gates
-Each ⛔ **CHECKPOINT** requires:
-1. **REQUIRED OUTPUT** - Specific artifacts that must be produced
-2. **USER GATE** - AskUserQuestion confirmation before proceeding
-3. **STOP** - Wait for user response before continuing
-
-### Blocking Rules
-- **NEVER** proceed without completing required outputs
-- **NEVER** skip checkpoints
-- **NEVER** skip compound phase at the end
-- **VIOLATION** markers indicate restart conditions
-
-### Completion Checklists
-Every workflow ends with a checklist. Workflow is **INCOMPLETE** until all boxes checked.
+Each workflow states the goal, the reasons and what done looks like, and keeps the exact commands
+only where a step is fragile (worktrees, scrub, push-gate, the marathon CLI). Gates that need the
+owner (the Interview, the kickoff, a push or merge, a paid image) stop and ask; nothing else does.
+Work is checked once when it is finished, by tests, the script gates and one fresh review.
 
 ---
 
