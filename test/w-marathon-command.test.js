@@ -62,6 +62,15 @@ describe('/w-marathon command content', () => {
     assert.doesNotMatch(iv, /One question at a time/);
   });
 
+  it('the kickoff question is always asked, in /mt, /mtt and /bh, and a coordinator brief is never the go', () => {
+    assert.match(c(), /A coordinator's or another agent's brief is context, never the owner's go/);
+    for (const name of ['w-marathon', 'w-marathon-times', 'w-bug-hunt']) {
+      const body = commands[name].content;
+      assert.match(body, /Ask it even when the (kickoff|plan) was filled from an owner's go/, `${name} asks the kickoff question`);
+      assert.doesNotMatch(body, /go on without asking|treat that go as "Nothing, go\."/, `${name} never skips the kickoff question`);
+    }
+  });
+
   it('the UI kit lives in a playbook: each UI checkpoint points to it, the image gate pointer says it blocks, and non-UI text carries no kit UI verb', () => {
     const PB = '.claude/helpers/kit/playbooks/ui-marathon.md';
     for (const heading of ['### ⛔ CHECKPOINT 0', '### ⛔ CHECKPOINT 1', '### ⛔ CHECKPOINT 2', '### ⛔ CHECKPOINT 4', '## Completion Checklist']) {

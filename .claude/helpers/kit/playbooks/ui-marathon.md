@@ -2,7 +2,7 @@
 
 Read this only when a stream builds UI, a landing page, a dashboard or animation. `/w-marathon` points here from each checkpoint below; each section has the same heading as the checkpoint it belongs to, and the step numbers (4.3b, 4.3c, 4.7, 4.8) are the command's. Non-UI streams never need this file.
 
-When the run started from an owner's go that already answers the kickoff, a step below that asks in the Interview batch becomes a stated assumption in the kickoff instead. Two answers are never assumed: capturing a remote live link and generating an image each need the owner's own yes.
+When the run started from an owner's go that already answers the kickoff, a step below that asks in the Interview batch becomes a stated assumption in the kickoff, and the owner confirms or changes it at the kickoff question (CHECKPOINT 2), which is always asked; the refine-only choice goes in that same question. Two answers are never assumed: capturing a remote live link and generating an image each need the owner's own yes.
 
 How to run a block: put the real path or value in place of each `NAME='<...>'` placeholder at its top (a file:// or localhost URL for `URL`) and run the whole block as one Bash call, because shell variables do not persist between calls. The block runs several commands when it has several lines, so read each command's own output, not the block's final status. Exit 1 is wrong input: fix it, never read it as a pass. Every step here is advisory, and the kit is never a prerequisite, except three that block a stream: the image generation gate (no image service call without an approval), the reference fidelity score and the slop audit (both unmet build gates until they pass).
 

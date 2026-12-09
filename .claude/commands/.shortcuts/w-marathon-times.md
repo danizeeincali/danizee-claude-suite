@@ -83,7 +83,7 @@ Ask only what the request leaves open (AskUserQuestion), and end with "What did 
 
 **USER GATE:** AskUserQuestion — "Kickoff written (printed above). The clock starts when you say go. Nothing, go?"
 Options: ["Nothing, go.", "Change the time", "Change the backlog"]
-When the owner's go already covered the kickoff, print it with its assumptions and treat that go as "Nothing, go.".
+Ask it even when the kickoff was filled from an owner's go, with the listed assumptions and the parsed deadline (say so when it rolled to tomorrow or the zone was assumed) in this one question.
 
 On "Nothing, go.": **`cli.js deadline set`**. For a duration pass the duration, so the clock starts now; for a clock time pass the `absolute` value the parse printed (`2026-10-22 19:00 UTC`) with `--zone <the zone the parse printed>` so status lines show the owner's own zone, and so the deadline the owner approved cannot roll to tomorrow while you talked. If it refuses because that time has passed, ask for a new time. Print its `deadline_local` and `wrap_up_at`, then commit the run dir (`git add .claude/marathon && git commit -m "marathon(<run-id>): timed kickoff"`).
 

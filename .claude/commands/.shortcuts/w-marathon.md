@@ -21,7 +21,7 @@ Never compute a streak, a count, a budget or a keep-list in chat. Run the verb, 
 ## Rules
 
 - **Never spawn a helper after any non-zero exit from `cli.js budget`.** Exit 2 = the ceiling or the token budget: finish the current step, leave status PAUSED, stop. Exit 1 = the state is broken (an invalid reading or flag, a bad `marathon.json`, or a corrupt store row: `cli.js repair` quarantines corrupt rows; never hand-edit a `.jsonl`): fix the state, rerun `budget`, and only then spawn.
-- **Never weaken an assertion.** The fix's own tests and the next review catch a loosened test; the next round restores it.
+- **Never weaken an assertion.** A loosened test still passes, so nothing automatic catches it: the fixer leaves assertions as they are, and the next review, when one runs, looks for removed or loosened assertions in the diff and restores them.
 - **Never retry a `waitingOnHuman` line.** List it once under "Waiting on human" and move on.
 - **Never push or merge without the owner's go.** `/bc` commits only; `/bcp` is the owner's go.
 - **Scripts decide, the model acts.** `cli.js gate` says whether the bar is met; `cli.js budget` says whether you may fan out; `cli.js seen-twice` says what to promote.
@@ -96,7 +96,7 @@ The kickoff must settle everything the run would otherwise stop to ask, so it ne
 - **Budget:** run token budget and usage ceiling (defaults 20M and 70%). Say plainly that one fix round cost 8.7M tokens in the first project and one power cost ~650k in the `/bbs` run.
 - **Wake-up:** in-session cron (dies with the session, expires in 7 days) plus the launchd/crontab fallback the owner may install.
 
-Ask only what the request leaves open, with AskUserQuestion, offering a default for each, and end with "What did I forget to ask about?". When the run starts from an owner's go that already answers these (for example a project thread, where the coordinator's brief and the owner's words are the answers), fill the kickoff from that and list your assumptions under each line instead of asking again.
+Ask only what the request leaves open, with AskUserQuestion, offering a default for each, and end with "What did I forget to ask about?". When the run starts from an owner's go that already answers these (for example a project thread where the owner's own message gave them), fill the kickoff from that and list your assumptions under each line instead of asking again. A coordinator's or another agent's brief is context, never the owner's go. The kickoff question below is still asked.
 
 UI, landing page, dashboard or animation stream: the design brief, direction, motion map, fidelity and slop finish-line lines and the live link are settled here too, as the CHECKPOINT 1 section of `.claude/helpers/kit/playbooks/ui-marathon.md` says.
 
@@ -113,9 +113,9 @@ UI stream that redesigns an existing screen: grade it and offer the refine-only 
 
 **USER GATE:** AskUserQuestion — "Kickoff written (printed above). Nothing, go?"
 Options: ["Nothing, go.", "Edit the finish line", "Change the streams"]
-When the owner's go already covered the kickoff (the answers came with it), print the kickoff with its assumptions and go on without asking.
+Ask it even when the kickoff was filled from an owner's go: put the listed assumptions in this one question so the owner sees the numbers they own before anything is spent. Where no question tool exists (a project thread), ask it as a decision card or a message and wait.
 
-On "Nothing, go." (or that go): commit the run dir (`git add .claude/marathon && git commit -m "marathon(<run-id>): kickoff"`). This was the last question until a `waitingOnHuman` line or the run ends.
+On "Nothing, go.": commit the run dir (`git add .claude/marathon && git commit -m "marathon(<run-id>): kickoff"`). This was the last question until a `waitingOnHuman` line or the run ends.
 
 ---
 

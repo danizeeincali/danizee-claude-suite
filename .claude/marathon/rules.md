@@ -7,7 +7,8 @@ Add a rule the second time something goes wrong.
 ## Quality
 
 - **Never weaken an assertion.** A fixer that loosens a test to make it pass has introduced a
-  defect. The fix's own tests and the next review catch it; the next round restores the test.
+  defect. A loosened test still passes, so the next review, when one runs, looks for removed or
+  loosened assertions in the diff and restores them.
 - A flaky test is a bug, not noise. Fix the code or the test's isolation; never retry it away.
 - "Done" means checked in the real, packaged, running thing — not only in the test suite.
 - One clean completion review closes a stream: a fresh reviewer reads the stream's finished diff
