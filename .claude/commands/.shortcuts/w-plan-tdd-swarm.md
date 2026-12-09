@@ -116,7 +116,7 @@ In one line, decide whether the task is workflow-class (see Dynamic Workflows). 
 ### ⛔ CHECKPOINT 3: Spec
 Write numbered acceptance criteria and the test cases that prove each one.
 
-**UI, landing page or animation work:** read and follow the Spec section of `.claude/helpers/kit/playbooks/ui-pt.md` (landing page section order, sacred background, design tokens, story video authoring).
+**UI, landing page, dashboard or animation work:** read and follow the Spec section of `.claude/helpers/kit/playbooks/ui-pt.md` (landing page section order, sacred background, design tokens, story video authoring).
 
 ---
 
@@ -125,7 +125,7 @@ Write the tests from the spec and run them. Build is blocked until every new tes
 
 **🎲 Property-based tests:** where an invariant must hold for all inputs (round-trip, idempotence, a "never happens" security claim such as a default-deny gate, permutation or conservation, commutativity), add a property test (`fc.assert(fc.property(arb, pred))`) with fast-check, or the stack's equivalent (hypothesis for Python), beside the examples: it generates hundreds of inputs and shrinks a failure to a minimal counterexample (e.g. a `SITE_ALIASES["constructor"]` prototype-chain bug). See `docs/solutions/ideas/model-policy-workflows.md`. A flaky property is a real bug or a bad invariant: fix the code, never loosen the property.
 
-**UI or animation work with a reference design:** read and follow the Tests section of `.claude/helpers/kit/playbooks/ui-pt.md` (record the reference frame fidelity expectation; plan the deterministic frame capture).
+**UI, dashboard or animation work:** read and follow the Tests section of `.claude/helpers/kit/playbooks/ui-pt.md` (with a reference design: record the reference frame fidelity expectation; animation work, with or without a reference: plan the deterministic frame capture).
 
 ---
 
@@ -140,7 +140,7 @@ P='<printed dir>'; if [ ! -d "$P" ]; then echo "P is still the placeholder or do
 ```
 Exit 0: run every `plan` item, with its `reason` (direct-change, shared-component, flow, smoke); when `low_confidence` is true the plan already holds a smoke set, say why. Exit 1: invalid input, run the full suite instead. If the kit is not installed, say so in one line and run the tests you would have run. The plan only orders the work: Verification still re-runs the full suite. Remove the directory when done (`rm -rf -- <printed dir>`, the literal path). The workflow goes on.
 
-**UI, landing page or animation work:** read and follow the Build section of `.claude/helpers/kit/playbooks/ui-pt.md` (type scale, word reveal, layer placement, entrances, keyframes, the reference frame fidelity score, frame capture, ordered redline passes, glyph and duotone effects, the image generation gate, and the story video renderer). Two of its steps block: the fidelity score (exit 2 stops before Review) and the image generation gate, which stays blocking: the owner is asked yes or no with the prompt, model and size first, and no image service is called until `image-gate check` exits 0 for that exact request (when /pt runs as the build of a /w-marathon stream, `MT_STREAM` is set and the request is queued in `checklist.md`, never asked).
+**UI, landing page, dashboard or animation work:** read and follow the Build section of `.claude/helpers/kit/playbooks/ui-pt.md` (type scale, word reveal, layer placement, entrances, keyframes, the reference frame fidelity score, frame capture, ordered redline passes, glyph and duotone effects, the image generation gate, and the story video renderer). Two of its steps block: the fidelity score (exit 2 stops before Review) and the image generation gate, which stays blocking: the owner is asked yes or no with the prompt, model and size first, and no image service is called until `image-gate check` exits 0 for that exact request (when /pt runs as the build of a /w-marathon stream, `MT_STREAM` is set and the request is queued in `checklist.md`, never asked).
 
 Build is done when every test passes.
 

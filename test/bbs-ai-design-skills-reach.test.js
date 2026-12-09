@@ -385,6 +385,13 @@ describe('Keyframe track story engine (keyframes)', () => {
 });
 
 describe('Deterministic frame capture (frame-capture)', () => {
+  it('the /pt Tests pointer reaches animation work without a reference design', () => {
+    const src = fs.readFileSync(path.join(ROOT, WF.plan), 'utf8');
+    const line = src.split('\n').find(l => l.includes('Tests section of') && l.includes('ui-pt.md'));
+    assert.ok(line, 'the Tests checkpoint points at the playbook');
+    assert.doesNotMatch(line.split(':**')[0], /reference design/, 'the condition is not limited to work with a reference design');
+    assert.match(line, /animation work/);
+  });
   for (const [file, heading] of [[WF.plan, H.tests], [WF.perf, H.profiling]]) {
     it(`${file} › ${heading}: frames are stepped on a fake clock, the same every run`, () => {
       const { section, command } = cmd(file, heading, 'frame-capture', 'plan');
