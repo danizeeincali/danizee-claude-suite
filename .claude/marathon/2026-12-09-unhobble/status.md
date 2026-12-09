@@ -11,9 +11,9 @@
 
 | Stream | Isolation | Plan | State | Gate | Phase | Next | Tasks | Escapes |
 |---|---|---|---|---|---|---|---|---|
-| marathon | ../suite-marathon |  | done | met |  | build |  | 0 |
-| pt | ../suite-pt |  | done | met |  | build |  | 0 |
-| other | ../suite-other |  | done | clean 1/1 | done | build |  | 0 |
+| marathon | ../suite-marathon |  | done | met | done | merged into claude/project-thread-iy13sa; PR #34 |  | 0 |
+| pt | ../suite-pt |  | done | met | done | merged into claude/project-thread-iy13sa; PR #34 |  | 0 |
+| other | ../suite-other |  | done | clean 1/1 | done | merged into claude/project-thread-iy13sa; PR #34 |  | 0 |
 
 ## Finish line
 

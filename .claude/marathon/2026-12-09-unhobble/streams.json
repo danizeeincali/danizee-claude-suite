@@ -12,23 +12,25 @@
     {
       "name": "marathon",
       "state": "done",
-      "next": "build",
+      "next": "merged into claude/project-thread-iy13sa; PR #34",
       "tasks": [],
       "isolation": "../suite-marathon",
-      "base": "e2baa2738b728e97e1ea634119655c1139309415"
+      "base": "e2baa2738b728e97e1ea634119655c1139309415",
+      "phase": "done"
     },
     {
       "name": "pt",
       "state": "done",
-      "next": "build",
+      "next": "merged into claude/project-thread-iy13sa; PR #34",
       "tasks": [],
       "isolation": "../suite-pt",
-      "base": "e2baa2738b728e97e1ea634119655c1139309415"
+      "base": "e2baa2738b728e97e1ea634119655c1139309415",
+      "phase": "done"
     },
     {
       "name": "other",
       "state": "done",
-      "next": "build",
+      "next": "merged into claude/project-thread-iy13sa; PR #34",
       "tasks": [],
       "isolation": "../suite-other",
       "base": "e2baa2738b728e97e1ea634119655c1139309415",
