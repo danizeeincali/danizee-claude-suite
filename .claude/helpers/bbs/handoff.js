@@ -418,7 +418,7 @@ export function fillKickoff(text, bodies, file = 'kickoff.md') {
 async function loadTolerance(projectDir) {
   const examplePath = path.join(projectDir, '.claude', 'marathon', 'finish-line.example.json');
   const example = await readJson(examplePath); // null when absent; throws `corrupt JSON in <file>` otherwise
-  if (example === null) return { tolerance: { high: 0, medium: 2, low: 5, passes_in_a_row: 2 }, from: null };
+  if (example === null) return { tolerance: { high: 0, medium: 2, low: 5, passes_in_a_row: 1 }, from: null };
   if (typeof example !== 'object' || Array.isArray(example) || example.tolerance === undefined) {
     throw new Error(`${examplePath}: tolerance is missing — add { "tolerance": { high, medium, low, passes_in_a_row } } or remove the file`);
   }

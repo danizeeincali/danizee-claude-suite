@@ -8,8 +8,11 @@ import { normalizeFinding } from './findings.js';
 /**
  * Review angles rotated round by round. None of them is "confirm the fixes":
  * a reviewer who only re-checks last round's fixes finds nothing new.
+ * Round 1 is usually the only round (one completion review per stream), so its angle is the
+ * whole finished change; the narrower angles are for the rounds after an over round.
  */
 export const DEFAULT_ANGLES = [
+  'the finished change as a whole: correctness, failure paths and safety',
   'one input method at a time',
   'failure conditions and error paths',
   'older environments and degraded networks',
