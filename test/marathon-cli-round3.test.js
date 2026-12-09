@@ -40,7 +40,11 @@ async function makeProject(name, { gitInit = true } = {}) {
     await fs.copyFile(path.join(TEMPLATES, 'reviewer', f), path.join(dir, '.claude', 'marathon', 'reviewer', f));
   }
   await fs.copyFile(path.join(TEMPLATES, 'rules.md'), path.join(dir, '.claude', 'marathon', 'rules.md'));
-  await fs.copyFile(path.join(TEMPLATES, 'finish-line.example.json'), path.join(dir, '.claude', 'marathon', 'finish-line.example.json'));
+  // These tests exercise a streak of two clean reviews; the shipped default is now one completion review, so pin two here.
+  const example = JSON.parse(await fs.readFile(path.join(TEMPLATES, 'finish-line.example.json'), 'utf-8'));
+  example.tolerance.passes_in_a_row = 2;
+  example.lines.find(l => l.id === 'clean_reviews').value = 2;
+  await fs.writeFile(path.join(dir, '.claude', 'marathon', 'finish-line.example.json'), JSON.stringify(example, null, 2));
   return dir;
 }
 const CLEAN = 'counts={"high":0,"medium":0,"low":0}';
