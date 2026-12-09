@@ -11,12 +11,6 @@ Compound This - Captures current context as reusable knowledge AND auto-generate
 
 ---
 
-## ⚠️ MANDATORY EXECUTION
-
-This command MUST complete ALL phases including auto-QA generation.
-
----
-
 ## Categories
 - `feature` - Feature implementations
 - `bug` - Bug fixes
@@ -32,13 +26,11 @@ This command MUST complete ALL phases including auto-QA generation.
 
 ---
 
-## Execution Protocol
+## Execution
+
+The steps run in order, without stopping to ask: each feeds the next. The Pi Brain step at the end is optional and follows the owner's `auto_share` config.
 
 ### ⛔ CHECKPOINT 0: Category Detection
-**REQUIRED OUTPUT:**
-- Category selected: _____
-- Context to capture: _____
-
 **AUTO-DETECT:** If argument provided, use it. Otherwise, auto-detect from git diff:
 ```bash
 git diff HEAD~1
@@ -52,15 +44,11 @@ Use weighted pattern matching:
 
 Highest score wins. Default to 'feature' on empty diff.
 
-**AUTO-PROCEED:** Continue to Storage phase.
-
 ---
 
-### ⛔ CHECKPOINT 1: Storage Complete (MANDATORY - NEVER SKIP)
-**REQUIRED OUTPUT:**
-- Memory key: project/[category]/_____
-- Doc path: docs/solutions/[category]/_____.md
-- Pattern stored: yes/no
+### ⛔ CHECKPOINT 1: Storage Complete
+
+Store the memory key `project/[category]/[name]` and the doc `docs/solutions/[category]/[name].md`.
 
 **🔒 Redact before the solution doc is written:** the solution doc quotes the session's code and diff, which can carry a secret. When `.claude/kit/secrets` exists, no text goes into the doc before it has passed through `redact --keep-lines` (stdin to JSON `{ text, replaced }`; the verb looks for the secrets file at the top of the worktree, then in the main checkout, because the file is git-ignored and a linked worktree usually has no copy of its own). Write the draft of the doc body to a temp file `$E` outside the repository (in the session scratchpad or at a `mktemp` path) with the Write tool, never `echo "<text>"` or a heredoc in the shell, then run the block with `E` bound in the same command (`E=<the path you wrote>; <block>`: shell variables do not persist between Bash calls). One line when the kit is not installed, and one line when there is no secrets file:
 ```bash
@@ -69,11 +57,9 @@ if [ ! -f .claude/helpers/kit/cli.js ]; then echo "kit not installed (.claude/he
 The pre-check sends anything present at either secrets path to `redact` (`-e` or `-L`: a dangling symlink or a directory there is a broken state, not "absent"), so only a path with nothing at it prints "no .claude/kit/secrets"; say that in one line and continue with the text as is. Exit 0: redacted; the redacted `text` is in the file the block prints as `file=<path>` (call it `$R`), which the block leaves behind, and stderr shows `replaced=<n>`. Exit 1 is bad input or a broken state (an unreadable secrets file, a dangling symlink or a directory at the secrets path, bad flag, mktemp failed, git missing or not a git repository): no file is named; report it, never read it as "nothing to redact", and do **not** write the unredacted text into the solution doc (write the doc without the quoted code or diff text, or stop that step and say so). Any other non-zero exit (for example 127, or a signal) is a failure of that step: the same. If `.claude/helpers/kit/cli.js` is missing the block says so in one line and continues; the kit is advisory and never blocks a workflow that worked before.
 Write the solution doc from the file named by `file=` (`cat -- <path>`), never from the unredacted draft, then run `rm -f -- <that path> "$E"` with the literal paths so no unredacted draft stays on disk.
 
-**AUTO-PROCEED:** Continue to Analyze Changes phase.
-
 ---
 
-### ⛔ CHECKPOINT 2: Analyze Changes (AUTO-PROCEED)
+### ⛔ CHECKPOINT 2: Analyze Changes
 **Parse git diff to identify what was built:**
 
 Run: `git diff --name-only HEAD~1` and `git diff HEAD~1`
@@ -87,18 +73,9 @@ Run: `git diff --name-only HEAD~1` and `git diff HEAD~1`
 | Test added | Changes in `*.test.*` or `*.spec.*` files |
 | Config change | Changes in config/settings files |
 
-**REQUIRED OUTPUT:**
-- Files changed: _____
-- Functions added: _____
-- Interfaces added: _____
-- Patterns modified: _____
-- Tests added: _____
-
-**AUTO-PROCEED:** Continue to Generate Diagnostics phase.
-
 ---
 
-### ⛔ CHECKPOINT 3: Generate Diagnostics (AUTO-PROCEED)
+### ⛔ CHECKPOINT 3: Generate Diagnostics
 **For each significant change, create RC-D### diagnostic:**
 
 **Diagnostic Template:**
@@ -134,14 +111,9 @@ STATUS: PASS|FAIL
 **Status**: ready
 ```
 
-**REQUIRED OUTPUT:**
-- Diagnostics generated: _____ (list RC-D### IDs)
-
-**AUTO-PROCEED:** Continue to Generate Fix Candidates phase.
-
 ---
 
-### ⛔ CHECKPOINT 4: Generate Fix Candidates (AUTO-PROCEED)
+### ⛔ CHECKPOINT 4: Generate Fix Candidates
 **For each diagnostic, create paired RC-F### fix candidate:**
 
 **For each fix, generate:**
@@ -167,15 +139,9 @@ STATUS: PASS|FAIL
 **Status**: ready (only runs if RC-D### fails)
 ```
 
-**REQUIRED OUTPUT:**
-- Fix candidates generated: _____ (list RC-F### IDs)
-- Diagnostic → Fix pairs: RC-D001→RC-F001, etc.
-
-**AUTO-PROCEED:** Continue to Append phase.
-
 ---
 
-### ⛔ CHECKPOINT 5: Append to Ralph Candidates (AUTO-PROCEED)
+### ⛔ CHECKPOINT 5: Append to Ralph Candidates
 **Add all generated candidates to .claude/ralph-candidates.md:**
 
 1. Read current file to find highest RC-D### and RC-F### IDs
@@ -184,17 +150,9 @@ STATUS: PASS|FAIL
 4. Append to Active Fixes table
 5. Append full details to Diagnostic Details and Fix Details sections
 
-**REQUIRED OUTPUT:**
-- Candidates appended: _____
-- New highest RC-D ID: RC-D___
-- New highest RC-F ID: RC-F___
-- File updated: .claude/ralph-candidates.md
-
-**AUTO-PROCEED:** Continue to Ralph Candidate Check phase.
-
 ---
 
-### ⛔ CHECKPOINT 6: Ralph Candidate Check (MANDATORY)
+### ⛔ CHECKPOINT 6: Ralph Candidate Check
 **Evaluate if this pattern could become a GENERAL Ralph loop (RC-###):**
 - Is this a repeating dev pattern beyond just this session?
 - Could it be templated for future similar work?
@@ -204,12 +162,6 @@ STATUS: PASS|FAIL
 2. Assign priority: P1/P2/P3
 3. Define completion tests
 4. Add to Active Candidates table
-
-**REQUIRED OUTPUT:**
-- General Ralph candidate identified: yes/no
-- If yes: ID, priority, tests, status
-
-NEVER skip this phase. Command is INCOMPLETE without all checks.
 
 ---
 
@@ -309,28 +261,7 @@ else case "$C" in 2??) cat "$B.resp"; rm -f -- "$B" "$R" "$E" "$B.resp"; rmdir -
 Write the literal printed paths for `B=` and `R=` and the path you wrote for `E=`. `$E` holds the unredacted text, so it is removed on every path, sent or abandoned: after a redact exit 1, a build exit 1 or 2, a failed POST, or a body you decide not to send, run `rm -f -- "$E" "$R" "$B" "$B.resp"` with the literal paths (`$R` and `$B` only when a path was printed), then `rmdir -- <the directory holding $B>` with its literal path (never `rm -rf` on a computed path: `rmdir` only removes an empty directory). The curl writes the registry's answer to `$B.resp`, in the same private directory as `$B`, and prints the HTTP status (plain flags, so it works on any curl, with a 10 s connect timeout and a 30 s limit on the whole call); the block then decides from the status, and a non-2xx answer leaves the files in place, so a retry needs no rebuild. Exit 0 is a 2xx status: submitted (the answer, printed, holds the recipe id), and the block removes `$B`, `$R`, `$E` and the response file, then the emptied directory with `rmdir`. A failed POST prints "files kept in <dir>" with the literal directory, so the kept files are named. Exit 22 is curl exit 0 with a status that is not 2xx: it prints the status and the response file, not submitted, files kept (submitted as: skipped, reason: the printed status, unless a retry succeeds). Exit 28 is a timeout, 6 or 7 is no connection, and any other non-zero exit (for example 127) is curl's own: not submitted, files kept, report it. Never read a non-zero exit as submitted; when you give up on the recipe, remove the files as above.
 After a timeout or a reset in the middle of the POST (exit 28, 52 or 56, or the tool being killed) the registry may already have stored the recipe: before resending, run the search fence above again for the exact title (`$R` is kept) and resend only when that recipe is not already there; if it is, report it as submitted with the id found and remove the files. Without that check a retry can post the same public recipe twice.
 
-**REQUIRED OUTPUT:**
-- Recipe-worthy: yes/no
-- Similar recipe found: yes/no (if yes: recipe ID and score)
-- Submitted as: fork/new/skipped
-- Recipe ID: _____ (if submitted)
-- Reason if skipped: _____
-
 ---
-
-## Completion Checklist
-
-- [ ] Category confirmed
-- [ ] Memory key stored: _____
-- [ ] Solution doc created: _____
-- [ ] Doc text and the raw Pi Brain fields (before JSON encoding) redacted when .claude/kit/secrets exists (or one line said why not)
-- [ ] Changes analyzed
-- [ ] Diagnostics generated: RC-D___ to RC-D___
-- [ ] Fixes generated: RC-F___ to RC-F___
-- [ ] Candidates appended to .claude/ralph-candidates.md
-- [ ] General Ralph candidate check completed
-
-⚠️ Command INCOMPLETE until all boxes checked
 
 ## Output Summary
 At completion, report:

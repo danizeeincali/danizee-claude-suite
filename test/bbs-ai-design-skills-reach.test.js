@@ -24,7 +24,8 @@ const KIT = '.claude/helpers/kit/cli.js';
 const WF = {
   plan: '.claude/commands/.shortcuts/w-plan-tdd-swarm.md',
   marathon: '.claude/commands/.shortcuts/w-marathon.md',
-  perf: '.claude/commands/.shortcuts/w-perf.md',
+  perf: '.claude/helpers/kit/playbooks/ui-perf.md', // /w-perf points here (pointer asserted below)
+  perfCmd: '.claude/commands/.shortcuts/w-perf.md',
   design: '.claude/commands/analysis/design.md',
   layout: '.claude/commands/analysis/layout.md'
 };
@@ -37,7 +38,7 @@ const H = {
   review: '⛔ CHECKPOINT 6: Review',
   mInterview: '⛔ CHECKPOINT 1: Interview (HIL — once)',
   mLoop: '⛔ CHECKPOINT 4: Loop — per stream, until the build gate is met',
-  profiling: '⛔ CHECKPOINT 1: Profiling Done',
+  profiling: 'UI profiling steps',
   usage: 'Usage',
   creates: 'What It Creates',
   layoutTypes: 'Layout Types'
@@ -247,6 +248,16 @@ describe('Context split showcase or website (motion-plan)', () => {
       assert.ok(r.json.sections.every(s => s.motion.length));
     });
   }
+});
+
+describe('w-perf points at its UI playbook', () => {
+  it('the command names the playbook and the playbook names both verbs', () => {
+    const c = fs.readFileSync(path.join(ROOT, WF.perfCmd), 'utf8');
+    assert.ok(c.includes('.claude/helpers/kit/playbooks/ui-perf.md'));
+    const p = fs.readFileSync(path.join(ROOT, WF.perf), 'utf8');
+    assert.match(p, /cli\.js fidelity/);
+    assert.match(p, /cli\.js frame-capture/);
+  });
 });
 
 describe('Reference frame fidelity check (fidelity)', () => {

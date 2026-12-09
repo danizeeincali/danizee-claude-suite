@@ -85,9 +85,9 @@ describe('RC-A discovery in compound phases', () => {
 
     for (const file of workflowFiles) {
       const content = await fs.readFile(path.join(shortcutsDir, file), 'utf-8');
-      if (content.includes('RALPH CANDIDATE CHECK')) {
+      if ((/ralph candidate check:/i.test(content) || content.includes('RALPH CANDIDATE CHECK'))) {
         compoundCount++;
-        if (content.includes('AUTORESEARCH CANDIDATE CHECK')) {
+        if (/autoresearch candidate check/i.test(content)) {
           rcaCount++;
         }
       }

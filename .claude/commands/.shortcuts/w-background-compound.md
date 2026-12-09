@@ -14,11 +14,11 @@ Fire-and-Forget Compound. A background agent writes up the lessons; then the lea
 
 ## Model Policy (token/cost)
 
-This flow is mechanical checklist work with hard verification (git status/log) — it does not need
-the premium session model. **Dispatch the background agent with `model: sonnet`** (Agent tool
-`model` param). Spawn any extra utility probes (file inventories, greps) with `model: haiku`. Only
-the thin pre-flight and the handoff in the main loop run on the session model. Never dispatch /bc on
-the session model by silent inheritance.
+This flow is mechanical work whose results git itself shows (status, log), so it does not need the
+premium session model. **Dispatch the background agent with `model: sonnet`** (Agent tool `model`
+param) and spawn any extra utility probes (file inventories, greps) with `model: haiku`; a dispatch
+that omits `model` inherits the session model and costs more for no gain. Only the thin pre-flight
+and the handoff in the main loop run on the session model.
 
 ---
 
@@ -87,8 +87,6 @@ else echo "diff-range failed (exit $RC): the range was not read, the category fa
 - **Step 2:** Branch detection (current branch name)
 - **Step 3:** Push flag: `--push` present (or invoked as `/bcp`) → push phase enabled. Otherwise the push phase is skipped.
 - **Step 4:** `bc config` → the project's status, kickoff and rules files, the thresholds, and `marathonRun` (the active run id, or null). Never test for files yourself: ACTIVE is machine-local and absent in a worktree. A run → the handoff goes to that run; no marathon run → the status file named in `bc.json`.
-
-**AUTO-PROCEED:** Continue to the Handoff.
 
 ---
 

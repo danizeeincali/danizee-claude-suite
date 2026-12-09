@@ -4,27 +4,9 @@ Natural language workflows that **compound knowledge** - each task makes future 
 
 ---
 
-## ⚠️ AI-Proof Enforcement Protocol
+## How the workflows run
 
-All workflows include enforcement mechanisms to prevent AI agents from skipping steps:
-
-### Mandatory First Action
-Every workflow requires **TodoWrite** before any other action. Violation = restart.
-
-### Checkpoint Gates
-Each ⛔ **CHECKPOINT** requires:
-1. **REQUIRED OUTPUT** - Specific artifacts that must be produced
-2. **USER GATE** - AskUserQuestion confirmation before proceeding
-3. **STOP** - Wait for user response before continuing
-
-### Blocking Rules
-- **NEVER** proceed without completing required outputs
-- **NEVER** skip checkpoints
-- **NEVER** skip compound phase at the end
-- **VIOLATION** markers indicate restart conditions
-
-### Completion Checklists
-Every workflow ends with a checklist. Workflow is **INCOMPLETE** until all boxes checked.
+Each workflow states a goal, the reasons behind its few fixed orders (tests before the build, a confirmed cause before the fix, scrub before a commit), and what done looks like. Helper agents are available where they pay (independent parallel parts, a fresh context for a big read) and never required; a small job is done by the lead itself. A workflow asks you only where the next step needs your choice, runs the project's tests once on the finished work, and stores what it learned.
 
 ---
 
@@ -631,13 +613,7 @@ mcp__claude-flow__memory_usage { action: "store", key: "project/ideas/[idea]" }
 
 **What it does:** Fast investigation → targeted fix → verification.
 
-**Checkpoints:**
-| # | After | You Review |
-|---|-------|------------|
-| 0 | Search | Similar bugs fixed before |
-| 1 | Investigation | Root cause analysis |
-| 2 | Fix applied | Changes before testing |
-| 3 | Compound | Bug pattern to store |
+**Where it stops:** it works through to the end on its own and asks you only where it needs a choice.
 
 **Compounds:**
 ```
@@ -676,11 +652,7 @@ mcp__claude-flow__memory_usage { action: "store", key: "project/bugs/auth-logout
 
 **What it does:** Thorough investigation → diagnose root cause → TDD-swarm fix with regression tests.
 
-**⚠️ Enforcement:**
-- MANDATORY: Use TodoWrite first with all 9 phases
-- NEVER skip diagnosis - root cause MUST be confirmed
-- BLOCKING: Fix is BLOCKED until regression tests exist and FAIL
-- NEVER skip compound phase at the end
+**Fixed orders:** the root cause is confirmed before the fix, and the regression tests are seen failing before the fix is built.
 
 **Phase 1: Debug Investigation**
 - Search → Analyze → Investigate → Diagnose root cause
@@ -690,17 +662,7 @@ mcp__claude-flow__memory_usage { action: "store", key: "project/bugs/auth-logout
 
 **Strict TDD Rule:** Fix phase is BLOCKED until regression tests are written and failing.
 
-**Checkpoints:**
-| # | After | You Review |
-|---|-------|------------|
-| ⛔ 0 | Search | Related debugging sessions |
-| ⛔ 1 | Analysis | Initial findings and hypotheses |
-| ⛔ 2 | Diagnosis | Confirmed root cause |
-| ⛔ 3 | Plan | Fix architecture based on diagnosis |
-| ⛔ 4 | Tests | Regression tests (must fail) |
-| ⛔ 5 | Build | Fix implementation (tests pass) |
-| ⛔ 6 | Review | Security, performance, no regressions |
-| ⛔ 7 | Compound | Root cause + fix pattern to store |
+**Where it stops:** it works through to the end on its own and asks you only where it needs a choice.
 
 **Compounds:**
 ```
@@ -749,14 +711,7 @@ mcp__claude-flow__memory_usage { action: "store", key: "project/debugging/api-ti
 
 **What it does:** Isolated branch → minimal fix → security-focused review → expedited PR.
 
-**Checkpoints:**
-| # | After | You Review |
-|---|-------|------------|
-| 0 | Search | Similar incidents |
-| 1 | Branch created | Isolated hotfix branch |
-| 2 | Fix applied | Minimal change for review |
-| 3 | Security review | Security analysis complete |
-| 4 | Compound | Incident doc to store |
+**Where it stops:** it works through to the end on its own and asks you only where it needs a choice.
 
 **Compounds:**
 ```
@@ -797,16 +752,9 @@ mcp__claude-flow__memory_usage { action: "store", key: "project/incidents/sql-in
 **Say:** "Full review of PR [number]"
 **Slash:** `/w-review [PR#]`
 
-**What it does:** 12+ specialized agents analyze code, security, performance, architecture.
+**What it does:** One strong review pass over code quality, security, performance and architecture; specialist helpers only where a part needs a fresh context or a security angle.
 
-**Checkpoints:**
-| # | After | You Review |
-|---|-------|------------|
-| 0 | Search | Past review patterns for this code area |
-| 1 | Code analysis | Style, patterns, quality findings |
-| 2 | Security scan | Vulnerability report |
-| 3 | Performance check | Optimization opportunities |
-| 4 | Compound | Review findings to store |
+**Where it stops:** it works through to the end on its own and asks you only where it needs a choice.
 
 **Compounds:**
 ```
@@ -847,13 +795,7 @@ mcp__claude-flow__memory_usage { action: "store", key: "project/reviews/pr-47-au
 
 **What it does:** OWASP top 10, auth/authz, data exposure analysis.
 
-**Checkpoints:**
-| # | After | You Review |
-|---|-------|------------|
-| 0 | Search | Past security findings in this area |
-| 1 | Scan complete | Vulnerability findings |
-| 2 | Analysis done | Risk assessment and priorities |
-| 3 | Compound | Security patterns to store |
+**Where it stops:** it works through to the end on its own and asks you only where it needs a choice.
 
 **Compounds:**
 ```
@@ -893,13 +835,7 @@ mcp__claude-flow__memory_usage { action: "store", key: "project/security/auth-mo
 
 **What it does:** Bottlenecks, N+1 queries, memory issues, optimization opportunities.
 
-**Checkpoints:**
-| # | After | You Review |
-|---|-------|------------|
-| 0 | Search | Past performance optimizations |
-| 1 | Profiling done | Bottleneck identification |
-| 2 | Analysis complete | Prioritized recommendations |
-| 3 | Compound | Performance patterns to store |
+**Where it stops:** it works through to the end on its own and asks you only where it needs a choice.
 
 **Compounds:**
 ```
@@ -941,14 +877,7 @@ mcp__claude-flow__memory_usage { action: "store", key: "project/performance/dash
 
 **What it does:** Multiple agents collaborate with collective intelligence for complex design.
 
-**Checkpoints:**
-| # | After | You Review |
-|---|-------|------------|
-| 0 | Search | Related architecture decisions |
-| 1 | Hive initialized | Agent assignments |
-| 2 | Design proposals | Multiple architecture options |
-| 3 | Consensus reached | Final recommended design |
-| 4 | Compound | Architecture decision record |
+**Where it stops:** it works through to the end on its own and asks you only where it needs a choice.
 
 **Compounds:**
 ```
@@ -990,14 +919,7 @@ mcp__claude-flow__memory_usage { action: "store", key: "project/architecture/mic
 
 **What it does:** Coordinates changes across repos with dependency awareness.
 
-**Checkpoints:**
-| # | After | You Review |
-|---|-------|------------|
-| 0 | Search | Past multi-repo coordination patterns |
-| 1 | Repos analyzed | Dependency map and change plan |
-| 2 | Changes prepared | Per-repo changes for review |
-| 3 | Sync complete | All repos updated |
-| 4 | Compound | Coordination pattern to store |
+**Where it stops:** it works through to the end on its own and asks you only where it needs a choice.
 
 **Compounds:**
 ```
