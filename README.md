@@ -110,7 +110,7 @@ The second time you solve a similar problem, it's faster because the workflow fi
 
 | Shortcut | Description |
 |----------|-------------|
-| `/w-review` | Comprehensive code review (12+ specialized agents) |
+| `/w-review` | Comprehensive code review (one pass over quality, security, performance, architecture) |
 | `/w-security` | Security audit — OWASP top 10, auth/authz, data exposure |
 | `/w-perf` | Performance audit — N+1 queries, memory, bottlenecks |
 
@@ -118,7 +118,7 @@ The second time you solve a similar problem, it's faster because the workflow fi
 
 | Shortcut | Description |
 |----------|-------------|
-| `/w-architect` | Hive-mind architecture — collective intelligence for complex design |
+| `/w-architect` | Architecture — three options explored, one recommended |
 | `/w-multi-repo` | Coordinate changes across repositories |
 
 ### Session Management

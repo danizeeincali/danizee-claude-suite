@@ -28,7 +28,7 @@ UI work: screenshot the page before and after with agent-browser (`npx playwrigh
 ```bash
 G='<printed dir>/gate.json'; if [ ! -f "$G" ]; then echo "G is still the placeholder or does not exist: put the file you wrote under the directory mktemp -d printed in place of <printed dir>" >&2; (exit 1); elif [ ! -f .claude/helpers/kit/cli.js ]; then echo "kit not installed: replay gate fails closed, the diagnosis is unconfirmed" >&2; (exit 1); else node .claude/helpers/kit/cli.js replay-gate --file "$G"; fi
 ```
-**Exit 2: a `blocking` verdict, the two runs agree: the diagnosis is confirmed, go on to the user gate.** Exit 0: the verdict is `untested` (the runs differ or there was one) or `comment`: the diagnosis is NOT confirmed, do not proceed to Plan; replay again or choose "Investigate more". Exit 1, or kit missing: invalid input, the gate fails closed; the diagnosis is unconfirmed until the user explicitly accepts it unreplayed at the gate below.
+**Exit 2: a `blocking` verdict, the two runs agree: the diagnosis is confirmed, go on to Plan.** Exit 0: the verdict is `untested` (the runs differ or there was one) or `comment`: the diagnosis is not confirmed, do not plan the fix; replay again or investigate more. Exit 1, or kit missing: invalid input, the gate fails closed: ask the user (AskUserQuestion) whether to accept the diagnosis unreplayed or investigate more, and do not plan the fix without their yes.
 
 ### ⛔ CHECKPOINT 6: Review
 

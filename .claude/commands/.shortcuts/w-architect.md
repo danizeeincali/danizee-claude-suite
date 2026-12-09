@@ -1,6 +1,6 @@
 # /w-architect
 
-Hive-Mind Architecture - Multiple agents collaborate with collective intelligence for complex design.
+Architecture - explore at least three design options for a complex change and recommend one; helpers only where a part needs its own fresh context.
 
 ## Usage
 ```
@@ -21,6 +21,7 @@ Design the system by exploring real alternatives, then recommend one. Ask the us
 Nothing in this command changes code: the output is the decision record. If tests or a build changed because of it, run them once before closing.
 
 ### ⛔ CHECKPOINT 4: Compound
+Store the lessons: memory key and solution doc as under Compounds below.
 Ralph candidate check: when the work shows a pattern that will repeat, add an `RC-NNN` entry (next free id, priority P1 to P3, completion tests a script can check) to `.claude/ralph-candidates.md`.
 
 Autoresearch candidate check (RC-A): when the diff shows something measurable that could be optimized unattended (a runtime, test duration, bundle size, query count, coverage), append an `RC-A[NNN]` entry to `.claude/ralph-candidates.md`. Score it 1 to 10 on potential, blast_radius, risk and value; composite = potential*0.35 + (10-blast_radius)*0.15 + (10-risk)*0.15 + value*0.35.

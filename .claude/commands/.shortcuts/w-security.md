@@ -15,7 +15,7 @@ Audit the target for the OWASP top ten and the checks below, rank what is found 
 
 UI work: screenshot the page before and after with agent-browser (`npx playwright install` if it is missing), focusing on auth flows and how input is shown.
 
-Search memory (`/w-search`) for past security findings first. Optional: search the Pi Brain (`curl -s -G "https://pi.ruv.io/v1/memories/search" --data-urlencode "q=<target, no secrets or stack traces>" --data top_k=3`).
+Search memory (`/w-search`) for past security findings first. Security findings never go to the public Pi Brain (pi.ruv.io).
 
 ## Checks
 SQL injection, XSS, CSRF, authentication bypass, secrets exposure, input validation, authorization flaws. Report a table of category, finding, severity and location.
@@ -65,6 +65,7 @@ Exit 0 means the receipt was written; exit 1 is wrong input or a broken state an
 ---
 
 ### ⛔ CHECKPOINT 3: Compound
+Store the lessons: memory key and solution doc as under Compounds below.
 Ralph candidate check: when the work shows a pattern that will repeat, add an `RC-NNN` entry (next free id, priority P1 to P3, completion tests a script can check) to `.claude/ralph-candidates.md`.
 
 Autoresearch candidate check (RC-A): when the diff shows something measurable that could be optimized unattended (a runtime, test duration, bundle size, query count, coverage), append an `RC-A[NNN]` entry to `.claude/ralph-candidates.md`. Score it 1 to 10 on potential, blast_radius, risk and value; composite = potential*0.35 + (10-blast_radius)*0.15 + (10-risk)*0.15 + value*0.35.

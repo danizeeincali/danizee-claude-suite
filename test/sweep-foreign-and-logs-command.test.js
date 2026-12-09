@@ -247,7 +247,10 @@ describe('w-compound: redact to a file before the doc and before the Pi Brain PO
     assert.match(s, /do \*\*not\*\* write the unredacted text into the solution doc/);
     assert.match(s, /Write the solution doc from the file named by `file=`/);
     assert.ok(s.indexOf('redact --keep-lines < "$E"') < s.indexOf('Write the solution doc from the file'));
-    assert.ok(s.indexOf('Write the solution doc from the file') < s.length);
+    const full = commands['w-compound'].content;
+    const cp1 = full.indexOf('### ⛔ CHECKPOINT 1: Storage Complete');
+    const doc = full.indexOf('Write the solution doc from the file', cp1);
+    assert.ok(doc > cp1 && doc < full.indexOf('### ⛔ CHECKPOINT 2', cp1), 'the doc is written inside CHECKPOINT 1');
   });
   it('CHECKPOINT 7 redacts the body into a file, then POSTs the file with --data-binary', () => {
     const s = section('w-compound', '### 🧠 CHECKPOINT 7', '## Output Summary');

@@ -6,7 +6,7 @@ Natural language workflows that **compound knowledge** - each task makes future 
 
 ## How the workflows run
 
-Each workflow states a goal, the reasons behind its few fixed orders (tests before the build, a confirmed cause before the fix, scrub before a commit), and what done looks like. Helper agents are available where they pay (independent parallel parts, a fresh context for a big read) and never required; a small job is done by the lead itself. A workflow asks you only where the next step needs your choice, runs the project's tests once on the finished work, and stores what it learned.
+Each workflow states a goal, the reasons behind its few fixed orders (tests before the build, a confirmed cause before the fix, scrub before a commit), and what done looks like. Helper agents are available where they pay (independent parallel parts, a fresh context for a big read) and never required; a small job is done by the lead itself. A workflow asks you only where the next step needs your choice, runs the project's tests once on the finished work, and stores what it learned. Gates that need you (the Interview, the kickoff, a push or merge, a paid image) stop and ask.
 
 ---
 
@@ -875,7 +875,7 @@ mcp__claude-flow__memory_usage { action: "store", key: "project/performance/dash
 **Say:** "Hive-mind architecture for [system]"
 **Slash:** `/w-architect [system]`
 
-**What it does:** Multiple agents collaborate with collective intelligence for complex design.
+**What it does:** Explores at least three design options for a complex change and recommends one.
 
 **Where it stops:** it works through to the end on its own and asks you only where it needs a choice.
 

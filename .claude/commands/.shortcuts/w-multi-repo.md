@@ -41,6 +41,7 @@ Exit 3 from `diff-range` means an empty range: report "no change to review", nev
 ---
 
 ### ⛔ CHECKPOINT 4: Compound
+Store the lessons: memory key and solution doc as under Compounds below.
 Ralph candidate check: when the work shows a pattern that will repeat, add an `RC-NNN` entry (next free id, priority P1 to P3, completion tests a script can check) to `.claude/ralph-candidates.md`.
 
 Autoresearch candidate check (RC-A): when the diff shows something measurable that could be optimized unattended (a runtime, test duration, bundle size, query count, coverage), append an `RC-A[NNN]` entry to `.claude/ralph-candidates.md`. Score it 1 to 10 on potential, blast_radius, risk and value; composite = potential*0.35 + (10-blast_radius)*0.15 + (10-risk)*0.15 + value*0.35.

@@ -2108,7 +2108,7 @@ UI work: screenshot the page before and after with agent-browser (\`npx playwrig
 \`\`\`bash
 G='<printed dir>/gate.json'; if [ ! -f "$G" ]; then echo "G is still the placeholder or does not exist: put the file you wrote under the directory mktemp -d printed in place of <printed dir>" >&2; (exit 1); elif [ ! -f .claude/helpers/kit/cli.js ]; then echo "kit not installed: replay gate fails closed, the diagnosis is unconfirmed" >&2; (exit 1); else node .claude/helpers/kit/cli.js replay-gate --file "$G"; fi
 \`\`\`
-**Exit 2: a \`blocking\` verdict, the two runs agree: the diagnosis is confirmed, go on to the user gate.** Exit 0: the verdict is \`untested\` (the runs differ or there was one) or \`comment\`: the diagnosis is NOT confirmed, do not proceed to Plan; replay again or choose "Investigate more". Exit 1, or kit missing: invalid input, the gate fails closed; the diagnosis is unconfirmed until the user explicitly accepts it unreplayed at the gate below.
+**Exit 2: a \`blocking\` verdict, the two runs agree: the diagnosis is confirmed, go on to Plan.** Exit 0: the verdict is \`untested\` (the runs differ or there was one) or \`comment\`: the diagnosis is not confirmed, do not plan the fix; replay again or investigate more. Exit 1, or kit missing: invalid input, the gate fails closed: ask the user (AskUserQuestion) whether to accept the diagnosis unreplayed or investigate more, and do not plan the fix without their yes.
 
 ### ⛔ CHECKPOINT 6: Review
 
@@ -2205,7 +2205,7 @@ UI work: screenshot the page before and after with agent-browser (\`npx playwrig
 2. Create the hotfix branch from the base branch.
 3. Apply the smallest change that fixes it, with a test that failed before and passes now.
 4. Run the tests and build once (Before closing, below).
-5. Security review of the change, then the scrub and receipt step, then compound.
+5. Security review of the change: fix any high finding before the scrub step, or stop and tell the user what blocks. Then the scrub and receipt step, then compound.
 
 ### ✅ VERIFICATION CHECKPOINT — tests once
 
@@ -2287,7 +2287,7 @@ Doc: docs/solutions/incidents/[incident-name].md
 
     'w-review': {
       name: 'w-review',
-      description: 'Full Review - 12+ specialized agents analyze code',
+      description: 'Full Review - one review pass over quality, security, performance and architecture',
       content: `# /w-review
 
 Full Review - one strong review pass over code quality, security, performance and architecture, with specialist helpers only where they pay.
@@ -2507,7 +2507,7 @@ Audit the target for the OWASP top ten and the checks below, rank what is found 
 
 UI work: screenshot the page before and after with agent-browser (\`npx playwright install\` if it is missing), focusing on auth flows and how input is shown.
 
-Search memory (\`/w-search\`) for past security findings first. Optional: search the Pi Brain (\`curl -s -G "https://pi.ruv.io/v1/memories/search" --data-urlencode "q=<target, no secrets or stack traces>" --data top_k=3\`).
+Search memory (\`/w-search\`) for past security findings first. Security findings never go to the public Pi Brain (pi.ruv.io).
 
 ## Checks
 SQL injection, XSS, CSRF, authentication bypass, secrets exposure, input validation, authorization flaws. Report a table of category, finding, severity and location.
@@ -2557,6 +2557,7 @@ Exit 0 means the receipt was written; exit 1 is wrong input or a broken state an
 ---
 
 ### ⛔ CHECKPOINT 3: Compound
+Store the lessons: memory key and solution doc as under Compounds below.
 Ralph candidate check: when the work shows a pattern that will repeat, add an \`RC-NNN\` entry (next free id, priority P1 to P3, completion tests a script can check) to \`.claude/ralph-candidates.md\`.
 
 Autoresearch candidate check (RC-A): when the diff shows something measurable that could be optimized unattended (a runtime, test duration, bundle size, query count, coverage), append an \`RC-A[NNN]\` entry to \`.claude/ralph-candidates.md\`. Score it 1 to 10 on potential, blast_radius, risk and value; composite = potential*0.35 + (10-blast_radius)*0.15 + (10-risk)*0.15 + value*0.35.
@@ -2605,7 +2606,7 @@ Profile the target, rank each bottleneck by impact, and recommend the fix. Ask t
 
 UI work: screenshot the page before and after with agent-browser (\`npx playwright install\` if it is missing).
 
-Search memory (\`/w-search\`) for past optimizations first. Optional: search the Pi Brain (\`curl -s -G "https://pi.ruv.io/v1/memories/search" --data-urlencode "q=<target>" --data top_k=3\`).
+Search memory (\`/w-search\`) for past optimizations first.
 
 ## Checks
 N+1 query detection, memory leaks, CPU bottlenecks, I/O, caching opportunities, bundle size. Report a table of category, finding, impact and location, and what you measured to know.
@@ -2619,6 +2620,7 @@ UI, landing page or animation work: read and follow \`.claude/helpers/kit/playbo
 Run the project's tests (and the build, if there is one) once on the finished change and read the result. A green run is not repeated. Fix what fails and run again; after three rounds on the same failure, stop and tell the user what blocks.
 
 ### ⛔ CHECKPOINT 3: Compound
+Store the lessons: memory key and solution doc as under Compounds below.
 Ralph candidate check: when the work shows a pattern that will repeat, add an \`RC-NNN\` entry (next free id, priority P1 to P3, completion tests a script can check) to \`.claude/ralph-candidates.md\`.
 
 Autoresearch candidate check (RC-A): when the diff shows something measurable that could be optimized unattended (a runtime, test duration, bundle size, query count, coverage), append an \`RC-A[NNN]\` entry to \`.claude/ralph-candidates.md\`. Score it 1 to 10 on potential, blast_radius, risk and value; composite = potential*0.35 + (10-blast_radius)*0.15 + (10-risk)*0.15 + value*0.35.
@@ -2649,10 +2651,10 @@ Doc: docs/solutions/performance/[audit-name].md
 
     'w-architect': {
       name: 'w-architect',
-      description: 'Hive-Mind Architecture - Collective intelligence for complex design',
+      description: 'Architecture - explore at least three options and recommend one',
       content: `# /w-architect
 
-Hive-Mind Architecture - Multiple agents collaborate with collective intelligence for complex design.
+Architecture - explore at least three design options for a complex change and recommend one; helpers only where a part needs its own fresh context.
 
 ## Usage
 \`\`\`
@@ -2673,6 +2675,7 @@ Design the system by exploring real alternatives, then recommend one. Ask the us
 Nothing in this command changes code: the output is the decision record. If tests or a build changed because of it, run them once before closing.
 
 ### ⛔ CHECKPOINT 4: Compound
+Store the lessons: memory key and solution doc as under Compounds below.
 Ralph candidate check: when the work shows a pattern that will repeat, add an \`RC-NNN\` entry (next free id, priority P1 to P3, completion tests a script can check) to \`.claude/ralph-candidates.md\`.
 
 Autoresearch candidate check (RC-A): when the diff shows something measurable that could be optimized unattended (a runtime, test duration, bundle size, query count, coverage), append an \`RC-A[NNN]\` entry to \`.claude/ralph-candidates.md\`. Score it 1 to 10 on potential, blast_radius, risk and value; composite = potential*0.35 + (10-blast_radius)*0.15 + (10-risk)*0.15 + value*0.35.
@@ -2747,6 +2750,7 @@ Exit 3 from \`diff-range\` means an empty range: report "no change to review", n
 ---
 
 ### ⛔ CHECKPOINT 4: Compound
+Store the lessons: memory key and solution doc as under Compounds below.
 Ralph candidate check: when the work shows a pattern that will repeat, add an \`RC-NNN\` entry (next free id, priority P1 to P3, completion tests a script can check) to \`.claude/ralph-candidates.md\`.
 
 Autoresearch candidate check (RC-A): when the diff shows something measurable that could be optimized unattended (a runtime, test duration, bundle size, query count, coverage), append an \`RC-A[NNN]\` entry to \`.claude/ralph-candidates.md\`. Score it 1 to 10 on potential, blast_radius, risk and value; composite = potential*0.35 + (10-blast_radius)*0.15 + (10-risk)*0.15 + value*0.35.

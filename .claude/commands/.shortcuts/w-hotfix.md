@@ -19,7 +19,7 @@ UI work: screenshot the page before and after with agent-browser (`npx playwrigh
 2. Create the hotfix branch from the base branch.
 3. Apply the smallest change that fixes it, with a test that failed before and passes now.
 4. Run the tests and build once (Before closing, below).
-5. Security review of the change, then the scrub and receipt step, then compound.
+5. Security review of the change: fix any high finding before the scrub step, or stop and tell the user what blocks. Then the scrub and receipt step, then compound.
 
 ### ✅ VERIFICATION CHECKPOINT — tests once
 
