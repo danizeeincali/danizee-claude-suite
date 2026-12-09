@@ -1825,3 +1825,91 @@ STATUS: PASS|FAIL
 2. Test: RC-D046 returns STATUS: PASS
 
 **Status**: ready (only runs if RC-D046 fails)
+
+---
+
+### RC-D047: Installed commands match the source
+
+**Auto-Generated From**: /w-background-compound on 2026-12-09
+**Type**: Diagnostic
+**Verifies**: every installed command copy under `.claude/commands/.shortcuts/` equals what `src/plugins/dot-shortcuts.js` generates, and WORKFLOW-SHORTCUTS.md is current
+
+**Test Command**:
+```bash
+node scripts/sync-commands.js --check
+```
+
+**AI-Verifiable Output**:
+```
+DIAGNOSTIC: COMMANDS_IN_SYNC
+PATTERN_FOUND: YES|NO
+LOCATION: [file:line] or NONE
+STATUS: PASS|FAIL
+```
+
+**Triggers**: RC-F043 if STATUS: FAIL
+**Priority**: P2
+**Status**: ready
+
+---
+
+### RC-F043: Regenerate installed commands from the source
+
+**Auto-Generated From**: /w-background-compound on 2026-12-09
+**Type**: Conditional Fix
+**Triggered By**: RC-D047 failure
+**Priority**: P2
+
+**Pattern to Restore**: installed copies are generated, never hand-edited.
+
+**File**: src/plugins/dot-shortcuts.js (edit here), then `node scripts/sync-commands.js`
+
+**Completion Tests**:
+1. Pattern: `node scripts/sync-commands.js --check` lists no stale copy
+2. Test: RC-D047 returns STATUS: PASS
+
+**Status**: ready (only runs if RC-D047 fails)
+
+---
+
+### RC-D048: Build-path prompt size stays under the unhobbled level
+
+**Auto-Generated From**: /w-background-compound on 2026-12-09
+**Type**: Diagnostic
+**Verifies**: the build-path commands stay near 73,654 tokens and carry no ritual lines (MANDATORY, VIOLATION, restart, double-check)
+
+**Test Command**:
+```bash
+node scripts/prompt-size.js --json
+```
+
+**AI-Verifiable Output**:
+```
+DIAGNOSTIC: PROMPT_SIZE_HELD
+PATTERN_FOUND: YES|NO
+LOCATION: [command name] or NONE
+STATUS: PASS|FAIL
+```
+
+**Triggers**: RC-F044 if STATUS: FAIL
+**Priority**: P3
+**Status**: ready
+
+---
+
+### RC-F044: Trim regrown command text
+
+**Auto-Generated From**: /w-background-compound on 2026-12-09
+**Type**: Conditional Fix
+**Triggered By**: RC-D048 failure
+**Priority**: P3
+
+**Pattern to Restore**: goal, reasons and what done means; one check on the finished work; no ritual lines; UI blocks only in `.claude/helpers/kit/playbooks/ui-*.md`.
+
+**File**: src/plugins/dot-shortcuts.js
+
+**Completion Tests**:
+1. Pattern: ritual line count is 0 in `prompt-size.js` output
+2. Test: RC-D048 returns STATUS: PASS
+
+**Status**: ready (only runs if RC-D048 fails)
