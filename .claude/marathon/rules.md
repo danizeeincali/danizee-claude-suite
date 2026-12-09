@@ -7,11 +7,13 @@ Add a rule the second time something goes wrong.
 ## Quality
 
 - **Never weaken an assertion.** A fixer that loosens a test to make it pass has introduced a
-  defect. A separate reviewer checks every fix; the next round restores the test.
+  defect. The fix's own tests and the next review catch it; the next round restores the test.
 - A flaky test is a bug, not noise. Fix the code or the test's isolation; never retry it away.
 - "Done" means checked in the real, packaged, running thing — not only in the test suite.
-- Two clean reviews in a row close a stream. The tolerance in `finish-line.json` decides what
-  "clean" means; the human owns that number.
+- One clean completion review closes a stream: a fresh reviewer reads the stream's finished diff
+  once, and a second round runs only when the first was over the tolerance. The tolerance in
+  `finish-line.json` decides what "clean" means and how many passes are needed; the human owns
+  those numbers.
 - Findings are rows with a severity and a category. The write-up is generated from the rows,
   never retyped. A category seen in two reviews becomes a test, a scan, a fixture or a rule.
 

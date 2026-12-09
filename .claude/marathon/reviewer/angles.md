@@ -4,6 +4,11 @@ Each review round takes one angle; `cli.js review-brief` rotates through them in
 A "confirm the fixes" pass is never a round on its own — it came back clean and missed real
 defects. Fix confirmation happens inside the next angled round.
 
+By default a stream gets one completion review (`passes_in_a_row: 1`), so round 1 is usually the
+only round: that reviewer judges correctness, failure paths and safety across the whole diff, and
+the round's angle is an extra lens, not a limit. The rotation matters when a second round runs
+after an over round, or when the owner raises `passes_in_a_row`.
+
 | Round | Angle | What the reviewer looks for |
 |-------|-------|-----------------------------|
 | 1 | One input method at a time | Keyboard only, then touch only, then mouse only, then screen reader. Each path must complete the task. |
