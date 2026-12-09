@@ -19,6 +19,7 @@ describe('reviewer — angles', () => {
 
   it('AC16: pickAngle rotates and never confirms the fixes', () => {
     assert.equal(pickAngle(1), DEFAULT_ANGLES[0]);
+    assert.match(pickAngle(1), /whole/, 'round 1, usually the only round, reviews the whole finished change');
     assert.equal(pickAngle(DEFAULT_ANGLES.length + 1), DEFAULT_ANGLES[0]);
     assert.equal(pickAngle(2, ['a', 'b']), 'b');
     fc.assert(fc.property(fc.integer({ min: 1, max: 1000 }), (round) => {

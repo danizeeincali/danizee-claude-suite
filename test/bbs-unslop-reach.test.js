@@ -33,7 +33,7 @@ const WF = {
 };
 const H = {
   search: '⛔ CHECKPOINT 0: Search',
-  interview: '⛔ CHECKPOINT 1: Interview (MANDATORY - NEVER SKIP)',
+  interview: '⛔ CHECKPOINT 1: Interview',
   plan: '⛔ CHECKPOINT 2: Plan',
   spec: '⛔ CHECKPOINT 3: Spec',
   build: '⛔ CHECKPOINT 5: Build',
@@ -139,13 +139,42 @@ before(() => {
 });
 after(() => { fs.rmSync(dir, { recursive: true, force: true }); });
 
-/** The step text under `heading` of the installed workflow file. */
+/**
+ * The step text under `heading` of the installed workflow file. Where the step points to a kit playbook
+ * (`.claude/helpers/kit/playbooks/<name>.md`, read only for UI work), the playbook's section under the same heading is
+ * read in at the pointer line, so the reach is still proven end to end: the command points to the playbook, and the
+ * playbook's section runs the verb.
+ *
+ * The UI kit steps of a workflow live in a playbook the command points to at each checkpoint (2026-12-09-unhobble), so
+ * they load only for UI work. The step of such a checkpoint is the playbook's section, reached only through the
+ * command's pointer: the checkpoint must name "the <Section> section of `<playbook>`".
+ */
+const PLAYBOOKS = {
+  [WF.plan]: { file: '.claude/helpers/kit/playbooks/ui-pt.md', sections: { [H.search]: 'Search', [H.interview]: 'Interview', [H.plan]: 'Plan', [H.spec]: 'Spec', [H.build]: 'Build', [H.review]: 'Review' } }
+};
+
+/** The step text under `heading` of the installed workflow file (or of the playbook section it points to). */
 function step(file, heading) {
   const text = fs.readFileSync(path.join(ROOT, file), 'utf-8');
   const s = stepSection(text, heading);
   assert.ok(s, `${file} has no heading "${heading}"`);
-  return s;
+  const pb = PLAYBOOKS[file];
+  const name = pb && pb.sections[heading];
+  if (!name) {
+    const lines = s.split('\n');
+    const at = lines.findIndex(l => PLAYBOOK.test(l));
+    if (at < 0) return s;
+    const file2 = lines[at].match(PLAYBOOK)[1];
+    const section = stepSection(fs.readFileSync(path.join(ROOT, file2), 'utf-8'), heading);
+    assert.ok(section, `${file} › ${heading} points to ${file2}, which has no "${heading}" section`);
+    return [...lines.slice(0, at + 1), '', ...section.split('\n').slice(1), '', ...lines.slice(at + 1)].join('\n');
+  }
+  assert.ok(s.includes(`the ${name} section of \`${pb.file}\``), `${file} › ${heading} points to the ${name} section of ${pb.file}`);
+  const p = stepSection(fs.readFileSync(path.join(ROOT, pb.file), 'utf-8'), name);
+  assert.ok(p, `${pb.file} has no heading "${name}"`);
+  return p;
 }
+const PLAYBOOK = /`(\.claude\/helpers\/kit\/playbooks\/[\w-]+\.md)`/;
 
 const runsVerb = (line, verb, prefix) => new RegExp(`node \\.claude/helpers/kit/cli\\.js ${verb}${prefix ? ` ${prefix}` : ''}(?![\\w-])`).test(line);
 
@@ -950,7 +979,10 @@ describe('triage scan with an unfilled AUDIT', () => {
 describe('without the kit', () => {
   const VERBS = ['slop-audit', 'direction', 'slop-triage', 'redline-passes', 'design-tokens', 'image-effects', 'visual-direction', 'image-gate', 'story-render', 'story-plan', 'redesign-checklist', 'page-snapshot'];
   const blocks = (file) => {
-    const lines = fs.readFileSync(path.join(ROOT, file), 'utf-8').split('\n');
+    // the command file and every kit playbook it points to
+    const text = fs.readFileSync(path.join(ROOT, file), 'utf-8');
+    const books = [...new Set([...text.matchAll(new RegExp(PLAYBOOK.source, 'g'))].map(m => m[1]))];
+    const lines = [text, ...books.map(b => fs.readFileSync(path.join(ROOT, b), 'utf-8'))].join('\n').split('\n');
     const out = [];
     for (let i = 0; i < lines.length; i++) {
       if (!/^```bash/.test(lines[i])) continue;

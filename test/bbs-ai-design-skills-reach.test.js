@@ -24,20 +24,21 @@ const KIT = '.claude/helpers/kit/cli.js';
 const WF = {
   plan: '.claude/commands/.shortcuts/w-plan-tdd-swarm.md',
   marathon: '.claude/commands/.shortcuts/w-marathon.md',
-  perf: '.claude/commands/.shortcuts/w-perf.md',
+  perf: '.claude/helpers/kit/playbooks/ui-perf.md', // /w-perf points here (pointer asserted below)
+  perfCmd: '.claude/commands/.shortcuts/w-perf.md',
   design: '.claude/commands/analysis/design.md',
   layout: '.claude/commands/analysis/layout.md'
 };
 const H = {
-  interview: '⛔ CHECKPOINT 1: Interview (MANDATORY - NEVER SKIP)',
+  interview: '⛔ CHECKPOINT 1: Interview',
   plan: '⛔ CHECKPOINT 2: Plan',
   spec: '⛔ CHECKPOINT 3: Spec',
-  tests: '⛔ CHECKPOINT 4: Tests (BLOCKING GATE)',
+  tests: '⛔ CHECKPOINT 4: Tests',
   build: '⛔ CHECKPOINT 5: Build',
   review: '⛔ CHECKPOINT 6: Review',
   mInterview: '⛔ CHECKPOINT 1: Interview (HIL — once)',
   mLoop: '⛔ CHECKPOINT 4: Loop — per stream, until the build gate is met',
-  profiling: '⛔ CHECKPOINT 1: Profiling Done',
+  profiling: 'UI profiling steps',
   usage: 'Usage',
   creates: 'What It Creates',
   layoutTypes: 'Layout Types'
@@ -73,13 +74,42 @@ before(() => {
 });
 after(() => { fs.rmSync(dir, { recursive: true, force: true }); });
 
-/** The step text under `heading` of the installed workflow file. */
+/**
+ * The step text under `heading` of the installed workflow file. Where the step points to a kit playbook
+ * (`.claude/helpers/kit/playbooks/<name>.md`, read only for UI work), the playbook's section under the same heading is
+ * read in at the pointer line, so the reach is still proven end to end: the command points to the playbook, and the
+ * playbook's section runs the verb.
+ *
+ * The UI kit steps of a workflow live in a playbook the command points to at each checkpoint (2026-12-09-unhobble), so
+ * they load only for UI work. The step of such a checkpoint is the playbook's section, reached only through the
+ * command's pointer: the checkpoint must name "the <Section> section of `<playbook>`".
+ */
+const PLAYBOOKS = {
+  [WF.plan]: { file: '.claude/helpers/kit/playbooks/ui-pt.md', sections: { [H.interview]: 'Interview', [H.plan]: 'Plan', [H.spec]: 'Spec', [H.tests]: 'Tests', [H.build]: 'Build', [H.review]: 'Review' } }
+};
+
+/** The step text under `heading` of the installed workflow file (or of the playbook section it points to). */
 function step(file, heading) {
   const text = fs.readFileSync(path.join(ROOT, file), 'utf-8');
   const s = stepSection(text, heading);
   assert.ok(s, `${file} has no heading "${heading}"`);
-  return s;
+  const pb = PLAYBOOKS[file];
+  const name = pb && pb.sections[heading];
+  if (!name) {
+    const lines = s.split('\n');
+    const at = lines.findIndex(l => PLAYBOOK.test(l));
+    if (at < 0) return s;
+    const file2 = lines[at].match(PLAYBOOK)[1];
+    const section = stepSection(fs.readFileSync(path.join(ROOT, file2), 'utf-8'), heading);
+    assert.ok(section, `${file} › ${heading} points to ${file2}, which has no "${heading}" section`);
+    return [...lines.slice(0, at + 1), '', ...section.split('\n').slice(1), '', ...lines.slice(at + 1)].join('\n');
+  }
+  assert.ok(s.includes(`the ${name} section of \`${pb.file}\``), `${file} › ${heading} points to the ${name} section of ${pb.file}`);
+  const p = stepSection(fs.readFileSync(path.join(ROOT, pb.file), 'utf-8'), name);
+  assert.ok(p, `${pb.file} has no heading "${name}"`);
+  return p;
 }
+const PLAYBOOK = /`(\.claude\/helpers\/kit\/playbooks\/[\w-]+\.md)`/;
 
 /** The exact kit commands a piece of step text tells the agent to run for `verb` (guarded bash lines or inline code). */
 function commands(text, verb) {
@@ -249,6 +279,16 @@ describe('Context split showcase or website (motion-plan)', () => {
   }
 });
 
+describe('w-perf points at its UI playbook', () => {
+  it('the command names the playbook and the playbook names both verbs', () => {
+    const c = fs.readFileSync(path.join(ROOT, WF.perfCmd), 'utf8');
+    assert.ok(c.includes('.claude/helpers/kit/playbooks/ui-perf.md'));
+    const p = fs.readFileSync(path.join(ROOT, WF.perf), 'utf8');
+    assert.match(p, /cli\.js fidelity/);
+    assert.match(p, /cli\.js frame-capture/);
+  });
+});
+
 describe('Reference frame fidelity check (fidelity)', () => {
   // [file, approved heading, blocking, the heading whose block runs the score (the approved one unless it differs)]
   for (const [file, heading, blocking, runAt] of [[WF.plan, H.tests, true, H.build], [WF.marathon, H.mLoop, true], [WF.perf, H.profiling, false]]) {
@@ -370,6 +410,13 @@ describe('Keyframe track story engine (keyframes)', () => {
 });
 
 describe('Deterministic frame capture (frame-capture)', () => {
+  it('the /pt Tests pointer reaches animation work without a reference design', () => {
+    const src = fs.readFileSync(path.join(ROOT, WF.plan), 'utf8');
+    const line = src.split('\n').find(l => l.includes('Tests section of') && l.includes('ui-pt.md'));
+    assert.ok(line, 'the Tests checkpoint points at the playbook');
+    assert.doesNotMatch(line.split(':**')[0], /reference design/, 'the condition is not limited to work with a reference design');
+    assert.match(line, /animation work/);
+  });
   for (const [file, heading] of [[WF.plan, H.tests], [WF.perf, H.profiling]]) {
     it(`${file} › ${heading}: frames are stepped on a fake clock, the same every run`, () => {
       const { section, command } = cmd(file, heading, 'frame-capture', 'plan');
@@ -402,7 +449,7 @@ describe('Reference frame fidelity gate in /w-marathon', () => {
     assert.equal(met([{ key: 'fidelity_ui', value: false }]), false);
     assert.equal(met([{ key: 'fidelity_ui', value: false }, { key: 'fidelity_ui', value: true }]), true);
     assert.equal(met([{ key: 'fidelity_ui', value: true }, { key: 'fidelity_ui', value: false }]), false);
-    const interview = stepSection(fs.readFileSync(path.join(ROOT, WF.marathon), 'utf-8'), H.mInterview);
-    assert.match(String(interview?.text ?? interview), /fidelity_<s>/, 'the Interview adds the line for UI streams');
+    const interview = step(WF.marathon, H.mInterview);
+    assert.match(interview, /fidelity_<s>/, 'the Interview adds the line for UI streams (through the UI playbook)');
   });
 });

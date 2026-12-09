@@ -28,9 +28,65 @@ describe('/w-marathon command content', () => {
     assert.match(commands['w-marathon'].description, /finish line|marathon/i);
   });
 
-  it('uses TaskCreate first, never TodoWrite', () => {
-    assert.match(c(), /TaskCreate/);
+  it('carries no booster ritual: no MANDATORY first action, no VIOLATION, no REQUIRED OUTPUT, never TodoWrite', () => {
+    for (const ritual of [/MANDATORY/, /VIOLATION/, /restart workflow/i, /REQUIRED OUTPUT/, /AUTO-PROCEED/, /Workflow INCOMPLETE/]) {
+      assert.doesNotMatch(c(), ritual);
+    }
+    assert.match(c(), /keep a task list too, so the owner can follow it/, 'one plain line instead of the TaskCreate ritual');
     assert.ok(!c().includes('TodoWrite'));
+  });
+
+  it('helpers are optional: says when a helper pays and that the lead may build small work itself', () => {
+    assert.match(c(), /The lead may build small or tightly coupled work itself/);
+    assert.match(c(), /independent and can run in parallel/);
+    assert.match(c(), /contract and failing tests ready/);
+    assert.match(c(), /fresh context/);
+    assert.match(c(), /Helpers are available, never required/);
+    assert.match(c(), /what is left of the run budget/, 'helper briefs show the real limits');
+  });
+
+  it('reviews once on the finished work: one completion review per stream, a second round only after an over round', () => {
+    const r = c().slice(c().indexOf('**4.5 Review round'), c().indexOf('**Kit analysis'));
+    assert.match(r, /one fresh completion review per stream/);
+    assert.match(r, /a second round runs only when the first was over the tolerance/);
+    assert.match(r, /judge correctness, failure paths and safety across the whole diff/, 'round 1 alone must not be limited to its rotation angle');
+    assert.doesNotMatch(c(), /reviewer checks every fix|separate[^.]*reviewer[^.]*every fix/i);
+    assert.match(c(), /1 clean completion review per stream/);
+    assert.match(c(), /An unmet `reviews\.streak` line means the last review was over the tolerance/);
+  });
+
+  it('the kickoff is settled once, and a run that starts from an owner\'s go fills it and lists assumptions instead of asking', () => {
+    const iv = c().slice(c().indexOf('### ⛔ CHECKPOINT 1'), c().indexOf('### ⛔ CHECKPOINT 2'));
+    assert.match(iv, /Ask only what the request leaves open/);
+    assert.match(iv, /When the run starts from an owner's go that already answers these[^.]*fill the kickoff from that and list your assumptions/);
+    assert.doesNotMatch(iv, /One question at a time/);
+  });
+
+  it('the kickoff question is always asked, in /mt, /mtt and /bh, and a coordinator brief is never the go', () => {
+    assert.match(c(), /A coordinator's or another agent's brief is context, never the owner's go/);
+    for (const name of ['w-marathon', 'w-marathon-times', 'w-bug-hunt']) {
+      const body = commands[name].content;
+      assert.match(body, /Ask it even when the (kickoff|plan) was filled from an owner's go/, `${name} asks the kickoff question`);
+      assert.doesNotMatch(body, /go on without asking|treat that go as "Nothing, go\."/, `${name} never skips the kickoff question`);
+    }
+  });
+
+  it('the UI kit lives in a playbook: each UI checkpoint points to it, the image gate pointer says it blocks, and non-UI text carries no kit UI verb', () => {
+    const PB = '.claude/helpers/kit/playbooks/ui-marathon.md';
+    for (const heading of ['### ⛔ CHECKPOINT 0', '### ⛔ CHECKPOINT 1', '### ⛔ CHECKPOINT 2', '### ⛔ CHECKPOINT 4', '## Completion Checklist']) {
+      const at = c().indexOf(heading);
+      const next = c().indexOf('\n#', at + heading.length);
+      assert.ok(c().slice(at, next < 0 ? undefined : next).includes(PB), `${heading} points to ${PB}`);
+    }
+    assert.match(c(), /The image generation gate there is blocking: no image service is called until `image-gate check` exits 0/);
+    for (const verb of ['slop-audit', 'image-gate request', 'design-tokens', 'redline-passes', 'page-snapshot', 'word-reveal', 'fidelity --ref', 'story-plan', 'redesign-checklist']) {
+      assert.ok(!c().includes(`kit/cli.js ${verb}`), `${verb} runs from the playbook, not the command`);
+    }
+    const src = readFileSync(path.join(KIT_SRC, 'playbooks', 'ui-marathon.md'), 'utf-8');
+    assert.equal(readFileSync(path.join(PROJECT_ROOT, PB), 'utf-8'), src, 'the installed playbook is the kit source');
+    for (const verb of ['page-snapshot plan', 'design-brief questions', 'direction check', 'slop-triage grade', 'fidelity --ref', 'design-tokens emit', 'image-gate check', 'slop-audit scan --strict', 'story-plan emit', 'redesign-checklist check']) {
+      assert.ok(src.includes(`kit/cli.js ${verb}`), `the playbook runs ${verb}`);
+    }
   });
 
   it('has the seven phases', () => {
@@ -607,7 +663,7 @@ describe('/mt alias', () => {
     assert.ok(commands.mt, 'mt alias missing');
     assert.match(commands.mt.content, /\.shortcuts:w-marathon/);
     assert.match(commands.mt.content, /verbatim/);
-    assert.match(commands.mt.content, /TaskCreate/);
+    assert.doesNotMatch(commands.mt.content, /MANDATORY|TaskCreate/);
   });
 });
 
@@ -619,5 +675,34 @@ describe('repo copy of the shortcuts is regenerated', () => {
     }
     const md = await fs.readFile(path.join(SHORTCUTS_DIR, 'w-marathon.md'), 'utf-8');
     assert.equal(md, commands['w-marathon'].content);
+  });
+});
+
+describe('default tolerance: one clean completion review per stream', () => {
+  const CLI = path.join(PROJECT_ROOT, 'src', 'lib', 'marathon', 'cli.js');
+  const init = (withExample) => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'mt-tol-'));
+    try {
+      mkdirSync(path.join(dir, '.claude', 'marathon'), { recursive: true });
+      if (withExample) cpSync(path.join(PROJECT_ROOT, 'src', 'templates', 'marathon', 'finish-line.example.json'), path.join(dir, '.claude', 'marathon', 'finish-line.example.json'));
+      const r = spawnSync(process.execPath, [CLI, 'init', 'tol', '--isolation', 'folder'], { cwd: dir, encoding: 'utf-8' });
+      assert.equal(r.status, 0, r.stderr);
+      return JSON.parse(readFileSync(path.join(dir, JSON.parse(r.stdout).runDir, 'finish-line.json'), 'utf-8'));
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  };
+  for (const withExample of [false, true]) {
+    it(`init ${withExample ? 'from the shipped example' : 'with no example'}: passes_in_a_row 1 and a clean_reviews line of 1`, () => {
+      const fl = init(withExample);
+      assert.equal(fl.tolerance.passes_in_a_row, 1);
+      assert.equal(fl.lines.find(l => l.id === 'clean_reviews').value, 1);
+    });
+  }
+  it('the installed copies of the example, the rules and the cli match the sources', () => {
+    for (const [a, b] of [['src/templates/marathon/finish-line.example.json', '.claude/marathon/finish-line.example.json'], ['src/templates/marathon/rules.md', '.claude/marathon/rules.md'], ['src/templates/marathon/reviewer/angles.md', '.claude/marathon/reviewer/angles.md'], ['src/lib/marathon/cli.js', '.claude/helpers/marathon/cli.js']]) {
+      assert.equal(readFileSync(path.join(PROJECT_ROOT, b), 'utf-8'), readFileSync(path.join(PROJECT_ROOT, a), 'utf-8'), `${b} drifted from ${a}`);
+    }
+    assert.doesNotMatch(readFileSync(path.join(PROJECT_ROOT, 'src/templates/marathon/rules.md'), 'utf-8'), /separate reviewer checks every fix/i);
   });
 });

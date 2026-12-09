@@ -1,0 +1,549 @@
+{
+  "rows": [
+    {
+      "name": "w-marathon",
+      "bytes": 119884,
+      "tokens": 29971,
+      "rituals": {
+        "mandatory": 2,
+        "violation": 1,
+        "restart": 1,
+        "double_check": 0
+      },
+      "ritualTotal": 4
+    },
+    {
+      "name": "w-plan-tdd-swarm",
+      "bytes": 114080,
+      "tokens": 28520,
+      "rituals": {
+        "mandatory": 5,
+        "violation": 2,
+        "restart": 2,
+        "double_check": 1
+      },
+      "ritualTotal": 10
+    },
+    {
+      "name": "w-bbs",
+      "bytes": 33376,
+      "tokens": 8344,
+      "rituals": {
+        "mandatory": 2,
+        "violation": 1,
+        "restart": 1,
+        "double_check": 0
+      },
+      "ritualTotal": 4
+    },
+    {
+      "name": "w-background-compound",
+      "bytes": 32915,
+      "tokens": 8229,
+      "rituals": {
+        "mandatory": 0,
+        "violation": 0,
+        "restart": 0,
+        "double_check": 0
+      },
+      "ritualTotal": 0
+    },
+    {
+      "name": "w-compound",
+      "bytes": 26160,
+      "tokens": 6540,
+      "rituals": {
+        "mandatory": 3,
+        "violation": 0,
+        "restart": 0,
+        "double_check": 0
+      },
+      "ritualTotal": 3
+    },
+    {
+      "name": "w-review",
+      "bytes": 24277,
+      "tokens": 6070,
+      "rituals": {
+        "mandatory": 3,
+        "violation": 2,
+        "restart": 1,
+        "double_check": 1
+      },
+      "ritualTotal": 7
+    },
+    {
+      "name": "w-fix",
+      "bytes": 21266,
+      "tokens": 5317,
+      "rituals": {
+        "mandatory": 3,
+        "violation": 2,
+        "restart": 2,
+        "double_check": 1
+      },
+      "ritualTotal": 8
+    },
+    {
+      "name": "w-bug-hunt",
+      "bytes": 17802,
+      "tokens": 4451,
+      "rituals": {
+        "mandatory": 2,
+        "violation": 1,
+        "restart": 1,
+        "double_check": 0
+      },
+      "ritualTotal": 4
+    },
+    {
+      "name": "w-debug",
+      "bytes": 17794,
+      "tokens": 4449,
+      "rituals": {
+        "mandatory": 3,
+        "violation": 2,
+        "restart": 2,
+        "double_check": 1
+      },
+      "ritualTotal": 8
+    },
+    {
+      "name": "w-swarm",
+      "bytes": 16926,
+      "tokens": 4232,
+      "rituals": {
+        "mandatory": 3,
+        "violation": 2,
+        "restart": 2,
+        "double_check": 1
+      },
+      "ritualTotal": 8
+    },
+    {
+      "name": "w-agent-tdd-swarm",
+      "bytes": 15944,
+      "tokens": 3986,
+      "rituals": {
+        "mandatory": 3,
+        "violation": 1,
+        "restart": 1,
+        "double_check": 1
+      },
+      "ritualTotal": 6
+    },
+    {
+      "name": "w-tdd-swarm",
+      "bytes": 15095,
+      "tokens": 3774,
+      "rituals": {
+        "mandatory": 3,
+        "violation": 2,
+        "restart": 2,
+        "double_check": 1
+      },
+      "ritualTotal": 8
+    },
+    {
+      "name": "w-ralph-batch",
+      "bytes": 15087,
+      "tokens": 3772,
+      "rituals": {
+        "mandatory": 1,
+        "violation": 1,
+        "restart": 1,
+        "double_check": 1
+      },
+      "ritualTotal": 4
+    },
+    {
+      "name": "w-marathon-times",
+      "bytes": 14737,
+      "tokens": 3685,
+      "rituals": {
+        "mandatory": 2,
+        "violation": 1,
+        "restart": 1,
+        "double_check": 0
+      },
+      "ritualTotal": 4
+    },
+    {
+      "name": "w-hotfix",
+      "bytes": 14139,
+      "tokens": 3535,
+      "rituals": {
+        "mandatory": 4,
+        "violation": 2,
+        "restart": 2,
+        "double_check": 1
+      },
+      "ritualTotal": 9
+    },
+    {
+      "name": "w-security",
+      "bytes": 13095,
+      "tokens": 3274,
+      "rituals": {
+        "mandatory": 3,
+        "violation": 2,
+        "restart": 1,
+        "double_check": 1
+      },
+      "ritualTotal": 7
+    },
+    {
+      "name": "w-suite-sync",
+      "bytes": 11419,
+      "tokens": 2855,
+      "rituals": {
+        "mandatory": 2,
+        "violation": 2,
+        "restart": 2,
+        "double_check": 0
+      },
+      "ritualTotal": 6
+    },
+    {
+      "name": "w-autoresearch",
+      "bytes": 10003,
+      "tokens": 2501,
+      "rituals": {
+        "mandatory": 0,
+        "violation": 0,
+        "restart": 0,
+        "double_check": 0
+      },
+      "ritualTotal": 0
+    },
+    {
+      "name": "w-perf",
+      "bytes": 9951,
+      "tokens": 2488,
+      "rituals": {
+        "mandatory": 3,
+        "violation": 2,
+        "restart": 1,
+        "double_check": 1
+      },
+      "ritualTotal": 7
+    },
+    {
+      "name": "w-multi-repo",
+      "bytes": 9485,
+      "tokens": 2372,
+      "rituals": {
+        "mandatory": 3,
+        "violation": 2,
+        "restart": 1,
+        "double_check": 0
+      },
+      "ritualTotal": 6
+    },
+    {
+      "name": "w-end",
+      "bytes": 9061,
+      "tokens": 2266,
+      "rituals": {
+        "mandatory": 4,
+        "violation": 0,
+        "restart": 0,
+        "double_check": 0
+      },
+      "ritualTotal": 4
+    },
+    {
+      "name": "w-persona-test",
+      "bytes": 8922,
+      "tokens": 2231,
+      "rituals": {
+        "mandatory": 0,
+        "violation": 0,
+        "restart": 0,
+        "double_check": 0
+      },
+      "ritualTotal": 0
+    },
+    {
+      "name": "w-bg-review",
+      "bytes": 7574,
+      "tokens": 1894,
+      "rituals": {
+        "mandatory": 4,
+        "violation": 2,
+        "restart": 1,
+        "double_check": 1
+      },
+      "ritualTotal": 8
+    },
+    {
+      "name": "w-links",
+      "bytes": 7277,
+      "tokens": 1820,
+      "rituals": {
+        "mandatory": 0,
+        "violation": 0,
+        "restart": 0,
+        "double_check": 0
+      },
+      "ritualTotal": 0
+    },
+    {
+      "name": "w-architect",
+      "bytes": 7191,
+      "tokens": 1798,
+      "rituals": {
+        "mandatory": 3,
+        "violation": 2,
+        "restart": 1,
+        "double_check": 1
+      },
+      "ritualTotal": 7
+    },
+    {
+      "name": "w-ralph-pick",
+      "bytes": 7159,
+      "tokens": 1790,
+      "rituals": {
+        "mandatory": 1,
+        "violation": 1,
+        "restart": 1,
+        "double_check": 0
+      },
+      "ritualTotal": 3
+    },
+    {
+      "name": "w-aeo",
+      "bytes": 6891,
+      "tokens": 1723,
+      "rituals": {
+        "mandatory": 0,
+        "violation": 0,
+        "restart": 0,
+        "double_check": 0
+      },
+      "ritualTotal": 0
+    },
+    {
+      "name": "w-ralph-goals",
+      "bytes": 6204,
+      "tokens": 1551,
+      "rituals": {
+        "mandatory": 1,
+        "violation": 1,
+        "restart": 1,
+        "double_check": 0
+      },
+      "ritualTotal": 3
+    },
+    {
+      "name": "w-ralph-this",
+      "bytes": 5356,
+      "tokens": 1339,
+      "rituals": {
+        "mandatory": 1,
+        "violation": 1,
+        "restart": 1,
+        "double_check": 0
+      },
+      "ritualTotal": 3
+    },
+    {
+      "name": "w-agent-interview-swarm",
+      "bytes": 4436,
+      "tokens": 1109,
+      "rituals": {
+        "mandatory": 2,
+        "violation": 1,
+        "restart": 1,
+        "double_check": 0
+      },
+      "ritualTotal": 4
+    },
+    {
+      "name": "w-hotreload",
+      "bytes": 3987,
+      "tokens": 997,
+      "rituals": {
+        "mandatory": 0,
+        "violation": 0,
+        "restart": 0,
+        "double_check": 0
+      },
+      "ritualTotal": 0
+    },
+    {
+      "name": "w-ralph-init",
+      "bytes": 3542,
+      "tokens": 886,
+      "rituals": {
+        "mandatory": 1,
+        "violation": 0,
+        "restart": 0,
+        "double_check": 0
+      },
+      "ritualTotal": 1
+    },
+    {
+      "name": "w-start",
+      "bytes": 1270,
+      "tokens": 318,
+      "rituals": {
+        "mandatory": 1,
+        "violation": 0,
+        "restart": 0,
+        "double_check": 0
+      },
+      "ritualTotal": 1
+    },
+    {
+      "name": "w-search",
+      "bytes": 1106,
+      "tokens": 277,
+      "rituals": {
+        "mandatory": 0,
+        "violation": 0,
+        "restart": 0,
+        "double_check": 0
+      },
+      "ritualTotal": 0
+    },
+    {
+      "name": "bcp",
+      "bytes": 525,
+      "tokens": 132,
+      "rituals": {
+        "mandatory": 0,
+        "violation": 0,
+        "restart": 0,
+        "double_check": 0
+      },
+      "ritualTotal": 0
+    },
+    {
+      "name": "bc",
+      "bytes": 442,
+      "tokens": 111,
+      "rituals": {
+        "mandatory": 0,
+        "violation": 0,
+        "restart": 0,
+        "double_check": 0
+      },
+      "ritualTotal": 0
+    },
+    {
+      "name": "bh",
+      "bytes": 437,
+      "tokens": 110,
+      "rituals": {
+        "mandatory": 1,
+        "violation": 0,
+        "restart": 0,
+        "double_check": 0
+      },
+      "ritualTotal": 1
+    },
+    {
+      "name": "mtt",
+      "bytes": 432,
+      "tokens": 108,
+      "rituals": {
+        "mandatory": 1,
+        "violation": 0,
+        "restart": 0,
+        "double_check": 0
+      },
+      "ritualTotal": 1
+    },
+    {
+      "name": "mt",
+      "bytes": 405,
+      "tokens": 102,
+      "rituals": {
+        "mandatory": 1,
+        "violation": 0,
+        "restart": 0,
+        "double_check": 0
+      },
+      "ritualTotal": 1
+    },
+    {
+      "name": "bbs",
+      "bytes": 396,
+      "tokens": 99,
+      "rituals": {
+        "mandatory": 1,
+        "violation": 0,
+        "restart": 0,
+        "double_check": 0
+      },
+      "ritualTotal": 1
+    },
+    {
+      "name": "pt",
+      "bytes": 369,
+      "tokens": 93,
+      "rituals": {
+        "mandatory": 1,
+        "violation": 0,
+        "restart": 0,
+        "double_check": 0
+      },
+      "ritualTotal": 1
+    },
+    {
+      "name": "ptest",
+      "bytes": 305,
+      "tokens": 77,
+      "rituals": {
+        "mandatory": 0,
+        "violation": 0,
+        "restart": 0,
+        "double_check": 0
+      },
+      "ritualTotal": 0
+    },
+    {
+      "name": "hr",
+      "bytes": 296,
+      "tokens": 74,
+      "rituals": {
+        "mandatory": 0,
+        "violation": 0,
+        "restart": 0,
+        "double_check": 0
+      },
+      "ritualTotal": 0
+    },
+    {
+      "name": "links",
+      "bytes": 291,
+      "tokens": 73,
+      "rituals": {
+        "mandatory": 0,
+        "violation": 0,
+        "restart": 0,
+        "double_check": 0
+      },
+      "ritualTotal": 0
+    },
+    {
+      "name": "aeo",
+      "bytes": 285,
+      "tokens": 72,
+      "rituals": {
+        "mandatory": 0,
+        "violation": 0,
+        "restart": 0,
+        "double_check": 0
+      },
+      "ritualTotal": 0
+    }
+  ],
+  "totals": {
+    "all_tokens": 159415,
+    "build_path_tokens": 115762,
+    "rituals_left": 152
+  }
+}

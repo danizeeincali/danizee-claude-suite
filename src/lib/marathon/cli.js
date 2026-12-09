@@ -446,7 +446,7 @@ const TIMED_LINES = [
 const DEFAULT_LINES = [
   { id: 'e2e_streak', label: 'Green end-to-end runs in a row', type: 'number', op: 'at_least', value: 6, owner: 'build', source: 'runs.streak:e2e' },
   { id: 'unit_streak', label: 'Green unit runs in a row', type: 'number', op: 'at_least', value: 3, owner: 'build', source: 'runs.streak:unit' },
-  { id: 'clean_reviews', label: 'Clean reviews in a row', type: 'number', op: 'at_least', value: 2, owner: 'build', source: 'reviews.streak' },
+  { id: 'clean_reviews', label: 'Clean reviews in a row', type: 'number', op: 'at_least', value: 1, owner: 'build', source: 'reviews.streak' },
   { id: 'latest_high', label: 'High findings in the latest review', type: 'number', op: 'at_most', value: 0, owner: 'build', source: 'reviews.latest.high' },
   { id: 'open_high', label: 'Open high findings', type: 'number', op: 'at_most', value: 0, owner: 'build', source: 'findings.open:high' }
 ];
@@ -479,7 +479,7 @@ async function verbInit(projectDir, flags, positional) {
     ? { tolerance: { high: 0, medium: 2, low: 5, passes_in_a_row: 1 }, lines: TIMED_LINES }
     : example && Array.isArray(example.lines)
       ? { tolerance: example.tolerance, lines: example.lines }
-      : { tolerance: { high: 0, medium: 2, low: 5, passes_in_a_row: 2 }, lines: DEFAULT_LINES };
+      : { tolerance: { high: 0, medium: 2, low: 5, passes_in_a_row: 1 }, lines: DEFAULT_LINES };
 
   const kickoff = [
     `# Kickoff — ${runId}`, '',

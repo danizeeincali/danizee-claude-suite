@@ -15,11 +15,7 @@ const SHORTCUTS_DIR = path.join(PROJECT_ROOT, '.claude', 'commands', '.shortcuts
 
 // Workflows that SHOULD have verification checkpoint
 const VERIFIED_WORKFLOWS = [
-  'w-tdd-swarm.md', 'w-plan-tdd-swarm.md', 'w-debug.md', 'w-fix.md',
-  'w-hotfix.md', 'w-swarm.md', 'w-perf.md', 'w-security.md',
-  'w-review.md', 'w-architect.md',
-  'w-bg-tdd-swarm.md', 'w-bg-debug.md', 'w-bg-idea-tdd-swarm.md',
-  'w-bg-perf.md', 'w-bg-review.md', 'w-bg-security.md',
+  'w-tdd-swarm.md', 'w-plan-tdd-swarm.md', 'w-swarm.md'
 ];
 
 // Workflows that should NOT have verification checkpoint
@@ -31,8 +27,7 @@ const NO_VERIFY_WORKFLOWS = [
 
 // Workflows with dot-shortcuts.js inline entries
 const DOT_SHORTCUTS_WORKFLOWS = [
-  'w-swarm', 'w-tdd-swarm', 'w-plan-tdd-swarm', 'w-fix', 'w-debug',
-  'w-hotfix', 'w-review', 'w-security', 'w-perf', 'w-architect',
+  'w-swarm', 'w-tdd-swarm', 'w-plan-tdd-swarm'
 ];
 
 describe('Verification checkpoint — shortcut files', () => {
@@ -133,4 +128,27 @@ describe('Verification checkpoint — dot-shortcuts.js', () => {
       );
     });
   }
+});
+
+// The 2026-12-09 unhobble pass: these commands check the finished work once (tests and build run once, a green run
+// is not repeated) instead of a cross-method verification checkpoint after every phase.
+describe('Finished-work check — commands that no longer carry the verification ritual', () => {
+  const FINISHED_ONCE = ['w-debug.md', 'w-fix.md', 'w-hotfix.md', 'w-perf.md', 'w-security.md', 'w-review.md', 'w-bg-debug.md', 'w-bg-idea-tdd-swarm.md', 'w-bg-perf.md', 'w-bg-review.md', 'w-bg-security.md', 'w-bg-tdd-swarm.md'];
+  const contents = {};
+  before(async () => {
+    for (const f of FINISHED_ONCE) contents[f] = await fs.readFile(path.join(SHORTCUTS_DIR, f), 'utf-8');
+  });
+  for (const f of FINISHED_ONCE) {
+    it(`${f} runs the tests once on the finished change and names what stops a loop`, () => {
+      const c = contents[f];
+      assert.match(c, /tests[^.\n]{0,60}\bonce\b|run once|is not repeated|once on the finished/i, 'the tests run once on the finished change');
+      assert.match(c, /three rounds|3 retries|after three/i, 'a retry bound is stated');
+      assert.ok(!/Cross-Method|Do NOT trust self-reported|Independent re-run/i.test(c), 'no re-verification ritual');
+    });
+  }
+  it('w-debug keeps its two fixed orders as plain rules', () => {
+    const c = contents['w-debug.md'];
+    assert.match(c, /confirmed before any fix/);
+    assert.match(c, /seen failing before the fix is built/);
+  });
 });

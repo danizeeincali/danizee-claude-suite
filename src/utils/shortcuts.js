@@ -16,27 +16,9 @@ Natural language workflows that **compound knowledge** - each task makes future 
 
 ---
 
-## ⚠️ AI-Proof Enforcement Protocol
+## How the workflows run
 
-All workflows include enforcement mechanisms to prevent AI agents from skipping steps:
-
-### Mandatory First Action
-Every workflow requires **TodoWrite** before any other action. Violation = restart.
-
-### Checkpoint Gates
-Each ⛔ **CHECKPOINT** requires:
-1. **REQUIRED OUTPUT** - Specific artifacts that must be produced
-2. **USER GATE** - AskUserQuestion confirmation before proceeding
-3. **STOP** - Wait for user response before continuing
-
-### Blocking Rules
-- **NEVER** proceed without completing required outputs
-- **NEVER** skip checkpoints
-- **NEVER** skip compound phase at the end
-- **VIOLATION** markers indicate restart conditions
-
-### Completion Checklists
-Every workflow ends with a checklist. Workflow is **INCOMPLETE** until all boxes checked.
+Each workflow states a goal, the reasons behind its few fixed orders (tests before the build, a confirmed cause before the fix, scrub before a commit), and what done looks like. Helper agents are available where they pay (independent parallel parts, a fresh context for a big read) and never required; a small job is done by the lead itself. A workflow asks you only where the next step needs your choice, runs the project's tests once on the finished work, and stores what it learned. Gates that need you (the Interview, the kickoff, a push or merge, a paid image) stop and ask.
 
 ---
 
@@ -200,7 +182,7 @@ Use the \`/w-\` prefix for quick workflow invocation:
 | \`/w-review [PR#]\` | Comprehensive multi-agent review |
 | \`/w-security [target]\` | OWASP security audit |
 | \`/w-perf [target]\` | Performance bottleneck analysis |
-| \`/w-architect [system]\` | Hive-mind architecture design |
+| \`/w-architect [system]\` | Architecture: three options, one recommended |
 | \`/w-multi-repo [task]\` | Cross-repository coordination |
 | \`/w-compound\` | Store current solution in memory |
 | \`/w-search [query]\` | Search past solutions |
@@ -565,15 +547,15 @@ mcp__claude-flow__memory_usage { action: "store", key: "project/ideas/[idea]" }
 
 **Scripts decide, the model acts:** \`node .claude/helpers/marathon/cli.js <verb>\` — \`init\`, \`status\`, \`gate --stream\`, \`budget\` (any non-zero exit = do not spawn), \`record\` (run, review, finding, finding-fixed, helper, helper-done, measure, escape), \`stream\`, \`route\`, \`model-stats\`, \`seen-twice\`, \`promote\`, \`review-brief\`, \`review-writeup\`, \`resume\`, \`keeplist\`, \`context\`, \`wake\`, \`page\`, \`finish\`. Everything fails closed: an unreadable finish line, a review without counts, an empty measurement — none of them is a pass.
 
-**⚠️ Enforcement:**
-- NEVER spawn a helper after \`cli.js budget\` exits non-zero (2 = ceiling/budget, 1 = broken state)
-- NEVER weaken an assertion; a fresh reviewer checks every fix
-- NEVER retry a \`waitingOnHuman\` line
-- NEVER push or merge without the owner's go (\`/bcp\`)
+**Rules:**
+- Never spawn a helper after \`cli.js budget\` exits non-zero (2 = ceiling/budget, 1 = broken state)
+- Never weaken an assertion; the stream's one completion review looks for loosened tests
+- Never retry a \`waitingOnHuman\` line
+- Never push or merge without the owner's go (\`/bcp\`)
 
 **Example:**
 \`\`\`
-/w-marathon Ship /bbs in the suite. Two clean reviews per stream, six green e2e runs, under 10M tokens.
+/w-marathon Ship /bbs in the suite. One clean review per stream, six green e2e runs, under 10M tokens.
 \`\`\`
 
 ---
@@ -643,13 +625,7 @@ mcp__claude-flow__memory_usage { action: "store", key: "project/ideas/[idea]" }
 
 **What it does:** Fast investigation → targeted fix → verification.
 
-**Checkpoints:**
-| # | After | You Review |
-|---|-------|------------|
-| 0 | Search | Similar bugs fixed before |
-| 1 | Investigation | Root cause analysis |
-| 2 | Fix applied | Changes before testing |
-| 3 | Compound | Bug pattern to store |
+**Where it stops:** it works through to the end on its own and asks you only where it needs a choice.
 
 **Compounds:**
 \`\`\`
@@ -688,11 +664,7 @@ mcp__claude-flow__memory_usage { action: "store", key: "project/bugs/auth-logout
 
 **What it does:** Thorough investigation → diagnose root cause → TDD-swarm fix with regression tests.
 
-**⚠️ Enforcement:**
-- MANDATORY: Use TodoWrite first with all 9 phases
-- NEVER skip diagnosis - root cause MUST be confirmed
-- BLOCKING: Fix is BLOCKED until regression tests exist and FAIL
-- NEVER skip compound phase at the end
+**Fixed orders:** the root cause is confirmed before the fix, and the regression tests are seen failing before the fix is built.
 
 **Phase 1: Debug Investigation**
 - Search → Analyze → Investigate → Diagnose root cause
@@ -700,19 +672,7 @@ mcp__claude-flow__memory_usage { action: "store", key: "project/bugs/auth-logout
 **Phase 2: TDD-Swarm Fix**
 - Plan fix → Write regression tests (must fail) → Build fix → Review
 
-**Strict TDD Rule:** Fix phase is BLOCKED until regression tests are written and failing.
-
-**Checkpoints:**
-| # | After | You Review |
-|---|-------|------------|
-| ⛔ 0 | Search | Related debugging sessions |
-| ⛔ 1 | Analysis | Initial findings and hypotheses |
-| ⛔ 2 | Diagnosis | Confirmed root cause |
-| ⛔ 3 | Plan | Fix architecture based on diagnosis |
-| ⛔ 4 | Tests | Regression tests (must fail) |
-| ⛔ 5 | Build | Fix implementation (tests pass) |
-| ⛔ 6 | Review | Security, performance, no regressions |
-| ⛔ 7 | Compound | Root cause + fix pattern to store |
+**Where it stops:** it works through to the end on its own and asks you only where it needs a choice.
 
 **Compounds:**
 \`\`\`
@@ -733,17 +693,12 @@ User: Debug workflow for intermittent API timeouts in production
 # Phase 1: Debug Investigation
 mcp__claude-flow__memory_search { pattern: "debugging/*timeout*" }
 npx claude-flow@v3alpha sparc debugger "[issue]"
-Task("analyst", "Analyze patterns...", "analyst")
-Task("git-history-analyzer", "Check recent changes...", "researcher")
-# CHECKPOINT: Root cause confirmed
+# Read the code and recent git history; root cause confirmed
 
 # Phase 2: TDD-Swarm Fix
 /compound-engineering:workflows:plan
-Task("tester", "Write regression tests that reproduce bug", "tester")
-# GATE: npm run test → MUST FAIL (bug still exists)
-npx claude-flow@v3alpha swarm init --topology hierarchical
-Task("coder", "Implement fix to pass tests", "coder")
-# VERIFY: npm run test → ALL MUST PASS
+# Regression tests written and seen failing (the bug still exists)
+# Build the fix; run the tests once on the finished change
 /compound-engineering:workflows:review
 
 # Compound
@@ -761,14 +716,7 @@ mcp__claude-flow__memory_usage { action: "store", key: "project/debugging/api-ti
 
 **What it does:** Isolated branch → minimal fix → security-focused review → expedited PR.
 
-**Checkpoints:**
-| # | After | You Review |
-|---|-------|------------|
-| 0 | Search | Similar incidents |
-| 1 | Branch created | Isolated hotfix branch |
-| 2 | Fix applied | Minimal change for review |
-| 3 | Security review | Security analysis complete |
-| 4 | Compound | Incident doc to store |
+**Where it stops:** it works through to the end on its own and asks you only where it needs a choice.
 
 **Compounds:**
 \`\`\`
@@ -809,16 +757,9 @@ mcp__claude-flow__memory_usage { action: "store", key: "project/incidents/sql-in
 **Say:** "Full review of PR [number]"
 **Slash:** \`/w-review [PR#]\`
 
-**What it does:** 12+ specialized agents analyze code, security, performance, architecture.
+**What it does:** One strong review pass over code quality, security, performance and architecture; specialist helpers only where a part needs a fresh context or a security angle.
 
-**Checkpoints:**
-| # | After | You Review |
-|---|-------|------------|
-| 0 | Search | Past review patterns for this code area |
-| 1 | Code analysis | Style, patterns, quality findings |
-| 2 | Security scan | Vulnerability report |
-| 3 | Performance check | Optimization opportunities |
-| 4 | Compound | Review findings to store |
+**Where it stops:** it works through to the end on its own and asks you only where it needs a choice.
 
 **Compounds:**
 \`\`\`
@@ -841,8 +782,8 @@ mcp__claude-flow__memory_search { pattern: "reviews/*" }
 
 # Execute
 /compound-engineering:workflows:review PR#47
-# Runs: code-simplicity-reviewer, security-sentinel, performance-oracle,
-#       architecture-strategist, pattern-recognition-specialist
+# One review pass over the whole change plus the security scan;
+# a specialist helper only where a part needs a fresh context
 
 # Compound
 mcp__claude-flow__memory_usage { action: "store", key: "project/reviews/pr-47-auth" }
@@ -859,13 +800,7 @@ mcp__claude-flow__memory_usage { action: "store", key: "project/reviews/pr-47-au
 
 **What it does:** OWASP top 10, auth/authz, data exposure analysis.
 
-**Checkpoints:**
-| # | After | You Review |
-|---|-------|------------|
-| 0 | Search | Past security findings in this area |
-| 1 | Scan complete | Vulnerability findings |
-| 2 | Analysis done | Risk assessment and priorities |
-| 3 | Compound | Security patterns to store |
+**Where it stops:** it works through to the end on its own and asks you only where it needs a choice.
 
 **Compounds:**
 \`\`\`
@@ -905,13 +840,7 @@ mcp__claude-flow__memory_usage { action: "store", key: "project/security/auth-mo
 
 **What it does:** Bottlenecks, N+1 queries, memory issues, optimization opportunities.
 
-**Checkpoints:**
-| # | After | You Review |
-|---|-------|------------|
-| 0 | Search | Past performance optimizations |
-| 1 | Profiling done | Bottleneck identification |
-| 2 | Analysis complete | Prioritized recommendations |
-| 3 | Compound | Performance patterns to store |
+**Where it stops:** it works through to the end on its own and asks you only where it needs a choice.
 
 **Compounds:**
 \`\`\`
@@ -946,21 +875,14 @@ mcp__claude-flow__memory_usage { action: "store", key: "project/performance/dash
 
 ## Architecture Workflows
 
-### Hive-Mind Architecture
+### Architecture
 
-**Say:** "Hive-mind architecture for [system]"
+**Say:** "Architecture options for [system]"
 **Slash:** \`/w-architect [system]\`
 
-**What it does:** Multiple agents collaborate with collective intelligence for complex design.
+**What it does:** Explores at least three design options for a complex change and recommends one.
 
-**Checkpoints:**
-| # | After | You Review |
-|---|-------|------------|
-| 0 | Search | Related architecture decisions |
-| 1 | Hive initialized | Agent assignments |
-| 2 | Design proposals | Multiple architecture options |
-| 3 | Consensus reached | Final recommended design |
-| 4 | Compound | Architecture decision record |
+**Where it stops:** it works through to the end on its own and asks you only where it needs a choice.
 
 **Compounds:**
 \`\`\`
@@ -971,7 +893,7 @@ Pattern: decision rationale + trade-offs considered
 
 **Example:**
 \`\`\`
-User: Hive-mind architecture for microservices migration
+User: Architecture options for microservices migration
 \`\`\`
 
 <details>
@@ -982,10 +904,7 @@ User: Hive-mind architecture for microservices migration
 mcp__claude-flow__memory_search { pattern: "architecture/*microservices*" }
 
 # Execute
-npx claude-flow@v3alpha hive-mind init
-Task("system-architect", "Design system...", "architect")
-Task("analyst", "Analyze trade-offs...", "analyst")
-mcp__claude-flow__collective-intelligence-coordinator
+# Three or more design options, trade-offs, one recommendation (an ADR)
 
 # Compound
 mcp__claude-flow__memory_usage { action: "store", key: "project/architecture/microservices" }
@@ -1002,14 +921,7 @@ mcp__claude-flow__memory_usage { action: "store", key: "project/architecture/mic
 
 **What it does:** Coordinates changes across repos with dependency awareness.
 
-**Checkpoints:**
-| # | After | You Review |
-|---|-------|------------|
-| 0 | Search | Past multi-repo coordination patterns |
-| 1 | Repos analyzed | Dependency map and change plan |
-| 2 | Changes prepared | Per-repo changes for review |
-| 3 | Sync complete | All repos updated |
-| 4 | Compound | Coordination pattern to store |
+**Where it stops:** it works through to the end on its own and asks you only where it needs a choice.
 
 **Compounds:**
 \`\`\`
@@ -1439,7 +1351,7 @@ During compound phases, patterns are logged to \`.claude/ralph-candidates.md\`:
 | Full Review | \`/w-review\` | "full review of PR [#]" | Comprehensive review |
 | Security Audit | \`/w-security\` | "security audit on [X]" | Security analysis |
 | Perf Audit | \`/w-perf\` | "performance audit on [X]" | Optimization |
-| Hive Architect | \`/w-architect\` | "hive-mind architecture for [X]" | Complex design |
+| Architect | \`/w-architect\` | "architecture options for [X]" | Complex design |
 | Multi-Repo | \`/w-multi-repo\` | "multi-repo workflow for [X]" | Cross-repo changes |
 | Compound This | \`/w-compound\` | "compound this solution" | Ad-hoc capture |
 | Search Solutions | \`/w-search\` | "search for solutions to [X]" | Find past work |

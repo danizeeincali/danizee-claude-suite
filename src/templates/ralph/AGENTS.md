@@ -44,7 +44,7 @@ npx tsc --noEmit
 
 ## Validation Sequence
 
-**Run these in order after EVERY change:**
+Run these in order after each change:
 
 1. **Type check** - Catch type errors early
    ```bash
@@ -68,10 +68,9 @@ npx tsc --noEmit
 
 ## Backpressure Rules
 
-- **ALL commands must pass** before marking a task complete
+- All commands must pass before a task is marked complete
 - If any command fails, fix the issue BEFORE proceeding
 - Commit only after validation passes
-- Never skip validation "to save time"
 
 ## Project-Specific Commands
 
@@ -86,19 +85,4 @@ npx tsc --noEmit
 
 # Example: E2E tests
 # npm run test:e2e
-```
-
-## Commit Verification
-
-Before committing:
-```bash
-# Ensure clean working state after validation
-git status
-git diff --stat
-```
-
-After committing:
-```bash
-# Verify commit succeeded
-git log -1 --oneline
 ```

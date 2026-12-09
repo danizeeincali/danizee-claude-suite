@@ -141,9 +141,9 @@ describe('w-agent-tdd-swarm', () => {
 
 describe('w-end', () => {
   it('scrubs the staged session files before the commit', () => {
-    const s = section('w-end', '### ⛔ CHECKPOINT 2: Commit', 'STOP and wait');
+    const s = section('w-end', '### ⛔ CHECKPOINT 2: Commit', '**On "Push to remote"');
     assertScrubBeforeCommit(s);
-    assert.ok(s.indexOf('scrub --worktree') < s.indexOf('- Commit message: _____'));
+    assert.ok(s.indexOf('scrub --worktree') < s.indexOf('say the commit message'));
     assert.match(s, /not `git add -A`/);
     assert.match(s, /Commit only after the scrub exited 0 \(or the kit is not installed\)/);
   });
@@ -198,11 +198,11 @@ describe('sweep-commits round 1 review fixes', () => {
   });
   it('w-ralph-pick: CP4 REQUIRED OUTPUT has a Lens findings line', () => {
     const s = section('w-ralph-pick', '### ⛔ CHECKPOINT 4: Completion Verification', '**🔎 Code Analysis');
-    assert.match(s, /\*\*REQUIRED OUTPUT:\*\*[\s\S]*- Lens findings: _____/);
+    assert.match(commands['w-ralph-pick'].content, /then the lens check below/);
   });
 
   it('w-end: the gate is conditional, with no push option after a scrub refusal', () => {
-    const s = section('w-end', '**USER GATE:** Use AskUserQuestion. The gate depends on the scrub result', '## What Gets Captured');
+    const s = section('w-end', '**Gate:** the push is the owner\'s call', '## Example');
     assert.match(s, /After a scrub refusal \(nothing was committed\): Question: "Not committed: scrub refused\. Fix and retry\?" Options: \["Fix and retry", "Done without committing"\]\. There is no push option on this path\./);
     assert.match(s, /On the normal path: Question: "Commit complete\. Session ended\. Run \/w-start to resume later\." Options: \["Done", "Push to remote"\]/);
     const refusal = s.slice(s.indexOf('After a scrub refusal'), s.indexOf('On the normal path'));
@@ -210,7 +210,7 @@ describe('sweep-commits round 1 review fixes', () => {
   });
   it('w-end: Push to remote runs the guarded push-gate check, every exit named', () => {
     const c = commands['w-end'].content;
-    const s = c.slice(c.indexOf('**On "Push to remote"'), c.indexOf('## What Gets Captured'));
+    const s = c.slice(c.indexOf('**On "Push to remote"'), c.indexOf('## Example'));
     assert.match(s, NO_KIT('push-gate check'));
     assert.match(s, /push-gate check; RC=\$\?/);
     assert.ok(s.indexOf('push-gate check; RC=$?') < s.indexOf('git push -u origin HEAD'));
@@ -255,9 +255,9 @@ describe('sweep-commits round 1 review fixes', () => {
     }
   });
 
-  it('w-end: Checkpoint 1 ends with AUTO-PROCEED to the Commit phase', () => {
+  it('w-end: Checkpoint 1 stores the lessons and goes straight on to the Commit phase', () => {
     const s = section('w-end', '### ⛔ CHECKPOINT 1: Compound', '### ⛔ CHECKPOINT 2: Commit');
-    assert.match(s, /RALPH CANDIDATE CHECK[\s\S]*\*\*AUTO-PROCEED:\*\* Continue to Commit phase\./);
+    assert.match(s, /Ralph candidate check:[\s\S]*Autoresearch candidate check/);
   });
 });
 
@@ -267,7 +267,7 @@ describe('sweep-commits round 2 review fixes', () => {
     const e = commands['w-end'].content;
     const parts = [
       c.slice(c.indexOf('5. Run the push gate'), c.indexOf('6. Push branch')),
-      e.slice(e.indexOf('**On "Push to remote"'), e.indexOf('## What Gets Captured')),
+      e.slice(e.indexOf('**On "Push to remote"'), e.indexOf('## Example')),
     ];
     for (const s of parts) {
       assert.match(s, /"only an earlier review exists, for a different version of this change"/);
@@ -286,7 +286,7 @@ describe('sweep-commits round 2 review fixes', () => {
     assert.match(p9, /- Push: pushed \/ not pushed — <reason>/);
     assert.match(p9, /Agent \{id\} finished: pushed PR \{url\} \| not pushed — \{reason\}\. Report:/);
     assert.ok(!c.includes('Agent {id} completed. PR:'));
-    assert.match(c, /ALWAYS create a PR at the end with `gh pr create --fill` when the push gate lets the push go on; otherwise report "not pushed — <reason>" and create none/);
+    assert.match(c, /Create a PR at the end with `gh pr create --fill` when the push gate lets the push go on; otherwise report "not pushed — <reason>" and create none/);
     assert.match(c, /- \[ \] PR created with `gh pr create --fill`, or "not pushed — <reason>" reported/);
   });
 

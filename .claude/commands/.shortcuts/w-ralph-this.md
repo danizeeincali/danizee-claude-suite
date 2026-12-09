@@ -21,51 +21,20 @@ Pure Ralph uses a bash loop for fresh context each iteration:
 
 ---
 
-## ⚠️ MANDATORY FIRST ACTION
-
-Use TodoWrite NOW to create todos for ALL phases:
-1. Parse task/spec into atomic tasks
-2. Create/update IMPLEMENTATION_PLAN.md
-3. Customize AGENTS.md if needed
-4. Output run command
-5. (Optional) Execute loop
-
-⚠️ VIOLATION: Any action before TodoWrite = restart workflow
-
----
-
 ## Rules
 
-- NEVER run the loop internally - output the bash command
-- ALWAYS break tasks into atomic, one-iteration steps
-- ALWAYS include verification for each task
-- NEVER skip IMPLEMENTATION_PLAN.md creation
+- Output the bash command; never run the loop inside this session, because each iteration needs a fresh context.
+- Break the task into atomic, one-iteration steps, each with a verification, and always write IMPLEMENTATION_PLAN.md.
 
 ---
 
-## Execution Protocol
+## Execution
 
-### ⛔ CHECKPOINT 0: Parse Task
-**Read input (inline or file) and analyze:**
-
-**REQUIRED OUTPUT:**
-- Input type: inline/file
-- Task summary: _____
-- Complexity estimate: simple/medium/complex
-- Estimated tasks: N atomic tasks
-
-**USER GATE:** Use AskUserQuestion
-- Question: "Task: [summary]. ~[N] atomic tasks. Proceed to plan?"
-- Options: ["Create plan", "Refine scope", "Show task breakdown"]
-
-STOP and wait for user response.
+Read the task (inline text or a file path) and work out its parts.
 
 ---
 
-### ⛔ CHECKPOINT 1: Create Implementation Plan
-**Break into atomic tasks (one per iteration):**
-
-**Write to .claude/ralph/IMPLEMENTATION_PLAN.md:**
+Break it into atomic tasks (one per iteration) and write `.claude/ralph/IMPLEMENTATION_PLAN.md`:
 ```markdown
 # Implementation Plan
 
@@ -92,36 +61,14 @@ STOP and wait for user response.
 <!-- Learnings will be captured here during execution -->
 ```
 
-**REQUIRED OUTPUT:**
-- Plan file: .claude/ralph/IMPLEMENTATION_PLAN.md
-- Total tasks: N
-- Phases: _____
+---
 
-**AUTO-PROCEED:** Continue to AGENTS.md check.
+Check that `AGENTS.md` has the right validation commands for the project; if they need updating, ask whether to auto-detect them, let the user edit them, or keep the current ones.
 
 ---
 
-### ⛔ CHECKPOINT 2: Verify AGENTS.md
-**Check AGENTS.md has correct validation commands:**
+Output the run command:
 
-**REQUIRED OUTPUT:**
-- AGENTS.md exists: yes/no
-- Build command: _____
-- Test command: _____
-- Lint command: _____
-
-**If commands need updating:**
-**USER GATE:** Use AskUserQuestion
-- Question: "Update AGENTS.md validation commands?"
-- Options: ["Auto-detect", "Manual edit", "Keep current"]
-
-STOP and wait for user response if changes needed.
-
----
-
-### ⛔ CHECKPOINT 3: Output Run Command
-
-**REQUIRED OUTPUT:**
 ```
 ╔════════════════════════════════════════════════════╗
 ║  Pure Ralph Ready!                                 ║
@@ -139,18 +86,9 @@ STOP and wait for user response if changes needed.
 ╚════════════════════════════════════════════════════╝
 ```
 
-**USER GATE:** Use AskUserQuestion
-- Question: "Plan created. Start loop now or run manually later?"
-- Options: ["Run now (will exit session)", "Run manually later", "Show plan"]
-
-STOP and wait for user response.
-
 ---
 
-### ⛔ CHECKPOINT 4: Execute (if requested)
-**If user chose "Run now":**
-
-Inform user:
+If the user asks to run it now, tell them:
 ```
 Starting Pure Ralph loop...
 This session will end. The bash loop will orchestrate fresh Claude instances.
@@ -162,20 +100,9 @@ Or for verbose output:
   ./.claude/ralph/loop.sh build 999 --verbose
 ```
 
-**Do NOT attempt to run loop internally.**
+The loop is run by the user, never from inside this session.
 
 ---
-
-## Completion Checklist
-
-- [ ] TodoWrite used at start
-- [ ] Task parsed and understood
-- [ ] IMPLEMENTATION_PLAN.md created with atomic tasks
-- [ ] AGENTS.md verified/updated
-- [ ] Run command provided to user
-- [ ] User informed of execution options
-
-⚠️ Workflow INCOMPLETE until all boxes checked
 
 ## Example
 ```

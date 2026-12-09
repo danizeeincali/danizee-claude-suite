@@ -15,7 +15,7 @@ You are in a Pure Ralph planning loop. Your job is to analyze requirements and c
 
 ### Tasks Must Be Atomic
 Each task should:
-- Be completable in ONE Ralph build iteration
+- Be completable in one Ralph build iteration
 - Have clear success criteria
 - Not depend on tasks below it in the list
 - Be specific: "Create UserService.ts with getUser method" not "Implement user system"

@@ -9,25 +9,9 @@ Search Solutions - Searches memory and solution docs for relevant past work.
 
 ---
 
-## Execution Protocol
+## Execution
 
-### ⛔ CHECKPOINT 0: Search Complete
-**REQUIRED OUTPUT:**
-- Results count: _____
-- Ranked matches with dates:
-
-| # | Memory Key | Date | Relevance |
-|---|------------|------|-----------|
-| 1 | _____ | _____ | _____ |
-| 2 | _____ | _____ | _____ |
-
-**USER GATE:** Use AskUserQuestion (if results found)
-- Question: "Found [N] matches. View details for any?"
-- Options: ["Show #1", "Show #2", "Show all", "Done"]
-
-STOP and wait for user response.
-
----
+Search the namespaces below and the solution docs for the query, and list the matches ranked by relevance with their memory key and date. When there are matches, offer to show any of them in full.
 
 ## Memory Namespaces Searched
 - `project/features/*`

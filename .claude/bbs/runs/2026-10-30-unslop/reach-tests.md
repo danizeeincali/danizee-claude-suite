@@ -7,6 +7,11 @@ blocking/advisory mode.
 
 Run them all: `node --test test/bbs-unslop-reach.test.js`
 
+Since run 2026-12-09-unhobble the /w-plan-tdd-swarm steps live in `.claude/helpers/kit/playbooks/ui-pt.md` (installed from
+`src/lib/kit/playbooks/ui-pt.md`), so they load only for UI work. Each /w-plan-tdd-swarm row still names the command's
+checkpoint: the test checks that checkpoint points to "the <Section> section of" the playbook and runs the step from that
+section.
+
 **Why this file exists:** `node .claude/helpers/bbs/cli.js integrate --reach` refuses workflow surfaces. It matches
 `--reach` only against code targets, so for example
 `--reach "workflow:.claude/commands/.shortcuts/w-marathon.md=test/bbs-unslop-reach.test.js::node --test test/bbs-unslop-reach.test.js"`
@@ -20,7 +25,7 @@ targets. The bbs CLI was left unchanged. This file is where the proving test for
 | unslop slop audit | /w-marathon · ⛔ CHECKPOINT 4: Loop — per stream, until the build gate is met | blocking | unslop slop audit › w-marathon › ⛔ CHECKPOINT 4: Loop — per stream, until the build gate is met (blocking) |
 | unslop direction brief | /w-plan-tdd-swarm · ⛔ CHECKPOINT 2: Plan | advisory | unslop direction brief › w-plan-tdd-swarm › ⛔ CHECKPOINT 2: Plan (advisory) |
 | unslop direction brief | /w-marathon · ⛔ CHECKPOINT 1: Interview (HIL — once) | advisory | unslop direction brief › w-marathon › ⛔ CHECKPOINT 1: Interview (HIL — once) (advisory) |
-| unslop triage and refine-only gate | /w-plan-tdd-swarm · ⛔ CHECKPOINT 1: Interview (MANDATORY - NEVER SKIP) | advisory | unslop triage and refine-only gate › w-plan-tdd-swarm › ⛔ CHECKPOINT 1: Interview (MANDATORY - NEVER SKIP) (advisory) |
+| unslop triage and refine-only gate | /w-plan-tdd-swarm · ⛔ CHECKPOINT 1: Interview | advisory | unslop triage and refine-only gate › w-plan-tdd-swarm › ⛔ CHECKPOINT 1: Interview (advisory) |
 | unslop triage and refine-only gate | /w-marathon · ⛔ CHECKPOINT 2: Kickoff (HIL — the last question) | advisory | unslop triage and refine-only gate › w-marathon › ⛔ CHECKPOINT 2: Kickoff (HIL — the last question) (advisory) |
 | unslop ordered redline passes | /w-plan-tdd-swarm · ⛔ CHECKPOINT 5: Build | advisory | unslop ordered redline passes › w-plan-tdd-swarm › ⛔ CHECKPOINT 5: Build (advisory) |
 | unslop ordered redline passes | /w-marathon · ⛔ CHECKPOINT 4: Loop — per stream, until the build gate is met | advisory | unslop ordered redline passes › w-marathon › ⛔ CHECKPOINT 4: Loop — per stream, until the build gate is met (advisory) |

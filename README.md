@@ -57,14 +57,20 @@ npx github:danizeeincali/danizee-claude-suite init --dry-run       # Preview wit
 
 ## How It Works
 
-Every workflow follows the **Search → Execute → Verify → Compound** pattern:
+Every workflow follows the **Search → Execute → Check → Compound** pattern:
 
 ```
- 1. SEARCH — Check memory + Pi Brain for past solutions
- 2. EXECUTE — Run the workflow with checkpoint gates
- 3. VERIFY — Cross-method validation (files, tests, git diff, build)
+ 1. SEARCH — Check memory + Pi Brain for past solutions (optional, quick)
+ 2. EXECUTE — Do the work toward a stated goal and finish line
+ 3. CHECK — Once, on the finished work: tests, the script gates, one fresh review
  4. COMPOUND — Store solution + Ralph candidates + RC-A candidates
 ```
+
+The commands give Claude the goal, the reasons and what done looks like, and leave the method to
+it. They follow Anthropic's "Unhobbling agent harnesses" (2026-12-08): no "MANDATORY / VIOLATION"
+pressure lines, no reviewer on every step, sub-agents offered rather than required, real token and
+time limits shown to every helper. Measure what each command costs to load with
+`node scripts/prompt-size.js`.
 
 The second time you solve a similar problem, it's faster because the workflow finds and applies your previous solution.
 
@@ -91,7 +97,7 @@ The second time you solve a similar problem, it's faster because the workflow fi
 | `/hr` | Alias for `/w-hotreload` (mobile-friendly shorthand) |
 | `/w-aeo` | AEO — is this product the one AI tools name when a buyer asks? Crawler readiness, answer scores against rivals, week-over-week with a noise floor, ranked fixes |
 | `/aeo` | Alias for `/w-aeo` (mobile-friendly shorthand) |
-| `/w-swarm` | Parallel agents (coder, tester, reviewer) |
+| `/w-swarm` | Parallel helpers for independent parts |
 | `/w-autoresearch` | Autonomous experiment loop for measurable optimization |
 | `/w-agent-tdd-swarm` | Gateless TDD for terminal agents (zero user gates, auto-PR) |
 | `/w-agent-interview-swarm` | Interview → spawn gateless terminal agent |
@@ -110,7 +116,7 @@ The second time you solve a similar problem, it's faster because the workflow fi
 
 | Shortcut | Description |
 |----------|-------------|
-| `/w-review` | Comprehensive code review (12+ specialized agents) |
+| `/w-review` | Comprehensive code review (one pass over quality, security, performance, architecture) |
 | `/w-security` | Security audit — OWASP top 10, auth/authz, data exposure |
 | `/w-perf` | Performance audit — N+1 queries, memory, bottlenecks |
 
@@ -118,7 +124,7 @@ The second time you solve a similar problem, it's faster because the workflow fi
 
 | Shortcut | Description |
 |----------|-------------|
-| `/w-architect` | Hive-mind architecture — collective intelligence for complex design |
+| `/w-architect` | Architecture — three options explored, one recommended |
 | `/w-multi-repo` | Coordinate changes across repositories |
 
 ### Session Management
@@ -151,17 +157,12 @@ The second time you solve a similar problem, it's faster because the workflow fi
 
 ## Workflow Features
 
-### Verification Checkpoint
+### One check on the finished work
 
-Every workflow includes an independent **cross-method validation gate** after implementation:
-
-1. **Files Exist** — verify all claimed file paths exist on disk
-2. **Tests Re-run** — independent re-run (not trusting earlier output)
-3. **Git Diff Matches Plan** — compare `git diff --stat` against planned files
-4. **Build Compiles** — run build command, verify zero errors
-5. **No Regressions** — full test suite to catch regressions
-
-Retry logic: max 3 retries, then escalate to user.
+Work is checked once, when it is finished: the test suite, the script gates (the marathon gate,
+scrub, push-gate, the replay gate) and one fresh review of the finished diff. A second review runs
+only when the first is over the tolerance. Current models check their own work as they go, so
+per-step reviewers and "check it again" rituals cost tokens without finding more.
 
 ### Marathon — a run with a finish line
 
@@ -245,7 +246,7 @@ ledger and `cli.js model-stats` reports first-pass green rate and tokens per gre
 model, so whether haiku-first pays on your project is a number, not an opinion. Tiers, never
 versions: a new release in a tier is picked up automatically.
 
-**Reviews that pay for themselves.** One fresh `opus` reviewer per round, on the diff since the last certified point, with written severity definitions and a rotating angle
+**Reviews that pay for themselves.** One fresh `opus` reviewer on the finished stream (a second round only when the first is over the tolerance; `passes_in_a_row` defaults to 1), on the diff since the last certified point, with written severity definitions and a rotating angle
 (`.claude/marathon/reviewer/`). Findings come back as JSON rows with a category; a category seen in
 two reviews is promoted to a test, a scan, a fixture or a rule (`cli.js seen-twice`, `cli.js promote`)
 so no reviewer spends tokens on it again. Problems the owner finds are recorded as escapes.
@@ -829,9 +830,8 @@ WORKFLOW-SHORTCUTS.md       Generated reference
 | Spec | AUTO-PROCEED | Flows directly to tests |
 | Tests | AUTO-PROCEED | Blocking rule: tests must fail first |
 | Build | AUTO-PROCEED | Continues after tests pass |
-| Review | AUTO-PROCEED | Automatic code review |
-| Verification | AUTO-PROCEED | Cross-method validation (3 retries) |
-| Compound | AUTO-PROCEED | Mandatory knowledge capture |
+| Review | AUTO-PROCEED | One review of the finished change |
+| Compound | AUTO-PROCEED | Knowledge capture |
 
 ## License
 

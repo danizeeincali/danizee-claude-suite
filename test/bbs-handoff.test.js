@@ -484,7 +484,7 @@ describe('handoff — review r1 regressions', () => {
       await makeHarness(d);
       const r = await decided(d, 't1', [power()], { 'drift-monitor': 'missing' }, { 'drift-monitor': 'rebuild' });
       const out = await buildHandoff(d, { run: r.runId, now });
-      assert.deepEqual((await readJson(path.join(bbsRun(d, r.runId), 'handoff.json'))).finish_line.tolerance, TOL, 'absent file → default');
+      assert.deepEqual((await readJson(path.join(bbsRun(d, r.runId), 'handoff.json'))).finish_line.tolerance, { ...TOL, passes_in_a_row: 1 }, 'absent file → default (one completion review)');
       assert.equal(out.next, 'done');
       const ex = path.join(d, '.claude', 'marathon', 'finish-line.example.json');
       await fs.mkdir(path.dirname(ex), { recursive: true });

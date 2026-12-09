@@ -1,0 +1,14 @@
+{"role":"build","model":"opus","stream":"marathon","budget":200000,"event":"spawn","id":"91666cc8-2e41-47a5-9cce-aed22430d903","ts":"2026-12-09T06:17:11.455Z"}
+{"role":"build","model":"opus","stream":"pt","budget":200000,"event":"spawn","id":"d79b05ad-ff56-431c-b1a2-cc4dd42fb379","ts":"2026-12-09T06:17:11.523Z"}
+{"role":"build","model":"sonnet","stream":"other","budget":200000,"event":"spawn","id":"aea6204b-d350-410f-86dc-93c7640c2c5a","ts":"2026-12-09T06:17:11.586Z"}
+{"helper_id":"d79b05ad-ff56-431c-b1a2-cc4dd42fb379","tokens":324344,"outcome":"green","event":"done","id":"2c12f585-2854-40c5-b0f6-4db87158cfc9","ts":"2026-12-09T06:44:40.128Z"}
+{"role":"review","model":"opus","stream":"pt","budget":200000,"event":"spawn","id":"48591e86-1c45-43ac-9211-f1951e175e63","ts":"2026-12-09T06:44:55.656Z"}
+{"helper_id":"91666cc8-2e41-47a5-9cce-aed22430d903","tokens":324448,"outcome":"green","event":"done","id":"e5f4084c-acec-4ec0-a2d6-4abc923a2c07","ts":"2026-12-09T06:46:07.280Z"}
+{"role":"review","model":"opus","stream":"marathon","budget":200000,"event":"spawn","id":"443e1798-880d-4a36-8443-f8ca0349f62c","ts":"2026-12-09T06:48:04.810Z"}
+{"helper_id":"48591e86-1c45-43ac-9211-f1951e175e63","tokens":150000,"outcome":"green","event":"done","id":"edc21fa0-4eb8-49d0-ae32-85880a6524cb","ts":"2026-12-09T06:48:26.583Z"}
+{"helper_id":"443e1798-880d-4a36-8443-f8ca0349f62c","tokens":150000,"outcome":"green","event":"done","id":"2763c84a-363e-4a1f-8096-a4e5c3a44476","ts":"2026-12-09T06:51:07.919Z"}
+{"helper_id":"aea6204b-d350-410f-86dc-93c7640c2c5a","tokens":104945,"outcome":"green","event":"done","id":"a06eb931-aa4c-4eee-b469-9b2512bd5ebb","ts":"2026-12-09T07:04:02.000Z"}
+{"role":"review","model":"opus","stream":"other","budget":200000,"event":"spawn","id":"5ee9570e-56d9-4c46-a7d6-b7fdc5ad5351","ts":"2026-12-09T07:04:27.746Z"}
+{"helper_id":"5ee9570e-56d9-4c46-a7d6-b7fdc5ad5351","tokens":150000,"outcome":"green","event":"done","id":"7430f9a7-401a-4a8c-96d0-83a620d18e82","ts":"2026-12-09T07:08:18.541Z"}
+{"role":"review","model":"opus","stream":"other","budget":200000,"event":"spawn","id":"a7d30b0f-7b03-4731-a425-a8db52c2c92d","ts":"2026-12-09T07:15:30.646Z"}
+{"helper_id":"a7d30b0f-7b03-4731-a425-a8db52c2c92d","tokens":158288,"outcome":"green","event":"done","id":"99aca2e5-7594-4821-8d5a-3a51954c6f4a","ts":"2026-12-09T07:18:21.726Z"}

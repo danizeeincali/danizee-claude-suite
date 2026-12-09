@@ -19,28 +19,10 @@ Build a complete Pure Ralph setup from a rough idea through interactive intervie
 
 ---
 
-## ⚠️ MANDATORY FIRST ACTION
-
-Use TodoWrite NOW to create todos for ALL phases:
-1. Capture and clarify initial idea
-2. Interview for acceptance criteria
-3. Interview for architecture decisions
-4. Interview for verification approach
-5. Generate IMPLEMENTATION_PLAN.md
-6. Generate spec files
-7. Configure AGENTS.md
-8. Output run command
-
-⚠️ VIOLATION: Any action before TodoWrite = restart workflow
-
----
-
 ## Rules
 
-- NEVER skip interview questions - each is critical
-- NEVER skip checkpoints - each requires user confirmation
-- Ask ONE question at a time using AskUserQuestion
-- Generate ATOMIC tasks (one per Ralph iteration)
+- Ask one question at a time with AskUserQuestion, and skip a question the idea already answers.
+- Generate atomic tasks: one task is one Ralph iteration.
 
 ---
 
@@ -66,47 +48,21 @@ Use TodoWrite NOW to create todos for ALL phases:
 
 ---
 
-## Execution Protocol
+## Execution
 
-### ⛔ CHECKPOINT 0: Idea Captured
-**REQUIRED OUTPUT:**
-- Initial idea: _____
-- Context needed: _____
-
-**USER GATE:** Use AskUserQuestion
-- Question: "What does 'done' look like for [idea]? What's the acceptance criteria?"
-- Options: (free text via "Other")
-
-STOP and wait for user response.
+Start from the rough idea and confirm the requirements with the user before generating files.
 
 ---
 
-### ⛔ CHECKPOINT 1: Requirements Clear
-**Continue interviewing (one question at a time):**
+Continue the interview on:
 - Architecture approach
 - Key components needed
 - Testing strategy
 - Dependencies
 
-**REQUIRED OUTPUT:**
-- Acceptance criteria: _____
-- Architecture summary: _____
-- Key components: _____
-- Test approach: _____
-- Dependencies: _____
-
-**USER GATE:** Use AskUserQuestion
-- Question: "Requirements captured. Proceed to generate plan?"
-- Options: ["Generate plan", "Add more details", "Show summary"]
-
-STOP and wait for user response.
-
 ---
 
-### ⛔ CHECKPOINT 2: Generate IMPLEMENTATION_PLAN.md
-**Create atomic tasks (ONE task = ONE Ralph iteration):**
-
-**Write to .claude/ralph/IMPLEMENTATION_PLAN.md:**
+Generate `.claude/ralph/IMPLEMENTATION_PLAN.md` (one task per Ralph iteration):
 ```markdown
 # Implementation Plan: [Name]
 
@@ -140,17 +96,9 @@ STOP and wait for user response.
 <!-- Will be populated during execution -->
 ```
 
-**REQUIRED OUTPUT:**
-- Plan file created: .claude/ralph/IMPLEMENTATION_PLAN.md
-- Total tasks: N
-- Phases: M
-
-**AUTO-PROCEED:** Continue to spec generation.
-
 ---
 
-### ⛔ CHECKPOINT 3: Generate Spec Files
-**Create detailed specs in specs/ directory:**
+Generate spec files in `specs/`:
 
 For each major component/feature:
 ```markdown
@@ -169,33 +117,17 @@ For each major component/feature:
 [Test cases to implement]
 ```
 
-**REQUIRED OUTPUT:**
-- Spec files created: specs/*.md
-- Components covered: _____
-
-**AUTO-PROCEED:** Continue to AGENTS.md.
-
 ---
 
-### ⛔ CHECKPOINT 4: Configure AGENTS.md
-**Detect project type and configure validation:**
-
-**Update .claude/ralph/AGENTS.md with:**
+Configure `.claude/ralph/AGENTS.md` for the project type with:
 - Build command
 - Test command
 - Lint command
 - Type check command (if applicable)
 
-**USER GATE:** Use AskUserQuestion
-- Question: "AGENTS.md configured for [project type]. Review commands?"
-- Options: ["Looks good", "Edit commands", "Show AGENTS.md"]
-
-STOP and wait for user response.
-
 ---
 
-### ⛔ CHECKPOINT 5: Output Run Command
-**REQUIRED OUTPUT:**
+Output the run command:
 ```
 ╔════════════════════════════════════════════════════════════╗
 ║  Pure Ralph Setup Complete!                                 ║
@@ -212,17 +144,6 @@ STOP and wait for user response.
 ```
 
 ---
-
-## Completion Checklist
-
-- [ ] TodoWrite used at start
-- [ ] Interview completed (all key questions answered)
-- [ ] IMPLEMENTATION_PLAN.md created with atomic tasks
-- [ ] Spec files created in specs/
-- [ ] AGENTS.md configured
-- [ ] Run command provided to user
-
-⚠️ Workflow INCOMPLETE until all boxes checked
 
 ## Example
 ```

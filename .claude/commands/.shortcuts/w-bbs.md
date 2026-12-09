@@ -22,24 +22,6 @@ Never compute an identity, a verdict or a count in chat. Run the verb, act on it
 
 ---
 
-## ⚠️ MANDATORY FIRST ACTION
-
-Use TaskCreate NOW to create todos for ALL phases:
-1. Intake: classify the source, identity, registry check
-2. Fetch: GET only, guards on, print the egress line
-3. Inventory: helpers return JSON only (at most 12 powers)
-4. Map: what the harness already has, per power
-5. Usage: which workflows the owner actually runs
-6. Surfaces: where a user meets a feature in this project, found in the code
-7. Targets: where each power lands on those surfaces
-8. Verdict: the table, one question — the only approval
-9. Hand-off: approved powers become a marathon run with an integration stream
-10. Compound: /bc
-
-⚠️ VIOLATION: Any action before TaskCreate = restart workflow
-
----
-
 ## Rules
 
 - **Never execute fetched code** — not to test it, not to build it, not to "just try it". Foreign source is read, never run. `fetched/` is never committed.
@@ -52,6 +34,7 @@ Use TaskCreate NOW to create todos for ALL phases:
 - Briefs carry the idea in our words, never the source's code.
 - **Never assume where a power belongs.** `surfaces.json` (the project's own code: pages, endpoints, jobs, model steps, commands, flags, its library entry) and `usage.json` (the workflows the owner runs, from their session history or their own list) decide where a power can land. A power no user can reach is a car with no keys.
 - **Integration is a deliverable, gated like the build.** A power counts as integrated only when the place it lands uses it and, for code, a reach test that goes in through that place passes. A file that merely names the power never counts.
+- **Kit steps** (safe-git for reads of `fetched/`, redact of probe evidence, scrub before `/bc`) run, or one line says the kit is not installed. Nothing fetched is executed, nothing outside the owner's hosts is requested, and nothing is pushed.
 
 ---
 
@@ -70,7 +53,9 @@ Every helper brief names its files and says **JSON only**.
 
 ---
 
-## Execution Protocol
+## Execution
+
+For a long run, keep a task list so the owner can follow it.
 
 If invoked with `--resume` or `--status`, skip to those sections at the bottom.
 
@@ -86,9 +71,7 @@ Exit 0 prints `{"lessons":[{"id","text",...}]}` (retired lessons are hidden): re
 
 If the JSON says `known: true`, the same source at the same identity is never audited twice. Run `node .claude/helpers/bbs/cli.js report --run <reuse_from>` and `node .claude/helpers/bbs/cli.js status --run <reuse_from>`, print both, say "this source at this identity was audited in run <reuse_from>; nothing is re-audited", and **STOP**: no fetch, no marathon run. The new run stays as a record. (A repository or URL identity is only known after the fetch: CHECKPOINT 1 does the same check.)
 
-**REQUIRED OUTPUT:** run id, type, identity, known or new.
-
-**AUTO-PROCEED.**
+Report: run id, type, identity, known or new.
 
 ---
 
@@ -104,8 +87,6 @@ If the process was killed (no JSON, no exit 1/2), remove the `fetched/` director
 
 If the fetch JSON says `known: true` (a repository or URL source is only recognised once its identity is computed), do exactly what CHECKPOINT 0 says for a known source with this `reuse_from`: `cli.js report --run <reuse_from>`, `cli.js status --run <reuse_from>`, print both, say "this source at this identity was audited in run <reuse_from>; nothing is re-audited", and **STOP**.
 
-**AUTO-PROCEED.**
-
 ---
 
 ### ⛔ CHECKPOINT 2: Inventory
@@ -114,9 +95,7 @@ If the fetch JSON says `known: true` (a repository or URL source is only recogni
 2. Spawn inventory helpers with `model: haiku` (one per ≤ 15 files or per page), each with the brief, the file list and a token budget. They return **JSON only**. For a repository source, tell each helper that every git read of the clone under `fetched/` goes through `node .claude/helpers/kit/cli.js safe-git --dir <clone top> -- <git args>` (the brief says so), never plain `git -C fetched/...`. `<clone top>` is the `Clone top` line the brief prints (the absolute path of `.claude/bbs/runs/<run-id>/fetched/repo`; `--dir .claude/bbs/runs/<run-id>/fetched` is not the clone top), and paths in git args are relative to it.
 3. Concatenate their powers into one file and run `node .claude/helpers/bbs/cli.js inventory --from <file> [--run <id>]`. A schema miss exits 1 with the field; re-ask that helper once with the error. If every helper returns `none_found`, pass one `{ "powers": [], "none_found": "<reason>" }` object to `cli.js inventory --from` instead, report 'no powers found' and stop before map — no question, no hand-off.
 
-**REQUIRED OUTPUT:** `found`, `not_inventoried` (powers past the cap of 12 are named, not read).
-
-**AUTO-PROCEED.**
+Report: `found`, `not_inventoried` (powers past the cap of 12 are named, not read).
 
 ---
 
@@ -126,9 +105,7 @@ If the fetch JSON says `known: true` (a repository or URL source is only recogni
 2. `node .claude/helpers/bbs/cli.js map --brief [--run <id>]` prints the judging brief. Spawn one helper with `model: haiku` to judge each power's 5 candidates as `have`, `partial` or `missing` — **JSON only**.
 3. `node .claude/helpers/bbs/cli.js map --from <file> [--run <id>]`. A judgment for a tool that was not a candidate is refused.
 
-**REQUIRED OUTPUT:** `judged`, `remaining` (must be empty).
-
-**AUTO-PROCEED.**
+Report: `judged`, `remaining` (must be empty).
 
 ---
 
@@ -140,9 +117,7 @@ If the fetch JSON says `known: true` (a repository or URL source is only recogni
 - `evidence: none` (a fresh machine, a cloud session) → say so, with the note. Targets are then proposed against every installed workflow, unverified; the verdict question also asks the owner which workflows they use (`workflows=a,b`), and no `rebuild` or `use` of a power that lands only in a workflow is recorded until that answer is (`cli.js usage --force --workflows <a,b>`). A power with a code-surface target (a page, endpoint, job, model step, command, flag or library entry) does not need it.
 - The owner may always name their own list: `cli.js usage --force --workflows <a,b>`.
 
-**REQUIRED OUTPUT:** `evidence` and the `top` line.
-
-**AUTO-PROCEED.**
+Report: `evidence` and the `top` line.
 
 ---
 
@@ -154,9 +129,7 @@ If the fetch JSON says `known: true` (a repository or URL source is only recogni
 - A `note` (no UI, API, job, model, CLI, flag or library surface found) → say so: the verdict question will ask the owner where these powers belong.
 - The owner may add their own: `cli.js surfaces --add <kind>:<file>[#<anchor>]` (repeatable).
 
-**REQUIRED OUTPUT:** `kinds`, and the note when there is one.
-
-**AUTO-PROCEED.**
+Report: `kinds`, and the note when there is one.
 
 ---
 
@@ -168,9 +141,7 @@ Building a power is not the deliverable; a user reaching it is. Every power name
 2. Spawn one helper with `model: sonnet` and the brief. It returns **JSON only**: `{ "<power>": [{ "surface": "<kind>:<file>", "at": "<anchor>", "reach": "<how a user gets there>", "how", "mode": "advisory|blocking" }] }` for a code surface, `{ "workflow", "step", "how", "mode" }` for a workflow, or `[]` for a power that fits nowhere.
 3. `node .claude/helpers/bbs/cli.js targets --from <file> [--run <id>]`. A surface that was not found, an `at` that is not one of its anchors, a missing `reach`, a workflow that is not installed, a step that is not a heading of that workflow, or a workflow the owner has not used (unless the row carries `unused_reason`) is refused with the field, and a step that leads more than one heading is refused with the candidates; re-ask the helper once with the error. Once a power is approved to `rebuild` or `use`, its targets change only with `--force` (on `--from` or `--set`).
 
-**REQUIRED OUTPUT:** `recorded`, `no_target` (powers that land nowhere: they can only be skipped or bought).
-
-**AUTO-PROCEED.**
+Report: `recorded`, `no_target` (powers that land nowhere: they can only be skipped or bought).
 
 ---
 
@@ -199,7 +170,7 @@ if [ ! -f .claude/helpers/kit/cli.js ]; then echo "kit not installed (.claude/he
 
 On a machine without a sandbox `use` is removed from every row with the reason; do not offer it.
 
-**REQUIRED OUTPUT:** the table, the decisions, `registry_written`.
+Report: the table, the decisions, `registry_written`.
 
 ---
 
@@ -209,11 +180,11 @@ On a machine without a sandbox `use` is removed from every row with the reason; 
 2. `node .claude/helpers/bbs/cli.js report [--run <id>]` prints the one-line counts.
 3. **End with the resume line, exactly as the JSON gives it:** `/w-marathon --resume <id>`. The build starts only when the owner runs it. When the JSON's resume_line is null (no approved power), print its note and list the buy memos; no marathon run is expected.
 
-**REQUIRED OUTPUT:** the report line, the resume line, the memos for `buy`, and the integration plan path (each power → where it lands).
+Report: the report line, the resume line, the memos for `buy`, and the integration plan path (each power → where it lands).
 
 ---
 
-### ⛔ CHECKPOINT 6: Compound (MANDATORY)
+### ⛔ CHECKPOINT 6: Compound
 
 Before `/bc`, stage only this run's own paths, then scan: the run directory (`.claude/bbs/runs/<id>`, whose `fetched/` is git-ignored and never added) and the registry (`.claude/bbs/registry.jsonl`); the labels live inside the run directory. The rest of the index is left as the user had it; nothing else is staged. `scrub --worktree` cannot be limited to paths: it scans every tracked file on disk, so a hit in a file outside this run's paths is reported but is not this run's and does not block `/bc`; only hits in the run's own paths do. The block runs it with `--json` so the `hits` list holds every collected hit: without it only the first 50 are listed (the rest counted in `hits_not_shown`) and a hit in this run's paths can sit behind earlier hits elsewhere. If `.claude/helpers/kit/cli.js` is missing, say so in one line and continue; the kit is advisory and never blocks a workflow that worked before.
 Replace every `<id>` in the block with this run's id (the `<run-id>` from intake) before running it.
@@ -250,22 +221,6 @@ Then `/bc`: write-up, the run's registry row and labels, durable facts to memory
 `intake` · `fetch` · `inventory --brief|--from` · `map [--brief|--from]` · `usage [--days|--root|--workflows]` · `surfaces [--add|--force]` · `targets --brief|--from|--set` · `verdict [--table|--probe|--decide|--from]` · `handoff [--marathon]` · `integrate --power` · `wired --power [--record]` · `delivered [--record]` · `status [--next]` · `report`. All take `--run <id>`.
 
 ---
-
-## Completion Checklist
-
-- [ ] TaskCreate used at start with all 10 phases
-- [ ] Nothing fetched was executed; nothing outside the owner's hosts was requested
-- [ ] Egress line printed after fetch
-- [ ] Usage counted from session history or named by the owner; never assumed
-- [ ] Surfaces found in the code (or named by the owner); never assumed
-- [ ] Every power has targets (or `[]`); the verdict table showed Lands in; no rebuild or use without a place a user reaches it
-- [ ] Helpers returned JSON only; inventory and map on `haiku`, probes and the targets helper on `sonnet`
-- [ ] Verdict table shown; exactly one AskUserQuestion
-- [ ] Marathon run created and resume line printed — or, with no approved power, the note and memos printed
-- [ ] Kit steps (safe-git for reads of `fetched/`, redact of probe evidence, scrub before `/bc`) ran, or one line said the kit is not installed
-- [ ] `/bc` run; nothing pushed
-
-⚠️ Workflow INCOMPLETE until all boxes checked
 
 ## Example
 ```

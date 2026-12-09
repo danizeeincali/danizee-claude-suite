@@ -11,122 +11,22 @@ Select and execute a Ralph candidate from .claude/ralph-candidates.md.
 
 ---
 
-## ⚠️ MANDATORY FIRST ACTION
-
-Use TodoWrite NOW to create todos for ALL phases:
-1. Load candidates from .claude/ralph-candidates.md
-2. Select candidate (user choice or by ID/priority)
-3. Verify completion tests are valid
-4. Execute Ralph loop
-5. Verify completion
-6. Update candidate status
-
-⚠️ VIOLATION: Any action before TodoWrite = restart workflow
-
----
-
 ## Rules
 
-- NEVER skip checkpoints - each requires user confirmation
-- NEVER execute without valid completion tests
-- NEVER mark complete without passing all completion tests
-- ALWAYS update candidate status in .claude/ralph-candidates.md
+- Never execute a candidate without valid completion tests, and never mark one complete until all of them pass.
+- Always update the candidate's status in `.claude/ralph-candidates.md`.
 
 ---
 
-## Execution Protocol
+## How it runs
 
-### ⛔ CHECKPOINT 0: Load Candidates
-**REQUIRED OUTPUT:**
-- Candidates file: .claude/ralph-candidates.md
-- Total candidates: _____
-- Ready candidates: _____
-- By priority:
-  | Priority | Count | IDs |
-  |----------|-------|-----|
-  | P1 | _____ | _____ |
-  | P2 | _____ | _____ |
-  | P3 | _____ | _____ |
-
-**USER GATE:** Use AskUserQuestion
-- Question: "Found [N] ready candidates. Which to execute?"
-- Options: [List candidate IDs with names, e.g., "RC-001: API endpoint tests"]
-
-STOP and wait for user response.
-
----
-
-### ⛔ CHECKPOINT 1: Candidate Selected
-**REQUIRED OUTPUT:**
-- Selected ID: RC-___
-- Name: _____
-- Priority: P_
-- Source workflow: _____
-- Pattern description: _____
-
-**Completion Tests:**
-| # | Type | Test | Current Status |
-|---|------|------|----------------|
-| 1 | _____ | _____ | pending |
-| 2 | _____ | _____ | pending |
-
-**USER GATE:** Use AskUserQuestion
-- Question: "RC-[N]: [Name]. [X] completion tests. Verify tests are valid?"
-- Options: ["Verify tests", "Edit tests", "Choose different candidate"]
-
-STOP and wait for user response.
-
----
-
-### ⛔ CHECKPOINT 2: Tests Verified
-**Run each completion test to establish baseline:**
-
-| # | Test | Initial Result | Expected After |
-|---|------|----------------|----------------|
-| 1 | _____ | FAIL/PASS | PASS |
-| 2 | _____ | FAIL/PASS | PASS |
-
-**BLOCKING RULE:**
-For TDD-style candidates, tests SHOULD fail initially.
-For existing code candidates, some tests may already pass.
-
-**USER GATE:** Use AskUserQuestion
-- Question: "Baseline established. [X/Y] tests currently fail. Start Ralph loop?"
-- Options: ["Start loop", "Revise tests", "Cancel"]
-
-STOP and wait for user response.
-
----
-
-### ⛔ CHECKPOINT 3: Ralph Loop Execution
-**Update candidate status to: in-progress**
-
-Execute the Ralph loop with the candidate spec:
-- Max iterations: 50 (or candidate-specified)
-- Completion: All tests pass
-
-**Per-iteration tracking:**
-- Iteration #: _____
-- Tests passing: X/Y
-- Progress: _____
-
-**AUTO-PROCEED:** Continue iterations until all tests pass or max reached.
-
----
+1. Load `.claude/ralph-candidates.md` and list the ready candidates by priority (P1 to P3). Ask the user which to execute, unless an ID or `--priority` already says.
+2. Show the selected candidate (ID, name, priority, source workflow, pattern) and its completion tests. Ask whether the tests are valid, need editing, or another candidate should be chosen.
+3. Run each completion test to get a baseline. For TDD-style candidates the tests should fail at first; for candidates over existing code some may already pass. Ask whether to start the loop, revise the tests or cancel.
+4. Set the status to `in-progress` and run the Ralph loop on the candidate's spec: up to 50 iterations (or what the candidate says), until all tests pass. Track the iteration number and tests passing (X/Y).
+5. Run all completion tests, then the lens check below.
 
 ### ⛔ CHECKPOINT 4: Completion Verification
-**Run ALL completion tests:**
-
-| # | Test | Result |
-|---|------|--------|
-| 1 | _____ | PASS/FAIL |
-| 2 | _____ | PASS/FAIL |
-
-**REQUIRED OUTPUT:**
-- All tests pass: yes/no
-- Total iterations: _____
-- If failed: which tests still failing
-- Lens findings: _____
 
 **🔎 Code Analysis (lenses over the change under review):** Run this over the range printed by `diff-range` (everything since the merge base with the upstream branch, plus uncommitted edits and untracked files; the whole history when there is no upstream; no removal check runs in this workflow (lenses only)). If `.claude/helpers/kit/cli.js` is missing, say so in one line and continue; the kit is advisory and never blocks a workflow that worked before. Each block starts with a guard for that: with no kit it prints "kit not installed" and ends with status 0, without closing your shell.
 
@@ -140,46 +40,11 @@ case $RC in 0) node .claude/helpers/kit/cli.js lenses --diff "$D"; RC=$?;; 3) ec
 How to read the results: each entry in `fired` (lenses) has a `name`, the `files` it matched and a `body` to apply as an extra check on those files: add its findings to the review findings above, and mention a non-empty `capped` list.
 Exit 3 from `diff-range` means an empty range: report "no change to review", never a failure and never "no lens applies"; the block sets its own status to 0 in that case. Exit 1 is wrong input or a broken state: report it, never skip the step. Exit 2 is a refusal (the repository, a range over 32 MiB, or the verb itself): report it as printed and stop that step, never retry it. Exit 0 from `diff-range` can still leave files out: it writes a note to stderr for an untracked file over the size cap (`too_large`, named) and for untracked files over the count cap (`max_untracked`, a count only); name each skipped file in the findings, say it was not analysed, and treat every result as a floor. If `diff-range` itself fails the step prints "diff-range failed" and the verb does not run; if the temp file cannot be made it prints "mktemp failed": report that the change was not analysed, never "nothing found". Any other non-zero exit (for example 127, or a signal) is a failure of that step: report it, never read it as nothing found.
 
-
-**If ALL tests PASS:**
-- Update candidate status to: complete
-- Add completion date
-- Move to Archived section in .claude/ralph-candidates.md
-
-**If ANY test FAILS:**
-- Keep status: in-progress
-- Log progress for next attempt
-
-**USER GATE:** Use AskUserQuestion
-- Question: "[All pass: Complete! / Some fail: Partial progress]. Update candidate status?"
-- Options: ["Mark complete", "Keep in-progress", "Mark as blocked"]
-
-STOP and wait for user response.
-
----
-
 ### ⛔ CHECKPOINT 5: Candidate Updated
-**REQUIRED OUTPUT:**
-- Candidate ID: RC-___
-- Final status: complete/in-progress/blocked
-- Updated in .claude/ralph-candidates.md: yes/no
-- If complete: moved to Archived section: yes/no
+
+Ask whether to mark it complete, keep it in progress or mark it blocked (suggest complete when all tests pass, in progress when any fails), then write the status the user chose: complete sets the completion date and moves the candidate to the Archived section of `.claude/ralph-candidates.md`; in progress logs the progress for the next attempt.
 
 ---
-
-## Completion Checklist
-
-Before marking workflow complete, verify ALL boxes:
-- [ ] TodoWrite used at start with all 6 phases
-- [ ] Checkpoints 0-2 completed with user confirmation
-- [ ] Checkpoints 3-5 completed
-- [ ] Candidate selected and verified
-- [ ] Ralph loop executed
-- [ ] All completion tests evaluated
-- [ ] Candidate status updated in .claude/ralph-candidates.md
-- [ ] If complete: candidate archived
-
-⚠️ Workflow INCOMPLETE until all boxes checked
 
 ## Candidate Statuses
 - **draft**: Needs refinement before execution
