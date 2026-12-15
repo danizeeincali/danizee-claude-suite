@@ -4,6 +4,20 @@ Releases are version tags with a GitHub release; the suite is no longer publishe
 (npm stays at 4.1.0). Versions 4.2.0 to 4.5.0 were set in `package.json` but never published
 or tagged, so 4.6.0 is the first release after 4.1.0 and carries all of them.
 
+## Unreleased
+
+### Added
+- **Link library stages.** Every saved link carries a `stage` (`new`, `planned`, `building`, `acted`, `set-aside`),
+  `went_to` (the thread, PR or doc its idea went to) and `stage_on`. `links/index.md` is grouped by stage, New first,
+  with a count per stage, so a plan reads only the new links and cannot pick up done work twice. New verbs:
+  `cli.js mark <link> --stage <stage> --to "<where>"`, and `--stage` on `find` and `list`. Same format as the
+  libraries Ezi HQ Distribution and Product already use (bos PR #220).
+- **One folder for acted-on links.** `cli.js fold` moves an older library's `acted/` folder into `items/` as `acted`
+  (never overwriting; clashes are reported), and `cli.js backfill --file <marks.json>` folds and then applies a list of
+  `{ link, stage, to }` marks. Until folded, `acted/` is still read and counts as acted.
+- `/w-links` and the Claude projects rules say who marks a link: a plan marks `planned`, a building thread `building`,
+  and the thread whose PR merges marks it `acted` with the PR.
+
 ## 4.14.0 — 2026-12-09
 
 ### Changed

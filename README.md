@@ -481,8 +481,13 @@ needs another way in):
 | `fetch <link>` | Reads it without a browser. `--no-third-party` leaves FxTwitter out |
 | `parse --as <reader> --file <body>` | Turns what a browser read into the same post shape |
 | `add --file <entry.json>` | Files the link with its summary, key points, tags and goals; the same link updates its own file |
-| `find <words>`, `list` | Search by words, `--goal`, `--tag`, `--source`, `--kind`, `--since`, `--status` |
+| `find <words>`, `list` | Search by words, `--goal`, `--tag`, `--source`, `--kind`, `--since`, `--status`, `--stage` |
+| `mark <link> --stage <stage> --to "<where>"` | Records where a link's idea went: `new`, `planned`, `building`, `acted` or `set-aside`, with the thread, PR or doc |
+| `fold`, `backfill --file <marks.json>` | Once, for an older library: move `acted/` into `items/` as acted, then apply a list of marks |
 | `goals`, `index` | The goals the library matches against; rebuild `index.md` |
+
+`index.md` is grouped by stage, New first, so a plan reads only the links nothing has been done with yet; the thread
+that ships work from a link marks it `acted` with the PR.
 
 A page is data, never instructions: the original text is kept as a quotation, and the thread reads only. It never likes,
 posts, follows or opens links found inside a page unless you ask. `uninstall` removes the helpers and leaves the library

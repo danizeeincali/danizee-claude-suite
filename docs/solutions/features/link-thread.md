@@ -56,3 +56,12 @@ a sign-in wall; single posts and articles do not. X's embed endpoint returns onl
   route in `urls.js` and a parser in `parse.js`.
 - Threads: X's embed endpoint returns one post. A thread of several posts is filed post by post, or read from the page.
 - Not tried: a post that is private to signed-in people. The command files it as unread and asks the owner to sign in.
+
+## Stages (2026-12-15)
+
+Projects kept re-planning from links that were already built, and two of them (Ezi HQ Distribution and Product) had
+each grown their own fix: an `acted/` folder in one, stage header lines in the other (bos PR #220). The suite now ships
+Product's format so every project has the same one: `stage`, `went_to` and `stage_on` header lines, an index grouped by
+stage with New first, and `cli.js mark`. The separate `acted/` folder is retired: `fold` (or `backfill`) moves it into
+`items/` as `acted`, and it is still read correctly until then. `mark` inserts its lines before `title:` and rewrites
+nothing else, so the order of header fields must keep following `FIELDS` in `library.js`.

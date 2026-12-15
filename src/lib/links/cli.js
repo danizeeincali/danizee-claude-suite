@@ -10,7 +10,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { classify, extractUrls, isPrivateHost, routes } from "./urls.js";
 import { PARSERS } from "./parse.js";
-import { GOALS, findItems, initLibrary, readGoals, readItems, rebuildIndex, saveItem } from "./library.js";
+import { GOALS, STAGES, backfill, findItems, foldActed, initLibrary, markItem, readGoals, readItems, rebuildIndex, saveItem } from "./library.js";
 
 const PROJECT_FILES = "/mnt/project-files";
 const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36";
@@ -27,8 +27,8 @@ const bad = (m) => {
   throw new CliError(m, 1);
 };
 
-const USAGE = "Verbs: init, plan <links>, fetch <link>, parse --as <reader> --file <body>, add --file <entry.json>, find <words>, list, goals, index. Every verb takes --dir <library folder>.";
-const VALUE_FLAGS = new Set(["dir", "file", "as", "url", "text", "tag", "goal", "source", "kind", "since", "status", "limit", "timeout"]);
+const USAGE = "Verbs: init, plan <links>, fetch <link>, parse --as <reader> --file <body>, add --file <entry.json>, mark <link> --stage <stage> [--to <thread or PR>], fold, backfill [--file <marks.json>], find <words>, list [--stage <stage>], goals, index. Every verb takes --dir <library folder>.";
+const VALUE_FLAGS = new Set(["dir", "file", "as", "url", "text", "tag", "goal", "source", "kind", "since", "status", "stage", "to", "limit", "timeout"]);
 const BOOL_FLAGS = new Set(["no-third-party"]);
 
 export function parseArgs(argv) {
@@ -183,8 +183,33 @@ export async function run(argv, { env = process.env, fetchFn = fetch } = {}) {
     case "list": {
       if (verb === "find" && !rest.length && !flags.tag && !flags.goal) bad("find needs words, --tag or --goal.");
       if (flags.since && !/^\d{4}-\d{2}-\d{2}$/.test(flags.since)) bad("--since is a date like 2026-11-30.");
-      const items = findItems(dir, { query: rest.join(" "), tag: flags.tag, goal: flags.goal, source: flags.source, kind: flags.kind, since: flags.since, status: flags.status, limit: flags.limit || (verb === "list" ? 50 : 20) });
+      const items = findItems(dir, { query: rest.join(" "), tag: flags.tag, goal: flags.goal, source: flags.source, kind: flags.kind, since: flags.since, status: flags.status, stage: flags.stage, limit: flags.limit || (verb === "list" ? 50 : 20) });
       return { dir, total: readItems(dir).length, count: items.length, items };
+    }
+    case "mark": {
+      if (rest.length !== 1) bad("mark takes one link: its url, its file, or part of its file name.");
+      if (!flags.stage) bad(`mark needs --stage, one of: ${STAGES.join(", ")}.`);
+      try {
+        return { dir, ...markItem(dir, rest[0], { stage: flags.stage, to: flags.to }) };
+      } catch (err) {
+        bad(err.message);
+      }
+      break;
+    }
+    case "fold":
+      return { dir, ...foldActed(dir) };
+    case "backfill": {
+      let marks = [];
+      if (flags.file) {
+        try {
+          marks = JSON.parse(readInput(flags.file));
+        } catch (err) {
+          if (err instanceof CliError) throw err;
+          bad("The marks file is not JSON.");
+        }
+        if (!Array.isArray(marks)) bad('The marks file is a JSON list of { "link", "stage", "to" }.');
+      }
+      return { dir, ...backfill(dir, marks) };
     }
     case "index":
       return { dir, links: rebuildIndex(dir) };
