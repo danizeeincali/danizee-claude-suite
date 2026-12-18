@@ -4,7 +4,7 @@ Releases are version tags with a GitHub release; the suite is no longer publishe
 (npm stays at 4.1.0). Versions 4.2.0 to 4.5.0 were set in `package.json` but never published
 or tagged, so 4.6.0 is the first release after 4.1.0 and carries all of them.
 
-## Unreleased
+## 4.15.0 — 2026-12-18
 
 ### Added
 - **Link library stages.** Every saved link carries a `stage` (`new`, `planned`, `building`, `acted`, `set-aside`),
