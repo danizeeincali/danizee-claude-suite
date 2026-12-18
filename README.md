@@ -468,8 +468,15 @@ It is built for links agents usually cannot open. No sign-in is needed for any o
 | LinkedIn article (`/pulse/`), web article | The page itself |
 
 `fetch` tries these from the machine it runs on. X and LinkedIn refuse most cloud machines, so when nothing gets through
-(exit 2) the thread opens the same addresses in the built-in browser on your computer, which works signed out. Only a
-post that is private to signed-in people needs you to sign in there, and the thread never types a password.
+(exit 2) a cloud thread scrapes public posts with the Firecrawl connector (`parse --as firecrawl`), and X Articles and
+anything behind a sign-in go to the built-in browser on your Mac, where you are signed in. The thread never types a
+password.
+
+**One library for every project.** Name a private git repository in each project's `.claude/links.json`
+(`{ "repo": "owner/name", "project": "product" }`) and every project shares one library: links tagged with the projects
+they serve, goals written `project/goal`, a stage per project, an index with a section per project, `cli.js sync` to
+pull and push, `cli.js brief` for each project's new links, and `cli.js merge --from <old library> --project <name>` to
+move a project's own library in. See `/w-links` section 6.
 
 All of it is `node .claude/helpers/links/cli.js <verb>` (JSON on stdout, exit 1 for wrong input, exit 2 when a link
 needs another way in):

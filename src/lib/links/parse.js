@@ -220,4 +220,25 @@ export function parsePage(body) {
   return post({ kind: "article", author: (Array.isArray(who) ? who[0] : who)?.name || meta(s, "author"), posted: day(ld?.datePublished || meta(s, "article:published_time") || ""), title: title.split(" | ")[0], text, links: [] });
 }
 
-export const PARSERS = { "x-syndication": parseXSyndication, "x-fxtwitter": parseXFx, linkedin: parseLinkedIn, page: parsePage };
+/**
+ * What the Firecrawl connector's scrape returned. For an X post it answers with a short field list
+ * (`- **text**: …`, `- **username**: …`, `- **created_at**: …`); for anything else, the page as markdown.
+ */
+export function parseFirecrawl(body) {
+  let s = String(body);
+  try {
+    const j = JSON.parse(s);
+    if (j && typeof j === "object" && typeof j.markdown === "string") s = j.markdown;
+  } catch {}
+  const field = (name) => {
+    const m = s.match(new RegExp(`^- \\*\\*${name}\\*\\*: ?([\\s\\S]*?)(?=\\n- \\*\\*|\\n#{1,6} |(?![\\s\\S]))`, "m"));
+    return m ? m[1].trim() : "";
+  };
+  const text = field("text");
+  if (text && (field("username") || field("created_at"))) {
+    return post({ kind: "post", author: field("name") || field("username"), handle: field("username"), posted: day(field("created_at")), text, links: hrefs(text) });
+  }
+  return parsePage(s);
+}
+
+export const PARSERS = { "x-syndication": parseXSyndication, "x-fxtwitter": parseXFx, linkedin: parseLinkedIn, page: parsePage, firecrawl: parseFirecrawl };

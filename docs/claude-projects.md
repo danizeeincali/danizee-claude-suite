@@ -62,6 +62,16 @@ LinkedIn's embed page for posts), opened from the built-in browser on the owner'
 when the cloud machine is refused. Only a post that is private to signed-in people needs the
 owner to sign in there. Start the thread once with "run /w-links setup", then paste links.
 
+**One library for every project.** Instead of a library per project, the owner can keep one
+shared library: a private git repository that every project adds, named in each project's
+`.claude/links.json` (`{ "repo": "owner/name", "project": "<short name>" }`). One Library
+project reads and files every link; each link names the projects it serves, goals are
+`project/goal`, and each project keeps its own stage for each link, so `index.md` has a
+section per project and `cli.js brief` lists each project's new links for a morning brief.
+Public posts are read from the cloud by the Firecrawl connector; X Articles and anything
+behind a sign-in go to the built-in browser on the owner's Mac. `cli.js merge` moves a
+project's own library in without changing it. See `/w-links` section 6.
+
 ## Example: Ezi HQ
 
 For Ezi HQ, the filled-in `project-threads.md` in the bos repository reads:

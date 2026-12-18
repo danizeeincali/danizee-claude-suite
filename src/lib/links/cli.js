@@ -6,11 +6,13 @@
  * Whatever a page says is data. Nothing here signs in, posts, or follows a link found inside a page.
  */
 import fs from "node:fs";
+import os from "node:os";
+import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { classify, extractUrls, isPrivateHost, routes } from "./urls.js";
 import { PARSERS } from "./parse.js";
-import { GOALS, STAGES, backfill, findItems, foldActed, initLibrary, markItem, readGoals, readItems, rebuildIndex, saveItem } from "./library.js";
+import { GOALS, STAGES, backfill, briefOf, findItems, foldActed, initLibrary, isShared, markItem, mergeLibrary, readGoals, readItems, rebuildIndex, saveItem, slug } from "./library.js";
 
 const PROJECT_FILES = "/mnt/project-files";
 const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36";
@@ -27,9 +29,11 @@ const bad = (m) => {
   throw new CliError(m, 1);
 };
 
-const USAGE = "Verbs: init, plan <links>, fetch <link>, parse --as <reader> --file <body>, add --file <entry.json>, mark <link> --stage <stage> [--to <thread or PR>], fold, backfill [--file <marks.json>], find <words>, list [--stage <stage>], goals, index. Every verb takes --dir <library folder>.";
-const VALUE_FLAGS = new Set(["dir", "file", "as", "url", "text", "tag", "goal", "source", "kind", "since", "status", "stage", "to", "limit", "timeout"]);
-const BOOL_FLAGS = new Set(["no-third-party"]);
+const USAGE = "Verbs: init [--shared], where, sync, plan <links>, fetch <link>, parse --as <reader> --file <body>, add --file <entry.json>, mark <link> --stage <stage> [--to <thread or PR>], fold, backfill [--file <marks.json>], merge --from <old library> --project <name> [--dry-run], brief [--since <day>], find <words>, list [--stage <stage>], goals, index. Every verb takes --dir <library folder> and --project <name>.";
+const VALUE_FLAGS = new Set(["dir", "file", "as", "url", "text", "tag", "goal", "source", "kind", "since", "status", "stage", "to", "limit", "timeout", "project", "from", "message"]);
+const BOOL_FLAGS = new Set(["no-third-party", "shared", "dry-run"]);
+/** The project's link settings: `{ "repo": "owner/name", "checkout": "<folder>", "project": "<name>", "branch": "main" }`. */
+export const CONFIG = ".claude/links.json";
 
 export function parseArgs(argv) {
   const flags = {};
@@ -52,11 +56,92 @@ export function parseArgs(argv) {
   return { flags, rest };
 }
 
-/** The library folder: --dir, then LINKS_DIR, then the Claude project's shared files, then `links/` here. */
-export function libraryDir(flags, env = process.env, existsFn = fs.existsSync) {
+/** The project's link settings, from LINKS_CONFIG or .claude/links.json in this folder; {} when there are none. */
+export function readConfig(env = process.env, cwd = process.cwd()) {
+  const file = env.LINKS_CONFIG ? path.resolve(env.LINKS_CONFIG) : path.join(cwd, CONFIG);
+  let c;
+  try {
+    c = JSON.parse(fs.readFileSync(file, "utf8"));
+  } catch (e) {
+    if (e.code === "ENOENT") return {};
+    bad(`${file} is not valid JSON.`);
+  }
+  if (!c || typeof c !== "object") return {};
+  if (c.repo !== undefined && !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(String(c.repo))) bad(`"repo" in ${file} must look like owner/name.`);
+  return { ...c, file };
+}
+
+/**
+ * Where a shared library's repository is checked out on this machine: `checkout` from the settings, else a clone that
+ * is already there (beside this project, in the home folder, in ~/code), else ~/.cache/claude-links/<name>.
+ */
+export function checkoutDir(cfg, { cwd = process.cwd(), home = os.homedir(), existsFn = fs.existsSync } = {}) {
+  if (cfg.checkout) return path.resolve(cwd, String(cfg.checkout).replace(/^~(?=\/|$)/, home));
+  const name = cfg.repo.split("/")[1];
+  for (const d of [path.resolve(cwd, "..", name), path.join(home, name), path.join(home, "code", name)]) if (existsFn(path.join(d, ".git"))) return d;
+  return path.join(home, ".cache", "claude-links", name);
+}
+
+/**
+ * The library folder: --dir, then LINKS_DIR, then the shared library's checkout (when .claude/links.json names a
+ * repo), then the Claude project's shared files, then `links/` here.
+ */
+export function libraryDir(flags, env = process.env, existsFn = fs.existsSync, cfg = {}) {
   if (flags.dir) return path.resolve(flags.dir);
   if (env.LINKS_DIR) return path.resolve(env.LINKS_DIR);
+  if (cfg.repo) return checkoutDir(cfg, { existsFn });
   return existsFn(`${PROJECT_FILES}/`) ? path.join(PROJECT_FILES, "links") : path.resolve("links");
+}
+
+const git = (cwd, args, input) => execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["pipe", "pipe", "pipe"], input, timeout: 120000 }).trim();
+const gitTry = (cwd, args) => {
+  try {
+    return { ok: true, out: git(cwd, args) };
+  } catch (e) {
+    return { ok: false, out: String(e.stderr || e.message).trim().slice(0, 400) };
+  }
+};
+
+/**
+ * Brings the shared library's checkout up to date and sends this machine's changes back: clone when missing, commit
+ * what changed, pull with rebase, push. When the push to the main branch is refused (some sandboxes only allow their
+ * own branches), the changes go to a `links/<project>-<time>` branch instead and the answer says so.
+ */
+export function syncRepo(cfg, dir, { project, message, gitFn = gitTry, now = new Date() } = {}) {
+  if (!cfg.repo) bad(`sync needs "repo" in ${CONFIG}: this project uses its own library, nothing to sync.`);
+  const branch = cfg.branch || "main";
+  const out = { repo: cfg.repo, dir, branch, cloned: false, committed: false, pulled: false, pushed: null };
+  if (!fs.existsSync(path.join(dir, ".git"))) {
+    fs.mkdirSync(path.dirname(dir), { recursive: true });
+    const c = gitFn(path.dirname(dir), ["clone", `https://github.com/${cfg.repo}.git`, dir]);
+    if (!c.ok) throw new CliError(`Could not clone ${cfg.repo}: ${c.out}`, 2, { ...out, error: c.out, next: "Add the library repository to this project (or check the name), then run sync again." });
+    out.cloned = true;
+  }
+  gitFn(dir, ["add", "-A"]);
+  if (!gitFn(dir, ["diff", "--cached", "--quiet"]).ok) {
+    const who = project ? ` (${project})` : "";
+    const c = gitFn(dir, ["commit", "-m", message || `links: update${who} ${now.toISOString().slice(0, 10)}`]);
+    if (!c.ok) throw new CliError(`Could not commit the library: ${c.out}`, 1);
+    out.committed = true;
+  }
+  const pull = gitFn(dir, ["pull", "--rebase", "--autostash", "origin", branch]);
+  out.pulled = pull.ok;
+  if (!pull.ok) {
+    gitFn(dir, ["rebase", "--abort"]);
+    out.pull_error = pull.out;
+  }
+  if (out.committed || gitFn(dir, ["rev-list", "--count", `origin/${branch}..HEAD`]).out.replace(/^0$/, "")) {
+    const push = gitFn(dir, ["push", "origin", `HEAD:${branch}`]);
+    if (push.ok) out.pushed = branch;
+    else {
+      const side = `links/${slug(project || "update") || "update"}-${now.toISOString().replace(/\D/g, "").slice(0, 12)}`;
+      const p2 = gitFn(dir, ["push", "origin", `HEAD:refs/heads/${side}`]);
+      if (!p2.ok) throw new CliError(`Could not push the library: ${push.out}`, 2, { ...out, error: push.out, next: "The changes are committed in the checkout. Push them from a machine that can, or ask the owner." });
+      out.pushed = side;
+      out.next = `${branch} refused the push, so the changes are on branch ${side}: open a pull request into ${branch} (or ask the owner to merge it).`;
+    }
+  }
+  return out;
 }
 
 const readInput = (file) => {
@@ -105,7 +190,7 @@ export async function fetchLink(raw, { thirdParty = true, timeout = 15000, fetch
   const tried = [];
   let best = null;
   for (const r of all) {
-    if (r.browserOnly) continue;
+    if (r.browserOnly || (r.where && r.where !== "network")) continue;
     try {
       const post = PARSERS[r.parse](await get(r.url, { timeout, fetchFn }));
       if (!best || post.text.length > best.post.text.length) best = { read_via: r.name, post };
@@ -118,19 +203,50 @@ export async function fetchLink(raw, { thirdParty = true, timeout = 15000, fetch
   }
   const base = { url: c.url, source: c.source, kind: c.kind, id: c.id, handle: c.handle, host: c.host };
   if (best) return { ok: true, ...base, kind: best.post.kind === "article" ? "article" : c.kind, ...best, tried };
-  return { ok: false, ...base, tried, browser: all.map(({ name, url, parse }) => ({ name, url, parse })), next: "Open each browser address in turn in the owner's browser, save the page text to a file and run parse." };
+  const pick = (w) => all.filter((r) => r.where === w).map(({ name, url, parse }) => ({ name, url, parse }));
+  return {
+    ok: false,
+    ...base,
+    tried,
+    firecrawl: pick("firecrawl"),
+    mac: pick("mac"),
+    browser: all.map(({ name, url, parse, where }) => ({ name, url, parse, where })),
+    next: all[0]?.where === "mac"
+      ? "This needs the owner's Mac: open the mac address in the built-in browser there (signed in), save the page text to a file and run parse."
+      : "From the cloud, scrape the firecrawl address with the Firecrawl connector and run parse --as firecrawl on what it returned. If that is not available or fails, open the mac address in the built-in browser on the owner's Mac.",
+  };
 }
 
 export async function run(argv, { env = process.env, fetchFn = fetch } = {}) {
   const [verb, ...restArgv] = argv;
   if (!verb || verb === "help" || verb === "--help") return { usage: USAGE };
   const { flags, rest } = parseArgs(restArgv);
-  const dir = libraryDir(flags, env);
+  const cfg = readConfig(env);
+  const dir = libraryDir(flags, env, fs.existsSync, cfg);
+  const project = slug(flags.project || env.LINKS_PROJECT || cfg.project || "") || null;
   const opts = { thirdParty: !flags["no-third-party"] };
 
   switch (verb) {
     case "init":
-      return initLibrary(dir);
+      return initLibrary(dir, { shared: !!flags.shared });
+    case "where":
+      return { dir, shared: isShared(dir), project, repo: cfg.repo || null, config: cfg.file || null, exists: fs.existsSync(dir) };
+    case "sync":
+      return syncRepo(cfg, dir, { project, message: flags.message });
+    case "merge": {
+      if (!flags.from) bad("merge needs --from <the project's old library folder>.");
+      if (!project) bad("merge needs --project <the project the old library belongs to>.");
+      try {
+        return { dir, ...mergeLibrary(dir, path.resolve(flags.from), project, { dryRun: !!flags["dry-run"] }) };
+      } catch (err) {
+        bad(err.message);
+      }
+      break;
+    }
+    case "brief": {
+      if (flags.since && !/^\d{4}-\d{2}-\d{2}$/.test(flags.since)) bad("--since is a date like 2026-11-30.");
+      return { dir, shared: isShared(dir), projects: briefOf(dir, { project: flags.project || null, since: flags.since, limit: flags.limit }) };
+    }
     case "goals":
       return { dir, file: path.join(dir, GOALS), goals: readGoals(dir) };
     case "plan": {
@@ -171,6 +287,7 @@ export async function run(argv, { env = process.env, fetchFn = fetch } = {}) {
       if (c.problem) bad(c.problem);
       const p = e.post && typeof e.post === "object" ? e.post : {};
       const entry = { ...p, ...e, ...c, kind: e.kind || (p.kind === "article" ? "article" : c.kind) || p.kind, handle: c.handle || e.handle || p.handle };
+      if (isShared(dir) && project && !e.projects && !(Array.isArray(e.goals) && e.goals.some((g) => String(g).includes("/")))) entry.projects = [project];
       delete entry.post;
       try {
         return { dir, ...saveItem(dir, entry) };
@@ -183,14 +300,15 @@ export async function run(argv, { env = process.env, fetchFn = fetch } = {}) {
     case "list": {
       if (verb === "find" && !rest.length && !flags.tag && !flags.goal) bad("find needs words, --tag or --goal.");
       if (flags.since && !/^\d{4}-\d{2}-\d{2}$/.test(flags.since)) bad("--since is a date like 2026-11-30.");
-      const items = findItems(dir, { query: rest.join(" "), tag: flags.tag, goal: flags.goal, source: flags.source, kind: flags.kind, since: flags.since, status: flags.status, stage: flags.stage, limit: flags.limit || (verb === "list" ? 50 : 20) });
-      return { dir, total: readItems(dir).length, count: items.length, items };
+      const p = isShared(dir) ? project : null;
+      const items = findItems(dir, { query: rest.join(" "), tag: flags.tag, goal: flags.goal, source: flags.source, kind: flags.kind, since: flags.since, status: flags.status, stage: flags.stage, project: p, limit: flags.limit || (verb === "list" ? 50 : 20) });
+      return { dir, ...(p ? { project: p } : {}), total: readItems(dir).length, count: items.length, items };
     }
     case "mark": {
       if (rest.length !== 1) bad("mark takes one link: its url, its file, or part of its file name.");
       if (!flags.stage) bad(`mark needs --stage, one of: ${STAGES.join(", ")}.`);
       try {
-        return { dir, ...markItem(dir, rest[0], { stage: flags.stage, to: flags.to }) };
+        return { dir, ...markItem(dir, rest[0], { stage: flags.stage, to: flags.to, project: isShared(dir) ? project : null }) };
       } catch (err) {
         bad(err.message);
       }

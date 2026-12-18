@@ -66,25 +66,46 @@ export function classify(raw) {
 }
 
 /**
- * The ways to read a link without an account, best first. Each is one address and the parser for what comes back.
- * `thirdParty` marks a reader that is not run by the site itself.
+ * The ways to read a link, best first. Each is one address and the parser for what comes back. `where` says what
+ * can open it: `network` (any machine whose network reaches the site, which cloud sandboxes usually do not),
+ * `firecrawl` (the Firecrawl connector's scrape tool, from the cloud, no account: public posts and pages only) or
+ * `mac` (the built-in browser on the owner's Mac, where the owner is signed in: X Articles, and anything behind a
+ * sign-in). `thirdParty` marks a reader that is not run by the site itself; `signedIn` a route that may use the
+ * owner's own sign-in.
  */
 export function routes(c, { thirdParty = true } = {}) {
+  const firecrawl = { name: "firecrawl", url: c.url, parse: "firecrawl", thirdParty: true, where: "firecrawl" };
+  const mac = (url) => ({ name: "mac-browser", url, parse: "page", thirdParty: false, browserOnly: true, where: "mac", signedIn: true });
   if (c.source === "x" && c.id) {
-    const r = [{ name: "x-syndication", url: `https://cdn.syndication.twimg.com/tweet-result?id=${c.id}&token=${syndicationToken(c.id)}&lang=en`, parse: "x-syndication", thirdParty: false }];
-    if (thirdParty) r.push({ name: "x-fxtwitter", url: `https://api.fxtwitter.com/${c.handle || "i"}/status/${c.id}`, parse: "x-fxtwitter", thirdParty: true });
-    if (c.kind === "article") r.reverse(); // only the third-party reader returns an article in full
-    r.push({ name: "x-page", url: c.kind === "article" && c.handle ? `https://x.com/${c.handle}/article/${c.id}` : c.url, parse: "page", thirdParty: false, browserOnly: true });
+    if (c.kind === "article") {
+      // X Articles do not read reliably signed out: the owner's signed-in browser first, then the readers that may.
+      const r = [mac(c.handle ? `https://x.com/${c.handle}/article/${c.id}` : c.url)];
+      if (thirdParty) r.push({ name: "x-fxtwitter", url: `https://api.fxtwitter.com/${c.handle || "i"}/status/${c.id}`, parse: "x-fxtwitter", thirdParty: true, where: "network" });
+      r.push({ name: "x-syndication", url: `https://cdn.syndication.twimg.com/tweet-result?id=${c.id}&token=${syndicationToken(c.id)}&lang=en`, parse: "x-syndication", thirdParty: false, where: "network" });
+      return r;
+    }
+    const r = [{ name: "x-syndication", url: `https://cdn.syndication.twimg.com/tweet-result?id=${c.id}&token=${syndicationToken(c.id)}&lang=en`, parse: "x-syndication", thirdParty: false, where: "network" }];
+    if (thirdParty) r.push({ name: "x-fxtwitter", url: `https://api.fxtwitter.com/${c.handle || "i"}/status/${c.id}`, parse: "x-fxtwitter", thirdParty: true, where: "network" });
+    if (thirdParty) r.push(firecrawl);
+    r.push(mac(c.url));
     return r;
   }
   if (c.source === "linkedin" && c.urn) {
-    return [
-      { name: "linkedin-embed", url: `https://www.linkedin.com/embed/feed/update/${c.urn}`, parse: "linkedin", thirdParty: false },
-      { name: "linkedin-page", url: c.page || c.url, parse: "linkedin", thirdParty: false },
+    const r = [
+      { name: "linkedin-embed", url: `https://www.linkedin.com/embed/feed/update/${c.urn}`, parse: "linkedin", thirdParty: false, where: "network" },
+      { name: "linkedin-page", url: c.page || c.url, parse: "linkedin", thirdParty: false, where: "network" },
     ];
+    if (thirdParty) r.push({ ...firecrawl, url: c.page || c.url });
+    r.push(mac(c.page || c.url));
+    return r;
   }
-  if (c.source === "x") return [{ name: "x-page", url: c.url, parse: "page", thirdParty: false, browserOnly: true }];
-  return [{ name: "page", url: c.url, parse: "page", thirdParty: false }];
+  if (c.source === "x") return [mac(c.url)];
+  if (c.source === "linkedin") {
+    // A /pulse/ article reads as a page; profiles and company pages need the owner signed in.
+    if (c.kind === "article") return [{ name: "page", url: c.url, parse: "page", thirdParty: false, where: "network" }, ...(thirdParty ? [firecrawl] : []), mac(c.url)];
+    return [mac(c.url)];
+  }
+  return [{ name: "page", url: c.url, parse: "page", thirdParty: false, where: "network" }, ...(thirdParty ? [firecrawl] : []), mac(c.url)];
 }
 
 /** True for an address the fetcher must never be pointed at: this computer or a private network. */

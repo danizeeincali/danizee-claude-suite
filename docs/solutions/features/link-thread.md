@@ -57,6 +57,28 @@ a sign-in wall; single posts and articles do not. X's embed endpoint returns onl
 - Threads: X's embed endpoint returns one post. A thread of several posts is filed post by post, or read from the page.
 - Not tried: a post that is private to signed-in people. The command files it as unread and asks the owner to sign in.
 
+## One library for every project (2026-12-18)
+
+The owner keeps several projects (Ezi HQ Product and Distribution, Personal Brand, My Mini Avatar), each with its own
+library, and pastes the same kind of links into all of them. The shared library puts every link in one place, read and
+filed by one Library project. Design choices:
+
+- **A git repository, not project files.** Claude projects cannot read each other's project files, but every project
+  can add the same repository. `.claude/links.json` names it; `libraryDir` then resolves to its checkout, so every
+  existing verb works unchanged on it. `sync` commits, pulls with rebase and pushes; when a sandbox refuses a push to
+  `main` it pushes a `links/<project>-<time>` branch and says so, rather than failing with the work stranded.
+- **Stages per project.** One post can be acted on in Distribution and still new in Product, so a shared library keeps
+  `stages: { project: { stage, went_to, on } }` and leaves the single `stage` to unshared libraries. `library.json`
+  (`{ "shared": true }`) is what switches the behaviour; without it nothing changes.
+- **Goals scoped by heading.** `## product` in goals.md turns `- onboarding: …` into `product/onboarding`, so the four
+  projects' goal lists can be pasted in as they are. A link's projects follow from its goals.
+- **Merge never touches the old library.** It copies, tags and scopes; a link already there gains the project and keeps
+  its text, and the old library's own "why" is kept as "Why it matters for <project>". Deleting the old one is the
+  owner's call.
+- **Readers by where they run.** Routes carry `where`: `network`, `firecrawl` (the connector's scrape, checked on an
+  x.com post from a cloud session with no login, 5 credits) or `mac` (the owner's signed-in built-in browser). X
+  Articles go to the Mac first: they do not read reliably signed out.
+
 ## Stages (2026-12-15)
 
 Projects kept re-planning from links that were already built, and two of them (Ezi HQ Distribution and Product) had

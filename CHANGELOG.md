@@ -4,6 +4,22 @@ Releases are version tags with a GitHub release; the suite is no longer publishe
 (npm stays at 4.1.0). Versions 4.2.0 to 4.5.0 were set in `package.json` but never published
 or tagged, so 4.6.0 is the first release after 4.1.0 and carries all of them.
 
+## Unreleased
+
+### Added
+- **One link library for every project.** Name a private git repository in a project's `.claude/links.json`
+  (`{ "repo": "owner/name", "project": "<name>" }`) and `/w-links` uses that shared library instead of the project's
+  own: links carry `projects`, goals are scoped `project/goal` (by `## <project>` headings in goals.md), and each
+  project keeps its own stage per link (`stages`), so `index.md` has a section per project. New verbs: `init --shared`,
+  `where`, `sync` (clone, commit, pull, push; a refused push goes to a `links/<project>-<time>` branch), `merge --from
+  <old library> --project <name> [--dry-run]` (moves a project's library in and never changes it) and `brief` (each
+  project's new links, for a morning brief). `--project` on every verb. A library without `library.json` behaves as
+  before.
+- **Readers by where they run.** Each route says `where` it opens: `network`, `firecrawl` (the Firecrawl connector,
+  from the cloud, no account; `parse --as firecrawl`) or `mac` (the built-in browser on the owner's Mac, signed in).
+  X Articles, LinkedIn profiles and anything behind a sign-in go to the Mac first. `fetch`'s exit-2 answer lists the
+  `firecrawl` and `mac` addresses and says which to try.
+
 ## 4.15.0 — 2026-12-18
 
 ### Added
