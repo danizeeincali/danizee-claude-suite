@@ -445,11 +445,22 @@ export function charsetOf(contentType, bytes) {
   return m ? m[1].toLowerCase() : null;
 }
 
+// windows-1252 for the bytes 0x80 to 0x9F. Node 20 decodes that charset (and its labels latin1, iso-8859-1, ascii)
+// as true Latin-1, so a euro sign comes out as the control character U+0080; later versions follow the standard.
+// The five bytes the charset leaves undefined map to themselves, so applying this to a correct decode changes nothing.
+const CP1252_HIGH = "\u20AC\u0081\u201A\u0192\u201E\u2026\u2020\u2021\u02C6\u2030\u0160\u2039\u0152\u008D\u017D\u008F"
+  + "\u0090\u2018\u2019\u201C\u201D\u2022\u2013\u2014\u02DC\u2122\u0161\u203A\u0153\u009D\u017E\u0178";
+export const cp1252Controls = (text) => text.replace(/[\u0080-\u009F]/g, (ch) => CP1252_HIGH[ch.charCodeAt(0) - 0x80]);
+
 // Bytes to text in the body's own charset; UTF-8 when it is not named or not known.
 export function decodeBody(bytes, contentType) {
   const label = charsetOf(contentType, bytes);
   if (label) {
-    try { return new TextDecoder(label, { fatal: false }).decode(bytes); } catch { /* unknown label: UTF-8 */ }
+    try {
+      const decoder = new TextDecoder(label, { fatal: false });
+      const text = decoder.decode(bytes);
+      return decoder.encoding === "windows-1252" ? cp1252Controls(text) : text;
+    } catch { /* unknown label: UTF-8 */ }
   }
   return new TextDecoder("utf-8", { fatal: false }).decode(bytes);
 }

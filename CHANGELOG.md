@@ -42,6 +42,12 @@ or tagged, so 4.6.0 is the first release after 4.1.0 and carries all of them.
   wake-up (`cli.js wake --fallback`) still runs in `acceptEdits`, so a run that needs worktrees or ruflo there has to
   allow them itself.
 
+### Fixed
+- **`/w-aeo` site readiness on Node 20.** A windows-1252 (or latin1, iso-8859-1) page was decoded with the bytes
+  0x80 to 0x9F left as control characters, so a euro sign or a curly quote was lost. Node 20 decodes that charset as
+  plain Latin-1; the decode is now repaired to the standard mapping. Found by the first run of the new `check` job,
+  which runs on Node 20.
+
 ## 4.14.0 — 2026-12-09
 
 ### Changed

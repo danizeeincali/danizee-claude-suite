@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import {
   CRAWLERS, BROWSER_UA, parseRobots, robotsAllows, robotsPatternMatches, visibleText, jsonLdTypes, canonicalOf, hasNoindex,
   hasPlainPrices, pageLinks, parseSitemap, sitemapAge, pickSample, pagePriority, registrableDomain, sameSite, isBlockedResponse,
-  normaliseDomain, checkSite, readinessReport, makeFetchGet, LIMITS,
+  normaliseDomain, checkSite, readinessReport, makeFetchGet, LIMITS, cp1252Controls,
 } from "../src/lib/aeo/readiness.js";
 import { makeFixtureGet } from "../src/lib/aeo/readiness-fixture.js";
 
@@ -683,6 +683,15 @@ test("makeFetchGet decodes a windows-1252 page by its Content-Type or its meta c
   }
   assert.match((await get("https://cs.test/equiv", { userAgent: "x" })).text, /£12/);
   assert.match((await get("https://cs.test/junk", { userAgent: "x" })).text, /\$5/, "an unknown label falls back to UTF-8");
+});
+
+test("a windows-1252 decode that left 0x80-0x9F as control characters (Node 20) is repaired; a correct one is unchanged", () => {
+  assert.equal(cp1252Controls("\u00a312 or \u00809 \u0093quoted\u0094 \u0096 it\u0092s"), "£12 or €9 “quoted” – it’s");
+  assert.equal(cp1252Controls("£12 or €9 “quoted”"), "£12 or €9 “quoted”");
+  assert.equal(cp1252Controls("\u0081\u008d\u008f\u0090\u009d"), "\u0081\u008d\u008f\u0090\u009d", "the five undefined bytes stay");
+  const all = cp1252Controls(Array.from({ length: 32 }, (_, i) => String.fromCharCode(0x80 + i)).join(""));
+  assert.equal(all[0], "€"); assert.equal(all[31], "Ÿ");
+  assert.equal(all.length, 32);
 });
 
 test("charset sniffing stays linear on a hostile 1 KB head", async () => {
