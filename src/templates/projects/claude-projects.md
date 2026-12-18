@@ -36,7 +36,9 @@ them unless the owner says so in their own words.
   about. Each link has a stage (new, planned, building, acted, set-aside) and where it went:
   a plan reads only the new links (`cli.js list --stage new`, or the New section of
   `links/index.md`), and the thread that ships work from a link marks it
-  (`cli.js mark <link> --stage acted --to "<PR>"`) when the PR merges.
+  (`cli.js mark <link> --stage acted --to "<PR>"`) when the PR merges. When
+  `.claude/links.json` names a repo, the library is shared by several projects: run
+  `cli.js sync` before reading and after writing, and stages are this project's own.
 
 When a thread needs a deploy, an app build, a bug logged or a link filed, it messages the
 coordinator (or that thread, when its work depends on it). It does not start a second deploy,

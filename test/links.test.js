@@ -40,11 +40,11 @@ describe("links: what a pasted link is", () => {
   it("knows an X Article by its post id, and an article-only address as a page for the browser", () => {
     const a = classify("https://x.com/ben/article/2115083713512091917");
     assert.deepEqual([a.url, a.kind, a.id], ["https://x.com/ben/status/2115083713512091917", "article", "2115083713512091917"]);
-    assert.deepEqual(routes(a).map((r) => r.name), ["x-fxtwitter", "x-syndication", "x-page"]);
-    assert.equal(routes(a).at(-1).url, "https://x.com/ben/article/2115083713512091917");
+    assert.deepEqual(routes(a).map((r) => r.name), ["mac-browser", "x-fxtwitter", "x-syndication"], "an X Article goes to the owner's signed-in Mac first");
+    assert.deepEqual([routes(a)[0].url, routes(a)[0].where, routes(a)[0].signedIn], ["https://x.com/ben/article/2115083713512091917", "mac", true]);
     const only = classify("https://x.com/i/article/2115078093488709632");
     assert.deepEqual([only.kind, only.id], ["article", null]);
-    assert.deepEqual(routes(only), [{ name: "x-page", url: "https://x.com/i/article/2115078093488709632", parse: "page", thirdParty: false, browserOnly: true }]);
+    assert.deepEqual(routes(only), [{ name: "mac-browser", url: "https://x.com/i/article/2115078093488709632", parse: "page", thirdParty: false, browserOnly: true, where: "mac", signedIn: true }]);
   });
 
   it("reads a LinkedIn post id from every share form and keeps the post page as a second way in", () => {
@@ -52,14 +52,16 @@ describe("links: what a pasted link is", () => {
     for (const u of forms) assert.equal(classify(u).url, "https://www.linkedin.com/feed/update/urn:li:activity:7531039017946009600", u);
     const c = classify(forms[0]);
     assert.equal(c.handle, "acme");
-    assert.deepEqual(routes(c).map((r) => r.url), ["https://www.linkedin.com/embed/feed/update/urn:li:activity:7531039017946009600", "https://www.linkedin.com/posts/acme_a-talk-activity-7531039017946009600-asdc"]);
+    assert.deepEqual(routes(c).filter((r) => r.where === "network").map((r) => r.url), ["https://www.linkedin.com/embed/feed/update/urn:li:activity:7531039017946009600", "https://www.linkedin.com/posts/acme_a-talk-activity-7531039017946009600-asdc"]);
+    assert.deepEqual(routes(c).map((r) => r.where), ["network", "network", "firecrawl", "mac"], "a public post can be read from the cloud by Firecrawl before the Mac");
     assert.equal(classify("https://www.linkedin.com/posts/x_y-ugcPost-7531039017946009600-ab").urn, "urn:li:ugcPost:7531039017946009600");
   });
 
   it("treats LinkedIn articles and web pages as articles read at their own address, without tracking", () => {
     const p = classify("https://www.linkedin.com/pulse/system-design-ai-agents-someone-enjsc/?trackingId=abc");
     assert.deepEqual([p.url, p.source, p.kind], ["https://www.linkedin.com/pulse/system-design-ai-agents-someone-enjsc", "linkedin", "article"]);
-    assert.deepEqual(routes(p), [{ name: "page", url: p.url, parse: "page", thirdParty: false }]);
+    assert.deepEqual(routes(p).map((r) => [r.name, r.url, r.where]), [["page", p.url, "network"], ["firecrawl", p.url, "firecrawl"], ["mac-browser", p.url, "mac"]]);
+    assert.deepEqual(routes(classify("https://www.linkedin.com/in/someone")).map((r) => r.where), ["mac"], "a profile needs the owner signed in");
     const w = classify("http://www.example.com/a/b/?utm_source=x&id=3&fbclid=q#frag");
     assert.deepEqual([w.url, w.source, w.kind], ["https://example.com/a/b?id=3", "web", "article"]);
   });
@@ -70,7 +72,8 @@ describe("links: what a pasted link is", () => {
   });
 
   it("leaves the third-party reader out when asked, and computes X's embed token", () => {
-    assert.deepEqual(routes(classify("https://x.com/jack/status/20"), { thirdParty: false }).map((r) => r.name), ["x-syndication", "x-page"]);
+    assert.deepEqual(routes(classify("https://x.com/jack/status/20"), { thirdParty: false }).map((r) => r.name), ["x-syndication", "mac-browser"]);
+    assert.deepEqual(routes(classify("https://x.com/jack/status/20")).map((r) => r.name), ["x-syndication", "x-fxtwitter", "firecrawl", "mac-browser"]);
     assert.equal(syndicationToken("20"), ((20 / 1e15) * Math.PI).toString(36).replace(/(0+|\.)/g, ""));
     assert.match(routes(classify("https://x.com/jack/status/20"))[0].url, /^https:\/\/cdn\.syndication\.twimg\.com\/tweet-result\?id=20&token=[a-z0-9]+&lang=en$/);
   });
@@ -256,13 +259,16 @@ describe("links: fetch without a browser", () => {
     const r = await fetchLink("https://www.linkedin.com/posts/acme_a-activity-7531039017946009600-ab", { fetchFn: async (u) => (u.includes("/embed/") ? res("", { status: 999 }) : Promise.reject(Object.assign(new TypeError("fetch failed"), { cause: { code: "ENOTFOUND" } }))) });
     assert.equal(r.ok, false);
     assert.deepEqual(r.tried, [{ route: "linkedin-embed", ok: false, error: "HTTP 999" }, { route: "linkedin-page", ok: false, error: "fetch failed (ENOTFOUND)" }]);
-    assert.deepEqual(r.browser.map((b) => b.name), ["linkedin-embed", "linkedin-page"]);
+    assert.deepEqual(r.browser.map((b) => b.name), ["linkedin-embed", "linkedin-page", "firecrawl", "mac-browser"]);
+    assert.deepEqual([r.firecrawl.length, r.mac.length, r.firecrawl[0].parse], [1, 1, "firecrawl"]);
+    assert.match(r.next, /Firecrawl/);
   });
 
   it("never asks the network for a page only a browser can render", async () => {
     let calls = 0;
     const r = await fetchLink("https://x.com/i/article/2115078093488709632", { fetchFn: async () => (calls++, res("")) });
-    assert.deepEqual([r.ok, calls, r.browser[0].name], [false, 0, "x-page"]);
+    assert.deepEqual([r.ok, calls, r.browser[0].name], [false, 0, "mac-browser"]);
+    assert.match(r.next, /owner's Mac/);
   });
 
   it("follows a redirect but never to a private address or to plain http", async () => {
@@ -328,7 +334,7 @@ describe("links: the command line", () => {
   });
 
   it("run() reports a fetch that needs the browser as a refusal carrying the plan", async () => {
-    await assert.rejects(run(["fetch", "https://x.com/ada/status/20", "--dir", dir], { fetchFn: async () => { throw new TypeError("fetch failed"); } }), (e) => e.code === 2 && e.data.ok === false && e.data.browser.length === 3);
+    await assert.rejects(run(["fetch", "https://x.com/ada/status/20", "--dir", dir], { fetchFn: async () => { throw new TypeError("fetch failed"); } }), (e) => e.code === 2 && e.data.ok === false && e.data.browser.length === 4 && e.data.firecrawl.length === 1);
   });
 });
 
