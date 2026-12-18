@@ -290,11 +290,14 @@ describe('triage review round 1 fixes', () => {
       (e) => e.code === 1 && /locked by another run|cannot lock/.test(e.message));
   }));
 
+  // The stale lock takes staleMs to break, which with the default wait (2 x staleMs) left the six writers 600 ms to take turns:
+  // too little on a busy two-core CI runner, where one then gave up with "locked by another run". The wait is the writers'
+  // patience, not what is under test, so it is generous here; every write still has to land and no lock file may be left.
   it('parallel writer processes keep every write, with a pre-aged stale lock, repeated 10 times', { timeout: 280000 }, async () => {
     const mod = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../src/lib/kit/triage.js');
     const child = `import { run } from ${JSON.stringify('file://' + mod)};
 const [dir, id] = process.argv.slice(1);
-await run(['visit', '--session', 's' + id, '--state', 'st.json'], { cwd: dir, lockOpts: { staleMs: 600 }, stdin: async () => JSON.stringify({ enabled: ['r1'], violations: [{ scope: 'p' + id, rule: 'r1', source: 'auto', element: 'e' }] }) });`;
+await run(['visit', '--session', 's' + id, '--state', 'st.json'], { cwd: dir, lockOpts: { staleMs: 600, waitMs: 20000 }, stdin: async () => JSON.stringify({ enabled: ['r1'], violations: [{ scope: 'p' + id, rule: 'r1', source: 'auto', element: 'e' }] }) });`;
     for (let round = 0; round < 10; round++) {
       await withDir(async (dir) => {
         const lock = path.join(dir, 'st.json.lock');
