@@ -24,6 +24,20 @@ function deepMerge(target, source) {
 }
 
 /**
+ * Allow rules earlier versions installed and `update` now takes out. A specific allow rule skips
+ * auto mode's classifier: the npx rules ran whatever version the registry served that day, and
+ * `git worktree:*` also matched `git worktree remove --force`, which discards uncommitted work.
+ * Auto mode approves the safe uses of these on its own. Each rule is taken out once and recorded
+ * in `danizee-suite.retiredAllowRules`, so a project that puts one back on purpose (a headless
+ * wake-up that needs worktrees, say) keeps it on later updates.
+ */
+export const RETIRED_ALLOW_RULES = Object.freeze([
+  'Bash(npx claude-flow:*)',
+  'Bash(npx ruflo:*)',
+  'Bash(git worktree:*)'
+]);
+
+/**
  * Get default suite settings
  */
 export function getDefaultSettings() {
@@ -46,8 +60,9 @@ export function getDefaultSettings() {
     },
     permissions: {
       allow: [
-        'Bash(npx claude-flow:*)',
-        'Bash(git worktree:*)',
+        // Only the suite's own helper CLIs are allowed here. An allow rule runs without auto mode's
+        // classifier seeing the command, so it is kept for local, reviewed code a loop calls many
+        // times, and never for a command that fetches code or can discard work (RETIRED_ALLOW_RULES).
         // The marathon loop calls its helper CLI dozens of times unattended; a prompt would stall it.
         'Bash(node .claude/helpers/marathon/cli.js:*)',
         // /w-bbs drives its helper CLI step by step; a prompt per verb would stall the run.
@@ -216,11 +231,21 @@ export async function mergeSettings(claudeDir, options = {}) {
   // Permission lists are a union, never a replacement: a project's own allow/deny entries
   // (e.g. the test command a headless marathon wake-up needs) must survive every update.
   merged.permissions = merged.permissions || {};
+  // The one exception is a retired suite rule, taken out the first time an update sees it.
+  const alreadyRetired = existing['danizee-suite']?.retiredAllowRules || [];
+  const retiring = RETIRED_ALLOW_RULES.filter(r => !alreadyRetired.includes(r));
+  const removed = [];
   for (const list of ['allow', 'deny']) {
-    const user = existing.permissions?.[list] || [];
+    let user = existing.permissions?.[list] || [];
+    if (list === 'allow') {
+      removed.push(...user.filter(r => retiring.includes(r)));
+      user = user.filter(r => !retiring.includes(r));
+    }
     const ours = defaultSettings.permissions?.[list] || [];
     if (user.length || ours.length) merged.permissions[list] = [...new Set([...user, ...ours])];
   }
+  merged['danizee-suite'].retiredAllowRules = [...RETIRED_ALLOW_RULES];
+  if (typeof options.onRetiredAllowRules === 'function' && removed.length) options.onRetiredAllowRules(removed);
 
   // The cache TTL is the owner's call once made: keep a value they set ("5m" included).
   if (existing.subagentPromptCacheTtl !== undefined) {
@@ -284,6 +309,7 @@ export function validateSettings(settings) {
 }
 
 export default {
+  RETIRED_ALLOW_RULES,
   getDefaultSettings,
   getPluginSettings,
   readSettings,

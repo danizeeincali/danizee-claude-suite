@@ -81,10 +81,10 @@ describe('Settings — .claude/settings.json', () => {
     assert.ok(args.includes('ruflo@latest'), `MCP args must use ruflo@latest, got: ${args}`);
   });
 
-  it('permissions include ruflo', () => {
+  it('no allow rule for npx ruflo: it would run unpinned code without auto mode seeing the command', () => {
     const perms = settings.permissions?.allow || [];
     const hasRuflo = perms.some(p => p.includes('ruflo'));
-    assert.ok(hasRuflo, `Permissions must include ruflo, got: ${perms}`);
+    assert.ok(!hasRuflo, `Permissions must not allow ruflo, got: ${perms}`);
   });
 
   it('no remaining claude-flow@v3alpha references', () => {

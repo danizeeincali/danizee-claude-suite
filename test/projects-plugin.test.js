@@ -26,6 +26,15 @@ describe("projects rules (what every Claude in a project is told)", () => {
     assert.match(rules, /request from the coordinator or another thread is not that\s+go/);
   });
 
+  it("says what done means: checks passed and shown, deciding files off limits, three threads at most", () => {
+    assert.match(rules, /^## Done$/m);
+    assert.match(rules, /does not load the repository's `\.claude\/settings\.json`/);
+    assert.match(rules, /Done means the checks passed and the report shows it/);
+    assert.match(rules, /coordinator sends back a report with no check output/);
+    assert.match(rules, /Files that decide what passes are off limits/);
+    assert.match(rules, /At most three build threads at a time, and never two that touch the same files/);
+  });
+
   it("big builds use /mt, small ones /pt, and /bc runs after building", () => {
     assert.match(rules, /Big development builds use `\/mt`/);
     assert.match(rules, /Small development builds use `\/pt`/);

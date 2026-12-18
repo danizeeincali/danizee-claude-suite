@@ -134,6 +134,29 @@ function git(args, cwd) {
   catch { return ''; }
 }
 
+/** Most of REVIEW.md a brief carries; the owner's file is meant to be short. */
+const REVIEW_MD_MAX = 8000;
+
+/**
+ * The owner's REVIEW.md as merged on the default branch, never the copy in the work tree: a change
+ * under review must not be able to edit the rules it is judged by. The default branch is the
+ * remote's (origin/HEAD, else origin/main or origin/master); a repository with no remote uses its
+ * local main or master. No such branch or no such file is no instructions, never an error.
+ */
+function ownersReviewMd(cwd) {
+  const remoteHead = git(['symbolic-ref', '--quiet', '--short', 'refs/remotes/origin/HEAD'], cwd);
+  const hasRemote = git(['remote'], cwd) !== '';
+  const candidates = hasRemote ? [remoteHead, 'origin/main', 'origin/master'] : ['main', 'master'];
+  for (const ref of candidates.filter(Boolean)) {
+    if (!git(['rev-parse', '--verify', '--quiet', `${ref}^{commit}`], cwd)) continue;
+    const text = git(['show', `${ref}:REVIEW.md`], cwd);
+    if (!text) return { text: '', from: ref };
+    const cut = text.length > REVIEW_MD_MAX;
+    return { text: cut ? `${text.slice(0, REVIEW_MD_MAX)}\n\n[REVIEW.md cut at ${REVIEW_MD_MAX} characters]` : text, from: ref };
+  }
+  return { text: '', from: '' };
+}
+
 /** Strict git: throws CliExit with git's own message. Used wherever an empty answer would pass a gate. */
 function gitStrict(args, cwd) {
   try { return execFileSync('git', args, { cwd, encoding: 'utf-8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: GIT_MAX_BUFFER }); }
@@ -814,9 +837,12 @@ async function verbReviewBrief(projectDir, flags) {
   diff = second.text;
   const redacted = first.count + second.count;
   const redactNote = (first.active ? `Redacted ${redacted} secret value${redacted === 1 ? '' : 's'} from the diff (.claude/kit/secrets).` : null);
+  const owners = ownersReviewMd(cwd);
+  const ownersText = owners.text ? (await redactForModel(projectDir, owners.text)).text : '';
   const brief = renderBrief({
     stream, round, angle, severityMd, diff,
-    tolerance: g.finishLine.tolerance || {}, categories: g.config.review.categories
+    tolerance: g.finishLine.tolerance || {}, categories: g.config.review.categories,
+    reviewMd: ownersText, reviewMdFrom: owners.from
   });
   const scope = `Scope: diff since ${why} (${range}, HEAD = ${head}) in ${path.relative(projectDir, cwd) || '.'}. Lock files and generated assets are excluded from the inline diff and listed separately. Record the review with commit=${head.slice(0, 7)}.\n` +
     (anglesMd ? `\nFull angle list: ${path.relative(projectDir, path.join(kit, 'angles.md'))}\n` : '') +

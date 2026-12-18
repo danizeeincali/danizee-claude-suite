@@ -105,7 +105,12 @@ export class DaniZeeSuiteInstaller {
     await mergeSettings(this.claudeDir, {
       force: this.force,
       targetDir: this.targetDir,
-      hooks: mergeHooks(marathon.getHookEntries(), bc.getHookEntries())
+      hooks: mergeHooks(marathon.getHookEntries(), bc.getHookEntries()),
+      onRetiredAllowRules: (rules) => {
+        console.log(`Removed ${rules.length === 1 ? 'an allow rule' : 'allow rules'} from .claude/settings.json: ${rules.join(', ')}. `
+          + 'An allow rule skips auto mode\'s check of the command; auto mode still approves the safe uses. '
+          + 'Put a rule back by hand if a headless wake-up needs it, and later updates will leave it.');
+      }
     });
 
     // Generate WORKFLOW-SHORTCUTS.md
