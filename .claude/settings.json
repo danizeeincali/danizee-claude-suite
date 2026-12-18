@@ -22,8 +22,6 @@
   },
   "permissions": {
     "allow": [
-      "Bash(npx ruflo:*)",
-      "Bash(git worktree:*)",
       "Read(docs/solutions/**)",
       "Write(docs/solutions/**)",
       "Bash(node .claude/helpers/marathon/cli.js:*)",

@@ -35,6 +35,10 @@ Worth fixing, does not change what the code does for anyone:
 - a test that passes but asserts less than it could
 - documentation drift that does not mislead
 
+Style and naming findings are nits. Report five at most, the ones most worth fixing: each
+reported nit costs a fix, a commit and another look, and a long list of them keeps a review
+going round after round.
+
 ## Not a finding
 
 - A matter of taste with no spec or rule behind it.

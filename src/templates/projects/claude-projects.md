@@ -54,6 +54,28 @@ build, bug or link thread.
 - **After building, run `/bc`** (`/w-background-compound`): every finished build, fix or PR's
   work, once its tests are green. It writes the lessons down and leaves a handoff.
 
+## Done
+
+A cloud thread does not load the repository's `.claude/settings.json`, so its hooks and deny
+rules do not apply there. These rules and the checks on the pull request are what hold, which
+is why "done" is written down here.
+
+- **Done means the checks passed and the report shows it.** When the repository has
+  `scripts/check.sh`, a build thread runs it on the finished change, and follows the
+  repository's `verify` skill when it has one. The reply that reports the work includes the
+  end of the output, because the owner was not there to see it. A repository with neither
+  names its test command in `project-threads.md`, and the same holds for that command.
+- **The coordinator sends back a report with no check output.** "Tests pass" with nothing
+  shown is not a result; the thread runs the check and reports again.
+- **Files that decide what passes are off limits**: `scripts/check.sh`, the CI workflows,
+  `REVIEW.md`, CODEOWNERS and acceptance tests the owner approved. A thread whose task is one
+  of those files changes it; any other thread leaves them alone. If one looks wrong, or the
+  thread cannot reach something it needs, it stops and says what is blocking it instead of
+  working around it, because a check edited to pass tells the owner nothing.
+- **At most three build threads at a time, and never two that touch the same files.** Every
+  thread is a full session, and two threads in the same files end in a merge conflict that
+  costs more than waiting. Work that needs an earlier thread's change waits for its merge.
+
 ## Pushing
 
 - Pushing is allowed. Push the thread's own work branch (the `claude/...` branch the session

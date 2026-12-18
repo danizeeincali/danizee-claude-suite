@@ -17,6 +17,36 @@ or tagged, so 4.6.0 is the first release after 4.1.0 and carries all of them.
   `{ link, stage, to }` marks. Until folded, `acted/` is still read and counts as acted.
 - `/w-links` and the Claude projects rules say who marks a link: a plan marks `planned`, a building thread `building`,
   and the thread whose PR merges marks it `acted` with the PR.
+- **One check script, run on every pull request.** `scripts/check.sh` installs dependencies when they are missing,
+  checks the installed command files against their source and runs the tests, runs every check even after a failure,
+  and ends with a list of what failed. `.github/workflows/check.yml` runs it on every pull request (one job on
+  Node 20, no secrets, no condition). This brings back CI on pull requests, which 4.7.0 removed: sessions now open
+  PRs nobody watched being built, so the same check has to run on each one. Requiring the `check` job on `main` is a
+  repository setting and is not part of this change.
+- **"Done" in the Claude projects rules.** A build thread is done when `scripts/check.sh` (or the project's named
+  test command) passed on the finished change and its report shows the output; the coordinator sends back a report
+  without it. Files that decide what passes are off limits unless they are the task, and at most three build threads
+  run at once, never two in the same files. Cloud threads do not load a repository's hooks or deny rules, so these
+  rules and the PR checks are what hold there.
+- **Review briefs read `REVIEW.md` and cap nits.** `cli.js review-brief` adds the owner's `REVIEW.md` as merged on the
+  default branch (the remote's when there is one), never the copy in the work tree, so a change cannot edit the rules
+  it is judged by. Style and naming findings are capped at five per review, a claim about behaviour needs its file
+  and line, and a problem that is one case of a pattern is reported as a pattern.
+
+### Changed
+- **The suite no longer installs allow rules for `npx` or `git worktree`.** An allow rule runs without auto mode's
+  classifier seeing the command: `Bash(npx ruflo:*)` and `Bash(npx claude-flow:*)` ran whatever the registry served
+  that day, and `Bash(git worktree:*)` also matched `git worktree remove --force`. `init` now allows only the suite's
+  own helper CLIs and the solutions folder. `update` takes the three rules out of a project once, says so, and
+  records it in `danizee-suite.retiredAllowRules`; a rule put back by hand after that is left alone. The headless
+  wake-up (`cli.js wake --fallback`) still runs in `acceptEdits`, so a run that needs worktrees or ruflo there has to
+  allow them itself.
+
+### Fixed
+- **`/w-aeo` site readiness on Node 20.** A windows-1252 (or latin1, iso-8859-1) page was decoded with the bytes
+  0x80 to 0x9F left as control characters, so a euro sign or a curly quote was lost. Node 20 decodes that charset as
+  plain Latin-1; the decode is now repaired to the standard mapping. Found by the first run of the new `check` job,
+  which runs on Node 20.
 
 ## 4.14.0 — 2026-12-09
 

@@ -11,6 +11,9 @@ import { normalizeFinding } from './findings.js';
  * Round 1 is usually the only round (one completion review per stream), so its angle is the
  * whole finished change; the narrower angles are for the rounds after an over round.
  */
+/** Most style-and-naming findings one review reports. Past this a review round feeds the next one. */
+export const NIT_CAP = 5;
+
 export const DEFAULT_ANGLES = [
   'the finished change as a whole: correctness, failure paths and safety',
   'one input method at a time',
@@ -44,7 +47,7 @@ function fenceFor(text) {
 /**
  * Render the brief handed to a fresh-context reviewer.
  */
-export function renderBrief({ stream, round, angle, severityMd, diff, tolerance, categories = [] }) {
+export function renderBrief({ stream, round, angle, severityMd, diff, tolerance, categories = [], reviewMd = '', reviewMdFrom = '' }) {
   const limits = tolerance ?? {};
   const tol = SEVERITIES.map(sev => (
     limits[sev] != null ? `- ${sev}: at most ${limits[sev]} in this round` : `- ${sev}: no limit`
@@ -53,6 +56,20 @@ export function renderBrief({ stream, round, angle, severityMd, diff, tolerance,
     tol.push(`- passes in a row needed: ${limits.passes_in_a_row}`);
   }
   const fence = fenceFor(diff ?? '');
+  // The owner's own review instructions, read from the default branch so a change cannot edit
+  // the rules it is judged by. They say what matters here; severity and output stay as below.
+  const owners = String(reviewMd ?? '').trim();
+  const ownersFence = fenceFor(owners);
+  const ownersSection = owners ? [
+    '## What matters in this repository',
+    '',
+    `The owner's review instructions (REVIEW.md${reviewMdFrom ? ` on ${reviewMdFrom}` : ''}). Follow them for what to look at, what to skip and what counts as serious here. The severity names, the tolerance and the output format in this brief still apply.`,
+    '',
+    `${ownersFence}markdown`,
+    owners,
+    ownersFence,
+    ''
+  ] : [];
 
   return [
     `# Review brief — ${stream}`,
@@ -68,6 +85,7 @@ export function renderBrief({ stream, round, angle, severityMd, diff, tolerance,
     '',
     'Grade each finding against these definitions: neither inflate nor deflate severity to move the gate.',
     '',
+    ...ownersSection,
     '## Tolerance',
     '',
     "Pass or over is computed from this round's counts: the findings you report below. The review passes only when each count stays within these limits:",
@@ -80,7 +98,9 @@ export function renderBrief({ stream, round, angle, severityMd, diff, tolerance,
     '',
     '## Rules',
     '',
-    '- Report only problems you can point to in the diff; cite file and line.',
+    '- Report only problems you can point to in the diff; cite file and line. A claim about what the code does needs the file and line that shows it.',
+    `- Style and naming are low. Report at most ${NIT_CAP} of those, the ones most worth fixing: every reported nit costs a fix, a commit and another look.`,
+    '- When a problem is one case of a pattern, say so in the detail, so every case gets fixed and not only the one you cite.',
     '- Do not suggest edits that weaken tests: never weaken an assertion, delete a test or loosen a property to make a finding go away.',
     '- Do not re-report anything that is already fixed or outside this diff.',
     '',
