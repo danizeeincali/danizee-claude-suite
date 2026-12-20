@@ -30,7 +30,7 @@ export const DEFAULT_CONFIG = {
     backend: 'agent',
     scope: 'diff-since-clean',
     reviewers_per_round: 1,
-    categories: ['correctness', 'security', 'accessibility', 'performance', 'facts', 'test-quality', 'process', 'docs', 'other']
+    categories: ['correctness', 'security', 'accessibility', 'performance', 'facts', 'test-quality', 'process', 'docs', 'unbacked-confirmation', 'wide-gate', 'other']
   },
   // Timed runs (/w-marathon-times, /w-bug-hunt): the deadline is the stop condition. The last
   // wrap_up_pct of the run (clamped to [min, max] minutes) starts nothing new. timezone is used

@@ -54,6 +54,8 @@ Exit 3 from `diff-range` means an empty range: report "no change to review", nev
 
 ### ✅ VERIFICATION CHECKPOINT — tests once
 
+**📏 FIX-RULE CHECK:** the fix names the rule it changes and passes the Verification section of `.claude/helpers/kit/playbooks/fix-the-rule.md`; for a finding listed in `REPEATS.md` that check blocks.
+
 Run the project's tests (and the build, if there is one) once on the finished change and read the result. A green run is not repeated. Fix what fails and run again; after three rounds on the same failure, stop and tell the user what blocks.
 
 ### 🔒 CLOSING STEP: Scrub and receipt

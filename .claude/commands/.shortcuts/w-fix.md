@@ -16,11 +16,13 @@ Find the root cause, make the smallest change that fixes it, and prove it with a
 UI work: screenshot the page before and after with agent-browser (`npx playwright install` if it is missing).
 
 1. Read past lessons, search memory (`/w-search`) for similar bugs, and optionally search the Pi Brain.
-2. Investigate: name the root cause with its evidence and the files and lines involved; check callers of any symbol you will change or remove.
+2. Investigate: name the root cause with its evidence and the files and lines involved; name the rule underneath that let it happen; check callers of any symbol you will change or remove.
 3. Fix, run the tests the change needs (test plan below), pass the auto-fix gate and the lens check.
 4. Compound the pattern.
 
 ### ⛔ CHECKPOINT 0: Search
+
+**🔁 REPEATS:** read the Search section of `.claude/helpers/kit/playbooks/fix-the-rule.md`: the project's `REPEATS.md` lists findings that came back after an earlier fix. One this task touches gets a rule fix, never a wording fix.
 
 **🪞 LESSONS FROM EARLIER RUNS (advisory):** Before the first search, read what past sessions learned. This workflow's lessons all use the fixed role `fixer` (never another word, so near duplicates are caught):
 ```bash
@@ -74,6 +76,8 @@ Carry each symbol's callers, `floor`, `reasons` and `sentences` forward to the l
 
 ### ⛔ CHECKPOINT 2: Fix Applied
 
+**📏 NAME THE RULE:** before the fix, follow the Fix section of `.claude/helpers/kit/playbooks/fix-the-rule.md`: the rule or stored state the fix changes, a test on that rule written first and seen failing, and an expectation counted per anonymous ID.
+
 **🧪 TEST PLAN (advisory):** Each time the fix's tests run (after the fix, and again whenever you rerun them), first plan which tests to run from what changed. Shell variables do not persist between Bash calls: run `mktemp -d` once and read the printed directory, then generate `<printed dir>/test-map.json` (the test map `{"targets":[{"id":"<test file>","files":["<source files it covers>"]}]}`) mechanically with the kit, never by hand: `node .claude/helpers/kit/cli.js test-plan --scan > <printed dir>/test-map.json` (it maps each test file under `test/` and `test/reach/` of the current directory to the local files it imports or starts; never run a `scripts/ci-step.js` of the project). If the scan exits non-zero or prints an empty `targets` list, the project has no test files the kit can map: skip the plan and run the full suite. Write the changed paths, one per line, to `<printed dir>/changed.txt` (from the project folder, the directory the scan ran in, so the paths share the scan's base: `{ git diff --name-only --relative HEAD; git ls-files --others --exclude-standard; } > <printed dir>/changed.txt`, which also lists the new untracked files), and put the literal directory in the block (`<printed dir>` is a placeholder: write the printed one in its place; the block refuses to run until you do):
 ```bash
 P='<printed dir>'; if [ ! -d "$P" ]; then echo "P is still the placeholder or does not exist: put the directory mktemp -d printed in place of <printed dir>" >&2; (exit 1); elif [ ! -f .claude/helpers/kit/cli.js ]; then echo "kit not installed (.claude/helpers/kit/cli.js missing): test-plan skipped, advisory"; elif node .claude/helpers/kit/cli.js test-plan --scan > "$P/test-map.json" && grep -q '"id"' "$P/test-map.json"; then node .claude/helpers/kit/cli.js test-plan --in "$P/test-map.json" --changed "$P/changed.txt"; else echo "test map not built (scan failed or no test files): test-plan skipped, run the full suite"; fi
@@ -81,6 +85,8 @@ P='<printed dir>'; if [ ! -d "$P" ]; then echo "P is still the placeholder or do
 Exit 0: run every `plan` item, with its `reason` (direct-change, shared-component, flow, smoke); when `low_confidence` is true the plan already holds a smoke set, say why. Exit 1: invalid input, run the full suite instead. If the kit is not installed, say so in one line and run the tests you would have run. The workflow goes on.
 
 ### ✅ VERIFICATION CHECKPOINT — tests once, then the gates
+
+**📏 FIX-RULE CHECK (blocking for repeats):** run the Verification section of `.claude/helpers/kit/playbooks/fix-the-rule.md` on each fix (`fix-rule check --record`). Exit 2 means the fix is not accepted: a missing rule, test or expectation, or a finding from `REPEATS.md` fixed by wording alone. Put `Rule: <rule>` in the commit message.
 
 Run the project's tests (and the build, if there is one) once on the finished change and read the result. A green run is not repeated. Fix what fails and run again; after three rounds on the same failure, stop and tell the user what blocks.
 
@@ -103,6 +109,8 @@ How to read the results: each entry in `fired` (lenses) has a `name`, the `files
 Exit 3 from `diff-range` means an empty range: report "no change to review", never a failure and never "no lens applies"; the block sets its own status to 0 in that case. Exit 1 is wrong input or a broken state, including a git call that ran past the 60000 ms default (the message names it; rerun with `diff-range --timeout <ms>`): report it, never skip the step. Exit 2 is a refusal (the repository, a range over 32 MiB, or the verb itself): report it as printed and stop that step, never retry it. Exit 0 from `diff-range` can still leave files out: it writes a note to stderr for an untracked file over the size cap (`too_large`, named) and for untracked files over the count cap (`max_untracked`, a count only); name each skipped file in the findings, say it was not analysed, and treat every result as a floor. If `diff-range` itself fails the step prints "diff-range failed" and the verb does not run; if the temp file cannot be made it prints "mktemp failed": report that the change was not analysed, never "nothing found". Any other non-zero exit (for example 127, or a signal) is a failure of that step: report it, never read it as nothing found.
 
 ### ⛔ CHECKPOINT 3: Compound
+
+**🔁 REPEATS:** a finding that came back after an earlier fix (a past commit, a solution doc or memory showed it was fixed before) joins the list, as the Compound section of `.claude/helpers/kit/playbooks/fix-the-rule.md` says (`repeats add --from rows`).
 
 Store the lessons (memory key and solution doc as under Compounds below).
 

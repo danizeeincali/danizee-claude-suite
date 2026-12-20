@@ -17,6 +17,9 @@ Add a rule the second time something goes wrong.
   those numbers.
 - Findings are rows with a severity and a category. The write-up is generated from the rows,
   never retyped. A category seen in two reviews becomes a test, a scan, a fixture or a rule.
+- Fix the rule, not the wording. Every fix names the rule or stored state it changes, with a test on
+  that rule (`.claude/helpers/kit/playbooks/fix-the-rule.md`). A finding that comes back joins
+  `REPEATS.md` and is a rule problem: its next fix never changes only what the product says.
 
 ## Process
 

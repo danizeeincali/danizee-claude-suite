@@ -20,6 +20,8 @@ Natural language workflows that **compound knowledge** - each task makes future 
 
 Each workflow states a goal, the reasons behind its few fixed orders (tests before the build, a confirmed cause before the fix, scrub before a commit), and what done looks like. Helper agents are available where they pay (independent parallel parts, a fresh context for a big read) and never required; a small job is done by the lead itself. A workflow asks you only where the next step needs your choice, runs the project's tests once on the finished work, and stores what it learned. Gates that need you (the Interview, the kickoff, a push or merge, a paid image) stop and ask.
 
+Every fix names the rule or stored state it changes, with a test on that rule, never only the wording. A finding that comes back after a fix goes on the project's \`REPEATS.md\`, and its next fix must change a rule.
+
 ---
 
 ## How It Works

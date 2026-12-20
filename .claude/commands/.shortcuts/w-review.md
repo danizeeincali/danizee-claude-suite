@@ -19,9 +19,11 @@ UI work: screenshot the page before and after with agent-browser (`npx playwrigh
 
 ### ⛔ CHECKPOINT 0: Search
 
-Search memory (`/w-search`) for past reviews of this area first.
+Search memory (`/w-search`) for past reviews of this area first. Read `REPEATS.md` at the project root: a change in this diff that fixes a listed finding by wording alone is a high finding.
 
 ### ⛔ CHECKPOINT 1: Code Analysis
+
+**📏 STANDING CHECKS:** every review, inline or by a fresh reviewer, also runs the two standing checks in the Review section of `.claude/helpers/kit/playbooks/fix-the-rule.md`: unbacked confirmation (a "Saved", "Sent" or "Done" with no stored fact behind it) and wide gate (an approval on more than the one step that spends money or reaches someone). Report their findings under those names; a wording-only fix of a `REPEATS.md` finding is high.
 
 Correctness and simplicity: style, patterns, quality. Report each finding with its severity.
 

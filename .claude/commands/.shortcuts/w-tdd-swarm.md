@@ -54,7 +54,7 @@ The lead builds small or tightly coupled work itself; that is the common case. P
 ---
 
 ### ⛔ CHECKPOINT 5: Review
-Review the finished change once, as a whole: correctness against the spec, security, performance, architecture. A large or risky change gets one fresh reviewer (`opus`); a small one the lead reviews inline.
+Review the finished change once, as a whole: correctness against the spec, security, performance, architecture. The two standing checks of `.claude/helpers/kit/playbooks/fix-the-rule.md` (Review section) run on every review. A large or risky change gets one fresh reviewer (`opus`); a small one the lead reviews inline.
 
 | Category | Finding | Severity |
 |----------|---------|----------|

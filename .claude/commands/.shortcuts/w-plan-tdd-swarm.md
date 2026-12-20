@@ -52,6 +52,8 @@ When one is approved: set `opts.model` on every `agent()` call per the Model Pol
 
 ### ⛔ CHECKPOINT 0: Search
 
+**🔁 REPEATS:** read the Search section of `.claude/helpers/kit/playbooks/fix-the-rule.md`: the project's `REPEATS.md` lists findings that came back after an earlier fix. One this task touches gets a rule fix, never a wording fix.
+
 Find past solutions and the code this change touches. Spawn search/Explore helpers with `model: haiku` for read-only sweeps; use `model: sonnet` only when the search needs real judgment (e.g. tracing a bug's data flow).
 
 **🪞 LESSONS FROM EARLIER RUNS (advisory):** Before the first search, read what past sessions learned. This workflow's lessons all use the fixed role `pt` (never another word, so near duplicates are caught):
@@ -114,7 +116,7 @@ In one line, decide whether the task is workflow-class (see Dynamic Workflows). 
 ---
 
 ### ⛔ CHECKPOINT 3: Spec
-Write numbered acceptance criteria and the test cases that prove each one.
+Write numbered acceptance criteria and the test cases that prove each one. A criterion that confirms an action to the user ("Saved", "Sent", "Done") names the stored fact behind it, and its test checks that fact, not the words.
 
 **UI, landing page, dashboard or animation work:** read and follow the Spec section of `.claude/helpers/kit/playbooks/ui-pt.md` (landing page section order, sacred background, design tokens, story video authoring).
 
@@ -149,6 +151,8 @@ Build is done when every test passes.
 ### ⛔ CHECKPOINT 6: Review
 
 Review the finished change once, as a whole: correctness against the spec, security, performance, architecture. For a large or risky change spawn one fresh reviewer on `model: opus` (you reviewing your own build is where self-preference shows); a small change the main loop reviews inline. Run a second round only when the first found high findings that were then fixed. A very large review surface may be proposed as a Dynamic Workflow (a fan-out of review dimensions, each finding checked by a separate agent that knows only the rubric) through the HIL gate.
+
+**📏 STANDING CHECKS:** every review, inline or by a fresh reviewer, also runs the two standing checks in the Review section of `.claude/helpers/kit/playbooks/fix-the-rule.md`: unbacked confirmation (a "Saved", "Sent" or "Done" with no stored fact behind it) and wide gate (an approval on more than the one step that spends money or reaches someone). Report their findings under those names; a wording-only fix of a `REPEATS.md` finding is high.
 
 **🔎 Code Analysis (lenses, graph, impact over the change under review):**
 Run these three, in order, over the range printed by `diff-range` (everything since the merge base with the upstream branch, plus uncommitted edits and untracked files). Each writes the range to its own temp file. If `.claude/helpers/kit/cli.js` is missing, say so in one line and continue; the kit is advisory and never blocks a workflow that worked before. Each block starts with a guard for that: with no kit it prints "kit not installed" and ends with status 0, without closing your shell.
@@ -205,6 +209,8 @@ Remove the directory at the end (`rm -rf -- <printed dir>`, the literal path). N
 ---
 
 ### ✅ VERIFICATION CHECKPOINT — Script checks
+**📏 FIX-RULE CHECK (blocking for repeats):** run the Verification section of `.claude/helpers/kit/playbooks/fix-the-rule.md` on each finding fixed after Review (`fix-rule check --record`). Exit 2 means the fix is not accepted: a missing rule, test or expectation, or a finding from `REPEATS.md` fixed by wording alone. Put `Rule: <rule>` in the commit message.
+
 Verification is what a program decides, once, on the finished change. Run the full test suite yourself (an independent re-run, not a helper's report of one) and the build command if the project has one: all green, no regressions.
 
 **🧭 CLAIM CHECKS (router advisory, replay gate blocking):** When a model or helper session judges a claim (a fix, a suppression, "tests pass"), route its answer instead of trusting it. Shell variables do not persist between Bash calls: run `mktemp -d` once, read the printed directory, write each JSON file with the Write tool and put the literal directory in each block as `P=<printed dir>` (`<printed dir>` below is a placeholder: write the printed one in its place; the block refuses to run until you do); remove it at the end of the checkpoint (`rm -rf -- <printed dir>`).
@@ -241,6 +247,8 @@ Exit 0 means the receipt was written; exit 1 is wrong input or a broken state an
 ---
 
 ### ⛔ CHECKPOINT 7: Compound
+
+**🔁 REPEATS:** a finding that came back after an earlier fix (a past commit, a solution doc or memory showed it was fixed before) joins the list, as the Compound section of `.claude/helpers/kit/playbooks/fix-the-rule.md` says (`repeats add --from rows`).
 
 Write down what this run learned so the next one starts from it: the solution doc `docs/solutions/ideas/[idea-name].md`, the memory key `project/ideas/[idea-name]` and the spec path. Writing it inline is fine; a helper doing it runs on `model: sonnet`.
 

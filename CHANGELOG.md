@@ -19,6 +19,20 @@ or tagged, so 4.6.0 is the first release after 4.1.0 and carries all of them.
   from the cloud, no account; `parse --as firecrawl`) or `mac` (the built-in browser on the owner's Mac, signed in).
   X Articles, LinkedIn profiles and anything behind a sign-in go to the Mac first. `fetch`'s exit-2 answer lists the
   `firecrawl` and `mac` addresses and says which to try.
+- **Fix the rule, not the wording.** Every build and fix command now asks each fix to name the rule or stored state
+  it changes, with a test on that rule and an expectation counted per anonymous ID
+  (`.claude/helpers/kit/playbooks/fix-the-rule.md`). New kit verb `fix-rule check` reads that record and the diff,
+  flags a wording-only diff, and refuses it (exit 2) for a finding on the repeats list.
+- **Repeats list.** `REPEATS.md` at the project root (state `.claude/kit/repeats.json`, kit verb `repeats`) lists
+  findings that came back after a fix, fed by `triage` (reopened or recurred records), marathon `seen-twice` and the
+  new `persona cli.js repeats --round <n>` (findings picked **fix** in an earlier round that came back; `deliver
+  --picks` now keeps `picks-r<n>.json`). An entry clears after its rule fix holds for 2 runs. The installer seeds the
+  file once and `update` never overwrites it.
+- **Two standing review checks.** Every reviewer brief (and /pt, /w-review, /w-tdd-swarm reviews) checks for
+  unbacked confirmations ("Saved" with nothing stored behind it) and wide gates (approval on more than the step that
+  spends money or reaches someone), with new marathon categories `unbacked-confirmation` and `wide-gate`.
+  Commands changed: /w-fix, /pt, /mt (and /mtt through it), /bh, /w-review, /w-persona-test; one line in /w-debug,
+  /w-hotfix, /w-tdd-swarm and /w-swarm.
 
 ## 4.15.0 — 2026-12-18
 

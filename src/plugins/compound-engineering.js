@@ -5,6 +5,7 @@
 
 import fs from 'fs/promises';
 import path from 'path';
+import { mergeMarkdown, renderBlock, emptyState } from '../lib/kit/repeats.js';
 
 /**
  * Get Compound Engineering commands
@@ -407,6 +408,9 @@ STATUS: PASS|FAIL
 
   if (!options.dryRun) {
     await writeIfAbsent(ralphCandidatesPath, ralphCandidatesContent);
+    // REPEATS.md at the project root: findings that came back after a fix (the kit's `repeats` verb keeps it).
+    // The project owns it from the first install, so update never overwrites it.
+    await writeIfAbsent(path.join(options.targetDir || process.cwd(), 'REPEATS.md'), mergeMarkdown(null, renderBlock(emptyState())));
   }
 
   return {

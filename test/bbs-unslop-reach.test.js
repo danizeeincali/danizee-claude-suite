@@ -174,7 +174,7 @@ function step(file, heading) {
   assert.ok(p, `${pb.file} has no heading "${name}"`);
   return p;
 }
-const PLAYBOOK = /`(\.claude\/helpers\/kit\/playbooks\/[\w-]+\.md)`/;
+const PLAYBOOK = /`(\.claude\/helpers\/kit\/playbooks\/ui-[\w-]+\.md)`/; // the UI playbooks; fix-the-rule.md is a shared step, not a UI section
 
 const runsVerb = (line, verb, prefix) => new RegExp(`node \\.claude/helpers/kit/cli\\.js ${verb}${prefix ? ` ${prefix}` : ''}(?![\\w-])`).test(line);
 

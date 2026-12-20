@@ -32,6 +32,7 @@ describe('update keeps project-owned files', () => {
     edits.plan = [path.join(claudeDir, 'ralph', 'IMPLEMENTATION_PLAN.md'), '# Implementation Plan\n\n- [x] Task one\n- [ ] Task two\n'];
     edits.specsKeep = [path.join(testDir, 'specs', '.gitkeep'), 'project note\n'];
     edits.solutionsKeep = [path.join(testDir, 'docs', 'solutions', 'bugs', '.gitkeep'), 'project note\n'];
+    edits.repeats = [path.join(testDir, 'REPEATS.md'), '# Repeats\n\nProject notes.\n'];
     for (const [file, text] of Object.values(edits)) await fs.writeFile(file, text, 'utf-8');
 
     // `update` is install with force
@@ -48,7 +49,8 @@ describe('update keeps project-owned files', () => {
     ['agents', '.claude/ralph/AGENTS.md'],
     ['plan', '.claude/ralph/IMPLEMENTATION_PLAN.md'],
     ['specsKeep', 'specs/.gitkeep'],
-    ['solutionsKeep', 'docs/solutions/bugs/.gitkeep']
+    ['solutionsKeep', 'docs/solutions/bugs/.gitkeep'],
+    ['repeats', 'REPEATS.md']
   ]) {
     it(`keeps the project's ${label}`, async () => {
       const [file, text] = edits[name];
