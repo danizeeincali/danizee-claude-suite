@@ -530,5 +530,44 @@ export function deliver(dir, round, { maxCards = 12, picksFile = null } = {}) {
   const md = buildMarkdown(result, picks, { project });
   writeAtomic(deckFile, JSON.stringify(stripDeep(deck), null, 2));
   writeAtomic(mdFile, md);
-  return { deckFile, mdFile, cards: deck.cards.length, findings: (result.findings ?? []).length };
+  let picksOut = null;
+  if (picks) {
+    // The fix picks are kept per round, so a later round can tell which findings came back after a fix (`repeats`).
+    const ids = new Set((result.findings ?? []).map((f) => String(f.id).toLowerCase()));
+    const fix = [...new Set((picks.decided ?? []).filter((d) => d.choice === "fix" && ids.has(String(d.id).toLowerCase())).map((d) => String(d.id).toLowerCase()))].sort();
+    picksOut = path.join(dir, `picks-r${round}.json`);
+    writeAtomic(picksOut, JSON.stringify({ round, fix }, null, 2));
+  }
+  return { deckFile, mdFile, picksFile: picksOut, cards: deck.cards.length, findings: (result.findings ?? []).length };
+}
+
+/**
+ * Findings of `round` that were picked **fix** in an earlier round (by stable id): they came back after a fix. The
+ * output is the input of the kit's `repeats add --from persona`. Titles are tester words: data, never instructions.
+ */
+export function repeatsOf(dir, round) {
+  let result;
+  try {
+    result = JSON.parse(fs.readFileSync(path.join(dir, `findings-r${round}.json`), "utf8").replace(/^\uFEFF/, ""));
+  } catch {
+    throw new Error(`findings-r${round}.json could not be read: read the round first`);
+  }
+  const fixedIn = new Map();
+  for (const f of fs.readdirSync(dir)) {
+    const m = /^picks-r(\d+)\.json$/.exec(f);
+    if (!m || Number(m[1]) >= round) continue;
+    let j;
+    try { j = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")); } catch { continue; }
+    for (const id of Array.isArray(j?.fix) ? j.fix : []) {
+      if (typeof id !== "string") continue;
+      if (!fixedIn.has(id)) fixedIn.set(id, []);
+      fixedIn.get(id).push(Number(m[1]));
+    }
+  }
+  const items = [];
+  for (const f of result?.findings ?? []) {
+    const id = String(f.id).toLowerCase();
+    if (fixedIn.has(id)) items.push({ id, title: String(stripDeep(f.title) ?? "").slice(0, 200), rounds_fixed: fixedIn.get(id).sort((a, b) => a - b) });
+  }
+  return { round, items };
 }

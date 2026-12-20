@@ -14,7 +14,7 @@ import { checkCoverage, historyOf, markPublished, planRound, readRounds, recordR
 import { renderBrief, renderGuide, writeRound } from "./brief.js";
 import { bundle, checkAddress, connect, fetchReports, publish } from "./client.js";
 import { collect } from "./read.js";
-import { deliver } from "./deliver.js";
+import { deliver, repeatsOf } from "./deliver.js";
 import { startServer } from "./serve.js";
 import { MIN_KEY_CHARS } from "./http.js";
 import { MAX_REPORT_BYTES, show, stripDeep, stripFragments, submissionProblems, unreadableProblem } from "./report-shape.js";
@@ -37,7 +37,7 @@ const refuse = (m) => {
   throw new CliError(m, 2);
 };
 
-const USAGE = "Verbs: init, check, plan, serve, worker, connect, publish, bundle, note, notes-clear, status, questions, answer, close, fetch, import, read, deliver, known (add|list|drop), fixing (set|clear). Every verb takes --dir <folder> (default persona-testing).";
+const USAGE = "Verbs: init, check, plan, serve, worker, connect, publish, bundle, note, notes-clear, status, questions, answer, close, fetch, import, read, deliver, repeats, known (add|list|drop), fixing (set|clear). Every verb takes --dir <folder> (default persona-testing).";
 const VALUE_FLAGS = new Set(["dir", "url", "product", "round", "walks", "jobs", "seed", "doors", "personas", "jobs-only", "port", "db", "out", "name", "id", "picks", "instead", "area", "host", "mode", "walk", "file"]);
 const BOOL_FLAGS = new Set(["side", "replan", "reopen", "show-keys", "offline", "replace"]);
 
@@ -525,9 +525,12 @@ export async function run(argv, io = {}) {
       case "deliver": {
         const r = roundOf(flags);
         const d = deliver(dir, r, { picksFile: flags.picks ? path.resolve(ctx.cwd, flags.picks) : null });
-        result = { round: r, deck: rel(ctx.cwd, d.deckFile), markdown: rel(ctx.cwd, d.mdFile), cards: d.cards, findings: d.findings };
+        result = { round: r, deck: rel(ctx.cwd, d.deckFile), markdown: rel(ctx.cwd, d.mdFile), ...(d.picksFile ? { picks: rel(ctx.cwd, d.picksFile) } : {}), cards: d.cards, findings: d.findings };
         break;
       }
+      case "repeats":
+        result = repeatsOf(dir, roundOf(flags));
+        break;
       case "known":
         result = known(dir, flags, rest);
         break;

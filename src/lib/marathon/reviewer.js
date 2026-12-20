@@ -47,6 +47,20 @@ function fenceFor(text) {
 /**
  * Render the brief handed to a fresh-context reviewer.
  */
+/**
+ * Two checks every review runs whatever its angle: a fix aimed at what the product says comes back, a fix aimed at
+ * the rule underneath holds. Their categories are in the default category list so `seen-twice` can count them.
+ */
+export const STANDING_CHECKS = [
+  '## Standing checks (every round, whatever the angle)',
+  '',
+  '- **Unbacked confirmation** (category `unbacked-confirmation`): text that tells the user an action happened ("Saved", "Sent", "Done", "Paid", a success toast or status) must come from the stored result of the write or from state read back after it. Set before the write, beside it, in a `finally` or after a swallowed error, it is a finding: name the write it reports and what the user would wrongly believe.',
+  '- **Wide gate** (category `wide-gate`): an approval or ask-first step belongs only on the step that spends money or reaches someone (send, charge, publish, push, merge, invite). A gate that also covers reversible steps (draft, save, preview, local edit, branch) is a finding; so is a step that spends money or reaches someone with no gate.',
+  '- **Wording fix of a repeat**: if the diff fixes a finding listed in REPEATS.md by changing only text or copy, report it as high (category `process`): a finding that came back needs its rule changed, with a test on that rule.',
+  '- Use those categories only where the list below has them; otherwise use the nearest one.',
+  ''
+];
+
 export function renderBrief({ stream, round, angle, severityMd, diff, tolerance, categories = [], reviewMd = '', reviewMdFrom = '' }) {
   const limits = tolerance ?? {};
   const tol = SEVERITIES.map(sev => (
@@ -96,6 +110,7 @@ export function renderBrief({ stream, round, angle, severityMd, diff, tolerance,
     '',
     `Use exactly one of: ${categories.join(', ')}.`,
     '',
+    ...STANDING_CHECKS,
     '## Rules',
     '',
     '- Report only problems you can point to in the diff; cite file and line. A claim about what the code does needs the file and line that shows it.',

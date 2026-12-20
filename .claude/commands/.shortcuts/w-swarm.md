@@ -101,6 +101,7 @@ Merge the agents' work, resolve conflicts, and run the tests. Then review the in
 ---
 
 ### ✅ VERIFICATION CHECKPOINT
+A fix of a finding listed in `REPEATS.md` names its rule and passes the Verification section of `.claude/helpers/kit/playbooks/fix-the-rule.md`.
 Run the full test suite yourself (an independent re-run, not an agent's report of one) and the build command if the project has one: all green, no regressions.
 
 **🔎 Code Analysis (lenses over the change under review):** Run this over the range printed by `diff-range` (everything since the merge base with the upstream branch, plus uncommitted edits and untracked files; the whole history when there is no upstream; no removal check runs in this workflow (lenses only)). If `.claude/helpers/kit/cli.js` is missing, say so in one line and continue; the kit is advisory and never blocks a workflow that worked before. Each block starts with a guard for that: with no kit it prints "kit not installed" and ends with status 0, without closing your shell.
