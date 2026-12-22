@@ -165,6 +165,12 @@ The copy refuses a `W` that is not an existing git work tree ("is not the stream
 
 **4.3b and 4.3c, UI / landing page / dashboard / animation streams only:** each loop pass runs the design kit (4.3b, with the blocking reference fidelity score) and the unslop kit (4.3c: design tokens, redline passes, visual direction, image effects, the image generation gate, the slop audit, story video) as the CHECKPOINT 4 section of `.claude/helpers/kit/playbooks/ui-marathon.md` says. The image generation gate there is blocking: no image service is called until `image-gate check` exits 0 for that exact request, and the request is queued, never asked mid-loop. The slop audit and the fidelity score block too: each is an unmet build gate until it passes. Skip all of it for other streams.
 
+**4.3d Art streams (drawings, icons, characters or backdrops; blocking):** each loop pass exports the stream's drawings as SVG files and checks them against the style file named in the plan, as the CHECKPOINT 4 section of `.claude/helpers/kit/playbooks/game-art.md` says. If `.claude/helpers/kit/cli.js` is missing, say so in one line and do the step by hand from that section.
+```bash
+STYLE='<style.json>'; ART='<folder of .svg files>'; SHEET='<sheet.html>'; if [ ! -f .claude/helpers/kit/cli.js ]; then echo "kit not installed (.claude/helpers/kit/cli.js missing): do this step by hand from the game art playbook"; else node .claude/helpers/kit/cli.js art-lint check --style "$STYLE" --in "$ART"; RC=$?; node .claude/helpers/kit/cli.js art-lint sheet --style "$STYLE" --in "$ART" --out "$SHEET"; (exit $RC); fi
+```
+Exit 0: look at the sheet, whole and zoomed, before the stream's review. Exit 2: an unmet build gate: fix each finding in the drawing, never by widening the style file. Exit 1: a file is missing or not readable. It never asks mid-loop: a style question goes to the report.
+
 **4.4 Record runs.** After every test run: `cli.js record run kind=unit|e2e|build status=green|red stream=<s>`. Each test run uses its own temp folder, cleaned up afterwards.
 
 **4.5 Review round — one fresh completion review per stream.** Review the finished work once, not every step: run it when the stream's build is complete and its tests are green. One fresh reviewer on the whole stream diff is the default; a second round runs only when the first was over the tolerance (after its fix round), and `cli.js gate` says when one is due. First **commit the stream's changes in its worktree**: the brief diffs committed history and the review is stamped with HEAD.
