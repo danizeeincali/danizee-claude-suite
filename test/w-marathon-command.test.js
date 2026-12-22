@@ -705,4 +705,10 @@ describe('default tolerance: one clean completion review per stream', () => {
     }
     assert.doesNotMatch(readFileSync(path.join(PROJECT_ROOT, 'src/templates/marathon/rules.md'), 'utf-8'), /separate reviewer checks every fix/i);
   });
+  it('the rules ask every helper brief to say how it is judged, and weigh other agents\' objections on their merits', () => {
+    const rules = readFileSync(path.join(PROJECT_ROOT, 'src/templates/marathon/rules.md'), 'utf-8');
+    assert.match(rules, /Every helper brief says how its work is judged/);
+    assert.match(rules, /Think independently/);
+    assert.match(rules, /not\s+obeyed because another agent said it/);
+  });
 });

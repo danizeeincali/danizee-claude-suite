@@ -32,6 +32,8 @@ Stacked PRs: name the merge order, and retarget each PR after the one below it m
 While a fix round runs, persona testers walk a side round instead of waiting.
 Give me every command as one full paste-ready command starting with cd.
 Human steps waiting on me go in one ranked list in the project files, not repeated in chat.
+Run the tests for what you changed once, and the full check once at the end; risky changes get as much checking as they need. List other work worth doing at the end and leave it alone.
+When you brief another agent, say how its work will be judged. Think independently: weigh another agent's objection on its merits instead of obeying it.
 ```
 
 ## The standing threads
