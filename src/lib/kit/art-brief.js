@@ -3,7 +3,7 @@
  *
  *   art-brief template               → a brief to fill in
  *   art-brief check --file <brief.json>            → { ok, missing, target }, advisory: exit 0 also with gaps
- *   art-brief check --file <brief.json> --target   → the same, exit 2 until the brief is whole and its sample approved
+ *   art-brief check --file <brief.json> --target   → the same, exit 2 until its sample is approved
  *
  * THE BRIEF. display { where, smallest_px } · view (the angle) · sizes · transparency · palette (the path of the
  * art-lint style file) · edges · motion (how it should feel) · references (paths of screenshots or art that already set
@@ -104,6 +104,6 @@ export async function run(args, io = {}) {
   const dir = io.cwd ?? process.cwd();
   const missing = await gaps(brief, dir);
   const target = await targetState(brief, dir);
-  const ok = !missing.length && target.approved;
-  return { ok, missing, target, exit: strict && !ok ? 2 : 0 };
+  // gaps in the brief are advice; only the sample holds the work back
+  return { ok: !missing.length && target.approved, missing, target, exit: strict && !target.approved ? 2 : 0 };
 }

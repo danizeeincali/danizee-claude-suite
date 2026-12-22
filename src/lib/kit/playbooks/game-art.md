@@ -12,7 +12,8 @@ the lists below say everything the commands check.
 
 1. Write the brief: where the art is seen and its smallest size in px, the view angle, the drawing size of each kind,
    what is see-through, the style file, the edges, how it moves, and the existing screenshots or drawings that set the
-   direction. `art-brief check --file <brief>` lists what is missing (advisory).
+   direction. `art-brief check --file <brief>` lists what is missing (advisory;
+   the style file may still be to come, since Spec makes it).
 2. Make one strong sample, the hero item or the character. Put it at its real size on a real screenshot, not on white
    and not enlarged.
 3. Show it to the owner and wait: this is the one step that asks. Write their words in `target.approved.quote` and copy
@@ -38,7 +39,8 @@ For each effect that moves, scales, shakes, freezes or flashes something, a head
 2. checks that each value is back at rest in time, measured in real time also when the effect freezes the game;
 3. starts a new round (or changes the screen) in the middle of the effect, and checks nothing was carried over.
 
-Write the samples to a record (`game-check template feedback`). Afterwards somebody plays it: whether a hit feels right,
+Write the samples to a record (`game-check template feedback`), each time the test runs: Review checks the one from the
+finished build. Afterwards somebody plays it: whether a hit feels right,
 and whether a tap during a freeze still counts, is not something this test can say.
 
 ## Review: screens, text, art, playtest
@@ -50,8 +52,9 @@ and whether a tap during a freeze still counts, is not something this test can s
 - **Readable text** (`text.json`): evaluate what `game-check probe` prints in the page, with every kind of tile and
   button showing. Do it again with the root font size at 200%. Boxes grow with their words. The floor is 11 px on a phone
   and higher on a screen seen from further away (`--min-text 24` on a television); check that one on the real device.
+- **Effects** (`feedback.json`): the record of the test above, from the finished build.
 - **Art** (`style.json` and `art/`): export each drawing as an SVG file. `art-lint check` finds colours outside the style,
-  odd line widths, a wrong drawing size, links and scripts, and duplicates. `art-lint sheet` lays them out at real size,
+  odd line widths, a wrong drawing size, a file no browser can show, links, scripts and animations, and duplicates. `art-lint sheet` lays them out at real size,
   double and large; `--zoom <file>:<x>,<y>,<w>,<h>` enlarges a region. The lint cannot see whether a sock looks like a
   sock: open the sheet, or screenshot it, and look.
 - **Playtest** (`playtest.json`): one entry for each person who played, from watching or from what they said, never

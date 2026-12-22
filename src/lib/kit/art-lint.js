@@ -16,9 +16,10 @@
  *
  * RULES. unknown-color (a fill, stroke or stop colour that is not one of `colors`; `none` is fine; a CSS variable,
  * currentColor or a named colour is not, since the drawing then changes with the page it is on), missing-fill (a shape
- * nothing gives a fill to, which draws black), line-width (outside the set's range), viewbox, no-set, empty,
- * duplicate (two files with the same drawing), forbidden (script, style, foreignObject, image, text, an event handler,
- * or a link to anything but a #part of the same file), thin-line (the set's thinnest line is under min_line_px at
+ * nothing gives a fill to, which draws black), line-width (outside the set's range; a stroke with no width counts as 1), viewbox, no-set, empty,
+ * duplicate (two files with the same drawing), broken (cut off, badly nested or without its xmlns, so no browser shows
+ * it), forbidden (script, style, foreignObject, image, text, an animation, an event handler, or a link to anything but
+ * a #part of the same file), thin-line (the set's thinnest line is under min_line_px at
  * smallest_px).
  *
  * Exit codes: 0 clean, 1 invalid input, 2 findings.
@@ -100,23 +101,47 @@ export function matches(pattern, name) {
 // ================================================================ one drawing
 
 const SHAPES = new Set(['path', 'circle', 'ellipse', 'rect', 'line', 'polyline', 'polygon']);
-const FORBIDDEN = new Set(['script', 'style', 'foreignobject', 'image', 'text', 'iframe', 'audio', 'video']);
+const FORBIDDEN = new Set(['script', 'style', 'foreignobject', 'image', 'text', 'iframe', 'audio', 'video', 'animate', 'set', 'animatetransform', 'animatemotion']);
+const TAG = /<(\/?)([a-zA-Z][\w:.-]*)((?:[^<>"']|"[^"<]*"|'[^'<]*')*)>/g;
+const ATTR = /([\w:.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
+/** The source without comments and the lines before the drawing that say what kind of file it is. */
+const content = (source) => source.replace(/^\uFEFF/, '').replace(/<!--[\s\S]*?-->/g, '').replace(/^\s*<\?xml[^>]*\?>/, '').replace(/^\s*<!DOCTYPE[^>[]*>/i, '');
+/** `s:script` is a script too. */
+const local = (name) => name.slice(name.lastIndexOf(':') + 1);
+
+/** Why no browser would show this file, or null. A file cut off half way is not a clean drawing. */
+export function broken(source) {
+  const text = content(source);
+  const rest = text.replace(TAG, '');
+  if (/[<>]/.test(rest)) return 'a tag is cut off or has unmatched quotes';
+  if (/&(?!(?:#\d+|#x[\da-f]+|amp|lt|gt|quot|apos);)/i.test(text)) return 'an & that is not written as &amp;';
+  const open = [];
+  let roots = 0;
+  for (const m of text.matchAll(TAG)) {
+    const self = /\/\s*$/.test(m[3]);
+    if (/\S/.test(m[3].replace(ATTR, '').replace(/\/\s*$/, ''))) return `<${m[2]}> has an attribute without quotes`;
+    if (m[1]) { if (open.pop() !== m[2]) return `</${m[2]}> closes something else`; continue; }
+    if (!open.length && ++roots > 1) return 'more than one drawing in the file';
+    if (!self) open.push(m[2]);
+  }
+  if (open.length) return `<${open[open.length - 1]}> is never closed`;
+  if (!/<svg\b[^>]*\sxmlns\s*=\s*["']http:\/\/www\.w3\.org\/2000\/svg["']/.test(text)) return 'the <svg> has no xmlns="http://www.w3.org/2000/svg", so it does not show as a file';
+  return null;
+}
 const PAINTS = ['fill', 'stroke', 'stop-color', 'color'];
 
-/** The tags of an SVG source, in order: { name, close, self, attrs }. Comments are dropped first. */
+/** The tags of an SVG source, in order: { name (without a prefix), close, self, attrs }. */
 export function tags(source) {
   const out = [];
-  const text = source.replace(/<!--[\s\S]*?(?:-->|$)/g, '');
-  const re = /<(\/?)([a-zA-Z][\w:-]*)((?:[^<>"']|"[^"]*"|'[^']*')*)>/g;
-  for (let m = re.exec(text); m; m = re.exec(text)) {
+  for (const m of content(source).matchAll(TAG)) {
     const attrs = {};
-    for (const a of m[3].matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) attrs[a[1].toLowerCase()] = a[2] ?? a[3];
+    for (const a of m[3].matchAll(ATTR)) attrs[a[1].toLowerCase()] = a[2] ?? a[3];
     // a style attribute sets the same things and wins over the attribute
     for (const d of (attrs.style ?? '').split(';')) {
       const k = d.indexOf(':');
       if (k > 0) attrs[d.slice(0, k).trim().toLowerCase()] = d.slice(k + 1).trim();
     }
-    out.push({ name: m[2].toLowerCase(), close: m[1] === '/', self: /\/\s*$/.test(m[3]), attrs });
+    out.push({ name: local(m[2]).toLowerCase(), close: m[1] === '/', self: /\/\s*$/.test(m[3]), attrs });
   }
   return out;
 }
@@ -131,12 +156,14 @@ export function lintDrawing(name, source, style) {
   const list = tags(source);
   const root = list.find((t) => t.name === 'svg' && !t.close);
   if (!root) return [{ rule: 'empty', detail: 'no <svg> in the file' }];
+  const why = broken(source);
+  if (why) add('broken', why);
   const want = viewBox(set.viewbox).join(' ');
   const has = viewBox(root.attrs.viewbox);
   if (!has || has.join(' ') !== want) add('viewbox', `the viewBox is ${has ? q(has.join(' ')) : 'missing'}, the style says "${want}"`);
   let shapes = 0;
-  const open = []; // the fill in force, one entry per open element
-  const inherited = () => (open.length ? open[open.length - 1].fill : undefined);
+  const open = []; // what is in force, one entry per open element: a child takes what it does not set itself
+  const force = (t, k) => { const v = t.attrs[k]; return v === undefined || v === 'inherit' ? open[open.length - 1]?.[k] : v; };
   for (const t of list) {
     if (t.close) {
       const k = open.map((o) => o.name).lastIndexOf(t.name);
@@ -146,7 +173,7 @@ export function lintDrawing(name, source, style) {
     if (FORBIDDEN.has(t.name)) add('forbidden', `<${t.name}>`);
     for (const [k, v] of Object.entries(t.attrs)) {
       if (/^on/.test(k)) add('forbidden', `the event handler ${k}`);
-      if ((k === 'href' || k === 'xlink:href') && !v.startsWith('#')) add('forbidden', `a link to ${q(v)}`);
+      if (local(k) === 'href' && !v.startsWith('#')) add('forbidden', `a link to ${q(v)}`);
       if (/url\(\s*['"]?(?!#)/i.test(v)) add('forbidden', `a link in ${k}`);
     }
     for (const p of PAINTS) {
@@ -155,14 +182,15 @@ export function lintDrawing(name, source, style) {
       if (!HEX.test(v)) add('unknown-color', `${p} ${q(v)} is not a hex from the style`);
       else if (!known.has(long(v))) add('unknown-color', `${p} ${v} is not in the style`);
     }
-    const w = t.attrs['stroke-width'];
-    if (w !== undefined && !(Number(w) >= set.widths.min && Number(w) <= set.widths.max)) add('line-width', `stroke-width ${q(w)} is outside ${set.widths.min} to ${set.widths.max}`);
-    const fill = t.attrs.fill ?? inherited();
+    const now = { name: t.name, fill: force(t, 'fill'), stroke: force(t, 'stroke'), 'stroke-width': force(t, 'stroke-width') };
+    // a stroke nobody gives a width is 1 wide
+    const w = t.attrs['stroke-width'] ?? (SHAPES.has(t.name) && now.stroke !== undefined && now.stroke !== 'none' ? now['stroke-width'] ?? '1' : undefined);
+    if (w !== undefined && w !== 'inherit' && !(Number(w) >= set.widths.min && Number(w) <= set.widths.max)) add('line-width', `stroke-width ${q(w)} is outside ${set.widths.min} to ${set.widths.max}`);
     if (SHAPES.has(t.name)) {
       shapes++;
-      if (fill === undefined) add('missing-fill', `a <${t.name}> with no fill draws black: give it a colour or none`);
+      if (now.fill === undefined) add('missing-fill', `a <${t.name}> with no fill draws black: give it a colour or none`);
     }
-    if (!t.self) open.push({ name: t.name, fill });
+    if (!t.self) open.push(now);
   }
   if (!shapes) add('empty', 'the drawing has no shapes');
   return [...found.values()];

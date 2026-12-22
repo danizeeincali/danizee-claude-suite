@@ -13,12 +13,13 @@
  *   game-check playtest --file <f>   what real players ran into, ranked by how many players it would keep. Advisory
  *
  * `--file -` reads the record from stdin. A path in a record is read from the folder the command runs in, and must be a
- * file with something in it: a picture nobody took is a gap, not a pass.
+ * file with something in it: a picture nobody took is a gap, not a pass, and one picture never stands for two states.
  *
  * Exit codes: 0 passed (playtest: always, once the record is readable), 1 invalid input, 2 something is missing or wrong.
  * Built from ideas audited by /w-bbs (runs 2026-12-21-raw-githubusercontent-com-ashexplained-r, -r-2, gamedev-skills,
  * gamedev-skills-2 and xyloforge-clau-2); no foreign code.
  */
+import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { KitExit } from './kit-exit.js';
@@ -68,12 +69,23 @@ export function probe({ minText = MIN_TEXT, minTap = MIN_TAP } = {}) {
     if ([...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && !offstage(e) && !e.parentElement.closest('svg')) {
       const px = parseFloat(css.fontSize);
       if (px < ${Number(minText)}) small.push(name(e) + ' ' + px + 'px');
-      // an inline element has no box of its own: the nearest box that clips decides
-      let box = e;
-      while (box.parentElement && getComputedStyle(box).display === 'inline') box = box.parentElement;
-      const clip = getComputedStyle(box);
-      if ((clip.overflowX !== 'visible' && box.scrollWidth > box.clientWidth + 1 && !/auto|scroll/.test(clip.overflowX))
-        || (clip.overflowY !== 'visible' && box.scrollHeight > box.clientHeight + 1 && !/auto|scroll/.test(clip.overflowY))) cut.push(name(box));
+      // where the words are, against every box around them that clips, up to one that scrolls there
+      for (const n of e.childNodes) {
+        if (n.nodeType !== 3 || !n.textContent.trim()) continue;
+        const words = document.createRange();
+        words.selectNodeContents(n);
+        const r = words.getBoundingClientRect();
+        let x = true, y = true;
+        for (let box = e; box && box !== document.body && (x || y); box = box.parentElement) {
+          const c = getComputedStyle(box);
+          if (c.display === 'inline') continue;
+          const b = box.getBoundingClientRect();
+          if (/auto|scroll/.test(c.overflowX)) x = false;
+          if (/auto|scroll/.test(c.overflowY)) y = false;
+          if ((x && c.overflowX !== 'visible' && (r.left < b.left - 1 || r.right > b.right + 1)) || (y && c.overflowY !== 'visible' && (r.top < b.top - 1 || r.bottom > b.bottom + 1))) { cut.push(name(box)); break; }
+          if (c.position === 'fixed') break;
+        }
+      }
     }
     if (e.matches('button, a[href], input:not([type=hidden]), select, textarea, [role=button]') && css.display !== 'inline') {
       const r = e.getBoundingClientRect();
@@ -95,8 +107,9 @@ const list = (record, key) => {
 };
 const label = (x, i, what) => (text(x.name) ? x.name : `${what} ${i + 1}`);
 
-export async function screens(record, isFile) {
+export async function screens(record, isFile, hashOf = async () => null) {
   const out = [];
+  const shown = new Map(); // a picture's content -> where it was first used
   for (const [i, s] of list(record, 'screens').entries()) {
     const at = label(s, i, 'screen');
     const states = isObj(s.states) ? s.states : {};
@@ -107,6 +120,12 @@ export async function screens(record, isFile) {
         const pic = seen[device];
         if (!text(pic)) out.push(`${at}: ${state} on ${device} was not looked at`);
         else if (!await isFile(pic)) out.push(`${at}: the picture of ${state} on ${device} is missing (${q(pic)})`);
+        else {
+          const same = await hashOf(pic);
+          const here = `${at}, ${state} on ${device}`;
+          if (same && shown.has(same)) out.push(`${here}: the same picture as ${shown.get(same)}`);
+          else if (same) shown.set(same, here);
+        }
       }
     }
     if (s.console_errors !== 0) out.push(`${at}: ${fin(s.console_errors) ? `${s.console_errors} new console errors` : 'console_errors was not counted'}`);
@@ -235,6 +254,7 @@ export async function run(args, io = {}) {
   try { record = JSON.parse(source); } catch (e) { throw bad(`the record is not JSON: ${String(e.message).split('\n')[0]}`); }
   if (mode === 'playtest') return { ...playtest(record), exit: 0 };
   const isFile = async (p) => { try { const st = await fs.stat(path.resolve(cwd, p)); return st.isFile() && st.size > 0; } catch { return false; } };
-  const failures = await RUN[mode](record, isFile);
+  const hashOf = async (p) => crypto.createHash('sha256').update(await fs.readFile(path.resolve(cwd, p))).digest('hex');
+  const failures = await RUN[mode](record, isFile, hashOf);
   return { ok: !failures.length, check: mode, failures, exit: failures.length ? 2 : 0 };
 }

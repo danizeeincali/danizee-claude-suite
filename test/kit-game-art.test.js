@@ -45,6 +45,21 @@ describe('art-lint', () => {
     assert.deepEqual(rules(GOOD.replace('</svg>', '<use href="#part"/></svg>')), []);
     assert.deepEqual(rules(GOOD.replace('</svg>', '<!-- <script>1</script> --></svg>')), [], 'a comment is not content');
   });
+  it('a file no browser can show is not clean', () => {
+    for (const x of ['<path d="M0', '<path d="M0 0z fill="#f2a25c"/></svg>', '<g></svg>', '</g></svg>', '<g id=a/></svg>', '</svg><svg/>', '<g id="a & b"/></svg>']) {
+      assert.ok(rules(GOOD.replace('</svg>', x)).includes('broken'), x);
+    }
+    assert.deepEqual(rules(GOOD.replace(/ xmlns="[^"]*"/, '')), ['broken']);
+    assert.deepEqual(rules(`<?xml version="1.0"?>\n<!DOCTYPE svg>\n${GOOD}`), []);
+  });
+  it('a prefix hides nothing, and what a drawing inherits counts', () => {
+    for (const x of ['<s:script xmlns:s="http://www.w3.org/2000/svg">1</s:script>', '<s:image/>', '<animate attributeName="fill" values="red;blue"/>', '<use a:href="x.svg#a"/>']) assert.ok(rules(GOOD.replace('</svg>', `${x}</svg>`)).includes('forbidden'), x);
+    const thick = { ...STYLE, sets: [{ ...STYLE.sets[0], widths: { min: 1.4, max: 3 } }] };
+    const widths = (x) => lint.lintDrawing('a', svg(x), thick).map((f) => f.rule);
+    assert.deepEqual(widths('<path d="M0 0z" stroke="#0b0d12"/>'), ['line-width'], 'no width is 1');
+    assert.deepEqual(widths('<g stroke="#0b0d12" stroke-width="2"><path d="M0 0z"/><path d="M1 1z" stroke-width="inherit"/></g>'), []);
+    assert.deepEqual(rules(svg('<path d="M0 0z" fill="inherit"/>', 'viewBox="0 0 24 24"')), ['missing-fill']);
+  });
   it('sets: the first that fits the name decides', () => {
     const style = { ...STYLE, sets: [{ ...STYLE.sets[0], match: 'avatar-*', viewbox: '0 0 96 128' }, { ...STYLE.sets[0], match: 'item-*-0' }] };
     assert.equal(lint.lintDrawing('avatar-sad', GOOD, style)[0].rule, 'viewbox');
@@ -115,6 +130,12 @@ describe('art-brief', () => {
     assert.match((await check({ ...whole(), target: { ...b.target, at_px: 200 } }, '--target')).target.why, /judge it at that size/);
     assert.match((await check({ ...whole(), target: { ...b.target, approved: { quote: ' ', sample_sha256: first.target.sample_sha256 } } }, '--target')).target.why, /not approved/);
   });
+  it('only the sample holds the work back: a style file still to come is advice', async () => {
+    const b = { ...whole(), palette: 'later.json' };
+    b.target.approved.sample_sha256 = (await check(b)).target.sample_sha256;
+    const r = await check(b, '--target');
+    assert.deepEqual([r.exit, r.ok, r.missing.length], [0, false, 1]);
+  });
   it('a palette or a reference that is not there is a gap; no references needs its reason', async () => {
     assert.match((await check({ ...whole(), palette: 'ref.png' })).missing[0], /not a readable style file/);
     assert.match((await check({ ...whole(), references: ['gone.png'] })).missing[0], /gone\.png/);
@@ -132,13 +153,15 @@ describe('game-check', () => {
   });
   it('screens: every state on every size needs a real picture; default can not be skipped', async () => {
     put('p.png', 'x'); put('zero.png', '');
-    const all = { phone: 'p.png', tablet: 'p.png', desktop: 'p.png' };
-    const s = { name: 'Board', states: { default: all, empty: { skip: 'the board is never empty' }, loading: all, error: all, locked: all }, console_errors: 0, first_action_free: true, value_actions: 'none' };
+    const all = (state) => Object.fromEntries(game.DEVICES.map((d) => [d, put(`${state}-${d}.png`, `${state} ${d}`)]));
+    const s = { name: 'Board', states: { default: all('default'), empty: { skip: 'the board is never empty' }, loading: all('loading'), error: all('error'), locked: all('locked') }, console_errors: 0, first_action_free: true, value_actions: 'none' };
     assert.equal((await check('screens', { screens: [s] })).exit, 0);
     const fails = async (more) => (await check('screens', { screens: [{ ...s, ...more }] })).failures;
     assert.equal((await fails({ states: { ...s.states, default: { skip: 'no time' } } })).length, 3);
     assert.equal((await fails({ states: { ...s.states, error: undefined } })).length, 3);
-    assert.match((await fails({ states: { ...s.states, error: { ...all, phone: 'zero.png' } } }))[0], /picture of error on phone is missing/);
+    assert.match((await fails({ states: { ...s.states, error: { ...s.states.error, phone: 'zero.png' } } }))[0], /picture of error on phone is missing/);
+    put('copy.png', 'default phone');
+    for (const twice of ['default-phone.png', 'copy.png']) assert.match((await fails({ states: { ...s.states, error: { ...s.states.error, phone: twice } } }))[0], /same picture as Board, default on phone/);
     assert.match((await fails({ console_errors: 2 }))[0], /2 new console errors/);
     assert.match((await fails({ console_errors: undefined }))[0], /not counted/);
     assert.match((await fails({ first_action_free: false }))[0], /first action/);

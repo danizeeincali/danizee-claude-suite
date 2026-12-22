@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { createRequire } from 'node:module';
 import { stepSection } from '../../src/lib/bbs/wiring.js';
 import { installPackaged } from '../helpers/packaged.js';
 
@@ -21,7 +22,7 @@ const block = (text, has) => [...text.matchAll(/```bash\n([\s\S]*?)```/g)].map((
 const sh = (script, cwd = pkg.dir) => spawnSync('bash', ['-c', script], { cwd, encoding: 'utf-8', env: pkg.env({ KIT_EGRESS_ALLOW_EXEC: '1' }) });
 const put = (name, body) => { const p = path.join(pkg.dir, name); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, typeof body === 'string' ? body : JSON.stringify(body)); return p; };
 const template = (...args) => pkg.kit(args).json;
-const SVG = '<svg viewBox="0 0 24 24" fill="none"><path d="M2 2h9v9z" fill="#f2a25c"/></svg>';
+const SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"><path d="M2 2h9v9z" fill="#f2a25c"/></svg>';
 
 const STEPS = [
   ['w-plan-tdd-swarm', '⛔ CHECKPOINT 2: Plan', 'art-brief check'],
@@ -75,6 +76,13 @@ test('review: one block runs what has a record, and one failing check fails the 
   assert.ok(fs.existsSync(path.join(P, 'sheet.html')) && ok.stdout.includes('slow-start'));
   put('rev/screens.json', template('game-check', 'template', 'screens'));
   assert.equal(run().status, 2);
+  fs.rmSync(path.join(P, 'screens.json'));
+  const effects = template('game-check', 'template', 'feedback');
+  put('rev/feedback.json', effects);
+  assert.equal(run().status, 0);
+  effects.effects[0].samples.push({ t: 900, scale: 1.4, shake: 0 });
+  put('rev/feedback.json', effects);
+  assert.equal(run().status, 2, 'an effect left moving stops Review');
 });
 
 test('marathon: the art stream check fails on a drawing off the style and still writes the sheet', () => {
@@ -98,4 +106,24 @@ test('without the kit every block says so and does not fail; nothing used the ne
     assert.match(r.stdout, /kit not installed/);
   }
   assert.deepEqual(pkg.egress(), []);
+});
+
+const chromium = (() => { try { return createRequire(import.meta.url)('playwright').chromium; } catch { return null; } })();
+test('the probe, in a real page: finds text its own box or one further out cuts off, and leaves scrolling boxes alone', { skip: !chromium && 'playwright is not installed' }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 400, height: 600 } });
+    await page.setContent(`<style>body{font:16px sans-serif} div,button{width:100px} .c{overflow:hidden;height:20px} button{height:50px;overflow:hidden;padding:0} .n{white-space:nowrap}</style>
+      <div class="c" id="own">long text that needs far more room</div>
+      <div class="c" id="outer"><p style="margin:0">long text that needs far more room</p></div>
+      <button id="label"><div class="n">a label that is much too long</div></button>
+      <div class="n" id="dots" style="overflow:hidden;text-overflow:ellipsis">a label that is much too long</div>
+      <div id="scrolls" style="overflow:auto;height:20px"><p>long text that needs far more room</p></div>
+      <div id="fits">fits</div><span style="font-size:9px" id="tiny">x</span><button id="thin" style="height:20px">b</button>`);
+    const r = await page.evaluate(pkg.kit(['game-check', 'probe']).out);
+    assert.deepEqual(r.cut.sort(), ['#dots', '#label', '#outer', '#own']);
+    assert.deepEqual(r.small, ['#tiny 9px']);
+    assert.deepEqual(r.thin, ['#thin 100x20']);
+    assert.equal(r.sideways, false);
+  } finally { await browser.close(); }
 });
