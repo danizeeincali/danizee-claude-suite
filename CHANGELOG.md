@@ -4,7 +4,22 @@ Releases are version tags with a GitHub release; the suite is no longer publishe
 (npm stays at 4.1.0). Versions 4.2.0 to 4.5.0 were set in `package.json` but never published
 or tagged, so 4.6.0 is the first release after 4.1.0 and carries all of them.
 
-## Unreleased
+## 4.16.0 — 2026-12-22
+
+### Changed
+- **Rules for Opus 5.6.** Following "Getting the most out of Opus 5.6" (claude.dev, 2026-12-21), the projects rules
+  (`.claude/rules/claude-projects.md`) gain three sections. *How much to check*: tests for what changed run once and
+  the full check once at the end, no benchmarks or re-runs of passing tests unless asked, other work is listed and
+  left alone, risky changes get as much checking as they need, and work people will look at gets one fresh-subagent
+  critique and one more pass (two rounds at most). *Briefing another agent*: say how the work will be judged, keep
+  rules in files rather than relays, and think independently instead of obeying another agent's objection.
+  *Model and effort*: start at medium effort, retest effort settings carried over from earlier models, and drop
+  old clipped-writing rules. The paste-ready block in `docs/claude-projects.md` carries the same lines.
+- **Marathon standing rules**: every helper brief says how its work is judged, and a helper's or reviewer's objection
+  is weighed on its merits rather than obeyed.
+- **/w-aeo** asks Claude Opus 5.6 by default (`claude-opus-5-6`, OpenRouter `anthropic/claude-opus-5.6`) with the
+  `web_search_20260318` tool. Set `AEO_ANTHROPIC_MODEL` or `AEO_OPENROUTER_CLAUDE_MODEL` to keep the old model; the
+  log records which model answered.
 
 ### Added
 - **Game art and screen checks.** Three kit verbs, rebuilt from ideas approved in five /w-bbs runs. `art-brief` holds

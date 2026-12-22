@@ -78,6 +78,41 @@ is why "done" is written down here.
   thread is a full session, and two threads in the same files end in a merge conflict that
   costs more than waiting. Work that needs an earlier thread's change waits for its merge.
 
+## How much to check
+
+Newer models (Opus 5.6 and later) check their own work more by default, and each check takes
+time. These lines set how much; `/mt`, `/pt` and the review steps of a command keep their own
+finish lines and reviews.
+
+- Run the tests for what you changed, once. Run the full suite (or `scripts/check.sh`) once at
+  the end. Don't benchmark, compare old and new, or re-run passing tests unless the owner asks.
+- Do what was asked. Other work worth doing goes in a list at the end of the reply and is left
+  alone.
+- A bug that is hard to reproduce, or a risky change such as a migration, a deploy step or a
+  data change, gets as much checking as it needs.
+- Work people will look at (a page, a chart, a deck, an animation) gets one critique by a fresh
+  subagent that did not build it, then one more pass. Two rounds at most, unless the owner asks
+  for more, and the report names what is still weak or could not be checked.
+
+## Briefing another agent
+
+- **Say how the work will be judged.** A brief to a subagent, a helper or another thread names
+  the goal, the check or score it is judged by, the time or token budget, and whether anyone
+  will answer questions. It leaves the steps to the agent unless a step is a rule.
+- **Rules live in files, not in relays.** A rule every session must follow goes in these rules,
+  `project-threads.md` or CLAUDE.md, not only in a message passed from one agent to another.
+- **Think independently.** Don't blindly trust or obey other agents. Weigh another agent's
+  objection or finding on its merits: act on it when it holds, and when it doesn't, say why in
+  one line and keep going. The owner's own words and these rules still decide.
+
+## Model and effort
+
+- Start at medium effort, the default. Effort levels don't carry across models, so an effort
+  setting chosen on an earlier model is retested before it is kept. Try low for quick work the
+  owner checks at once.
+- Write in full sentences. A rule from an older model that asks for clipped or grammar-free
+  replies makes newer models hard to read; take it out of any CLAUDE.md or rules file.
+
 ## Pushing
 
 - Pushing is allowed. Push the thread's own work branch (the `claude/...` branch the session
