@@ -119,10 +119,15 @@ test('the probe, in a real page: finds text its own box or one further out cuts 
       <button id="label"><div class="n">a label that is much too long</div></button>
       <div class="n" id="dots" style="overflow:hidden;text-overflow:ellipsis">a label that is much too long</div>
       <div id="scrolls" style="overflow:auto;height:20px"><p>long text that needs far more room</p></div>
-      <div id="fits">fits</div><span style="font-size:9px" id="tiny">x</span><button id="thin" style="height:20px">b</button>`);
+      <div id="fits">fits</div><span style="font-size:9px" id="tiny">x</span><button id="thin" style="height:20px">b</button>
+      <div id="tight" style="overflow:hidden;font:40px/1 sans-serif;width:300px">SCORE 120</div>
+      <div style="overflow:hidden;height:20px"><div id="loose" style="position:absolute;top:500px">placed elsewhere</div></div>
+      <div style="overflow:hidden;height:20px;position:relative" id="holder"><div style="position:absolute;top:40px">placed and cut</div></div>
+      <input id="field" value="hello" style="font-size:8px;width:100px;height:50px"><select id="pick" style="font-size:8px;width:100px;height:50px"><option>a</option></select>
+      <svg id="art" viewBox="0 0 10 10" width="20" height="20"><text id="score" font-size="4">12</text></svg>`);
     const r = await page.evaluate(pkg.kit(['game-check', 'probe']).out);
-    assert.deepEqual(r.cut.sort(), ['#dots', '#label', '#outer', '#own']);
-    assert.deepEqual(r.small, ['#tiny 9px']);
+    assert.deepEqual(r.cut.sort(), ['#dots', '#holder', '#label', '#outer', '#own']);
+    assert.deepEqual(r.small.sort(), ['#field 8px', '#pick 8px', '#score 8px', '#tiny 9px']);
     assert.deepEqual(r.thin, ['#thin 100x20']);
     assert.equal(r.sideways, false);
   } finally { await browser.close(); }

@@ -46,11 +46,23 @@ describe('art-lint', () => {
     assert.deepEqual(rules(GOOD.replace('</svg>', '<!-- <script>1</script> --></svg>')), [], 'a comment is not content');
   });
   it('a file no browser can show is not clean', () => {
-    for (const x of ['<path d="M0', '<path d="M0 0z fill="#f2a25c"/></svg>', '<g></svg>', '</g></svg>', '<g id=a/></svg>', '</svg><svg/>', '<g id="a & b"/></svg>']) {
+    for (const x of ['<path d="M0', '<path d="M0 0z fill="#f2a25c"/></svg>', '<g></svg>', '</g></svg>', '<g id=a/></svg>', '</svg><svg/>', '<g id="a & b"/></svg>', '<g id="a" id="b"/></svg>', '<g id="a"class="b"/></svg>', '<use xlink:href="#a"/></svg>', '</svg>more', '<!-- a -- b --></svg>', '\u0001</svg>']) {
       assert.ok(rules(GOOD.replace('</svg>', x)).includes('broken'), x);
     }
     assert.deepEqual(rules(GOOD.replace(/ xmlns="[^"]*"/, '')), ['broken']);
     assert.deepEqual(rules(`<?xml version="1.0"?>\n<!DOCTYPE svg>\n${GOOD}`), []);
+    for (const x of [`\n<?xml version="1.0"?>${GOOD}`, `words ${GOOD}`]) assert.ok(rules(x).includes('broken'), x);
+    for (const x of ['<title>A > b</title>', '<desc><![CDATA[a<b & c]]></desc>', '<g xmlns:x="http://www.w3.org/1999/xlink"><use x:href="#a"/></g>']) assert.deepEqual(rules(GOOD.replace('</svg>', `${x}</svg>`)), [], x);
+    assert.deepEqual(rules(GOOD.replace('<svg ', '<svg data-a="a>b" ')), []);
+  });
+  it('correct drawings raise no alarm: quoted links to a part, px widths, and shapes that never draw black', () => {
+    const plain = (x) => rules(svg(x, 'viewBox="0 0 24 24"'));
+    const part = '<defs><path id="a" d="M0 0z"/></defs>';
+    for (const u of ["url('#g')", 'url( #g )', 'url(#g)']) assert.deepEqual(plain(`<path d="M0 0z" fill="${u}"/>`), [], u);
+    assert.deepEqual(plain('<path d="M0 0z" fill="none" style="stroke:#0b0d12;stroke-width:2px"/>'), []);
+    assert.deepEqual(plain('<line x2="4" stroke="#0b0d12"/><clipPath id="c"><rect width="4" height="4"/></clipPath>'), []);
+    assert.deepEqual(plain(`${part}<use href="#a" fill="#f2a25c"/>`), []);
+    assert.deepEqual(plain(`${part}<use href="#a"/>`), ['missing-fill']);
   });
   it('a prefix hides nothing, and what a drawing inherits counts', () => {
     for (const x of ['<s:script xmlns:s="http://www.w3.org/2000/svg">1</s:script>', '<s:image/>', '<animate attributeName="fill" values="red;blue"/>', '<use a:href="x.svg#a"/>']) assert.ok(rules(GOOD.replace('</svg>', `${x}</svg>`)).includes('forbidden'), x);

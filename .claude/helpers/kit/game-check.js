@@ -5,7 +5,7 @@
  *   game-check template <screens|text|feedback|assets|playtest>   → a record to fill in
  *   game-check probe [--min-text <px>] [--min-tap <px>]
  *       → a script to evaluate in the open page. It returns { small, cut, thin, sideways } for `text`:
- *       text under the floor (11 px), text cut off by its box, controls under the tap size (44 px), sideways scrolling.
+ *       text under the floor (11 px; fields and text in drawings too), text cut off by a box around it, controls under the tap size (44 px), sideways scrolling.
  *   game-check screens  --file <f>   every screen in its five states on three sizes, with a picture of each
  *   game-check text     --file <f>   the probe's answers for every screen at normal and at 200% text
  *   game-check feedback --file <f>   each effect, fired twice in quick succession, comes back to rest
@@ -66,7 +66,14 @@ export function probe({ minText = MIN_TEXT, minTap = MIN_TAP } = {}) {
   for (const e of document.querySelectorAll('body *')) {
     if (!seen(e) || ['SCRIPT', 'STYLE'].includes(e.tagName)) continue;
     const css = getComputedStyle(e);
-    if ([...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && !offstage(e) && !e.parentElement.closest('svg')) {
+    // words that are not text nodes on the page: fields, and text in a drawing, which is scaled with it
+    const typed = e.matches('select, textarea, input:not([type=hidden], [type=checkbox], [type=radio], [type=range], [type=color], [type=image])');
+    const drawn = e.matches('svg text, svg tspan') && e.textContent.trim() ? e.getScreenCTM() : null;
+    if (typed || drawn) {
+      const px = Math.round(parseFloat(css.fontSize) * (drawn ? Math.sqrt(Math.abs(drawn.a * drawn.d - drawn.b * drawn.c)) : 1) * 10) / 10;
+      if (px < ${Number(minText)}) small.push(name(e) + ' ' + px + 'px');
+    }
+    if (!typed && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && !offstage(e) && !e.parentElement.closest('svg')) {
       const px = parseFloat(css.fontSize);
       if (px < ${Number(minText)}) small.push(name(e) + ' ' + px + 'px');
       // where the words are, against every box around them that clips, up to one that scrolls there
@@ -75,14 +82,19 @@ export function probe({ minText = MIN_TEXT, minTap = MIN_TAP } = {}) {
         const words = document.createRange();
         words.selectNodeContents(n);
         const r = words.getBoundingClientRect();
-        let x = true, y = true;
+        // a font's box is taller than its letters: a quarter of the size past the edge cuts nothing
+        const slack = Math.max(1, px / 4);
+        let x = true, y = true, out = false;
         for (let box = e; box && box !== document.body && (x || y); box = box.parentElement) {
           const c = getComputedStyle(box);
           if (c.display === 'inline') continue;
+          // an absolutely placed box is only clipped by the box it is placed in, and those around that one
+          if (out && c.position === 'static' && c.transform === 'none') continue;
+          out = c.position === 'absolute';
           const b = box.getBoundingClientRect();
           if (/auto|scroll/.test(c.overflowX)) x = false;
           if (/auto|scroll/.test(c.overflowY)) y = false;
-          if ((x && c.overflowX !== 'visible' && (r.left < b.left - 1 || r.right > b.right + 1)) || (y && c.overflowY !== 'visible' && (r.top < b.top - 1 || r.bottom > b.bottom + 1))) { cut.push(name(box)); break; }
+          if ((x && c.overflowX !== 'visible' && (r.left < b.left - 1 || r.right > b.right + 1)) || (y && c.overflowY !== 'visible' && (r.top < b.top - slack || r.bottom > b.bottom + slack))) { cut.push(name(box)); break; }
           if (c.position === 'fixed') break;
         }
       }

@@ -104,38 +104,53 @@ const SHAPES = new Set(['path', 'circle', 'ellipse', 'rect', 'line', 'polyline',
 const FORBIDDEN = new Set(['script', 'style', 'foreignobject', 'image', 'text', 'iframe', 'audio', 'video', 'animate', 'set', 'animatetransform', 'animatemotion']);
 const TAG = /<(\/?)([a-zA-Z][\w:.-]*)((?:[^<>"']|"[^"<]*"|'[^'<]*')*)>/g;
 const ATTR = /([\w:.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
-/** The source without comments and the lines before the drawing that say what kind of file it is. */
-const content = (source) => source.replace(/^\uFEFF/, '').replace(/<!--[\s\S]*?-->/g, '').replace(/^\s*<\?xml[^>]*\?>/, '').replace(/^\s*<!DOCTYPE[^>[]*>/i, '');
+/** The source without comments, CDATA and the lines before the drawing that say what kind of file it is. */
+const content = (source) => source.replace(/^\uFEFF/, '').replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, ' ').replace(/<!--[\s\S]*?-->/g, '').replace(/^<\?xml[^>]*\?>/, '').replace(/^\s*<!DOCTYPE[^>[]*>/i, '');
+const attributes = (text) => [...text.matchAll(ATTR)].map((a) => [a[1], a[2] ?? a[3]]);
 /** `s:script` is a script too. */
 const local = (name) => name.slice(name.lastIndexOf(':') + 1);
 
-/** Why no browser would show this file, or null. A file cut off half way is not a clean drawing. */
+/** Why no browser would show this file, or null. A file cut off half way is not a clean drawing. Covers the usual
+ *  slips of an export script, not every rule of XML. */
 export function broken(source) {
+  if (/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(source)) return 'a control character';
+  if (/^\s+<\?xml/.test(source)) return 'something stands before <?xml';
+  for (const c of source.replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, ' ').matchAll(/<!--([\s\S]*?)-->/g)) if (/--|-$/.test(c[1])) return 'a comment with -- in it';
   const text = content(source);
-  const rest = text.replace(TAG, '');
-  if (/[<>]/.test(rest)) return 'a tag is cut off or has unmatched quotes';
+  if (text.replace(TAG, '').includes('<')) return 'a tag is cut off or has unmatched quotes';
   if (/&(?!(?:#\d+|#x[\da-f]+|amp|lt|gt|quot|apos);)/i.test(text)) return 'an & that is not written as &amp;';
-  const open = [];
+  const open = []; // { name, prefixes }
   let roots = 0;
+  let at = 0;
   for (const m of text.matchAll(TAG)) {
-    const self = /\/\s*$/.test(m[3]);
-    if (/\S/.test(m[3].replace(ATTR, '').replace(/\/\s*$/, ''))) return `<${m[2]}> has an attribute without quotes`;
-    if (m[1]) { if (open.pop() !== m[2]) return `</${m[2]}> closes something else`; continue; }
-    if (!open.length && ++roots > 1) return 'more than one drawing in the file';
-    if (!self) open.push(m[2]);
+    if (!open.length && text.slice(at, m.index).trim()) return 'text outside the drawing';
+    at = m.index + m[0].length;
+    const [, end, name, rest] = m;
+    if (end) { if (open.pop()?.name !== name) return `</${name}> closes something else`; continue; }
+    if (!/^(?:\s+[\w:.-]+\s*=\s*(?:"[^"]*"|'[^']*'))*\s*\/?$/.test(rest)) return `<${name}> has an attribute without quotes, or no space before one`;
+    const attrs = attributes(rest);
+    const names = attrs.map(([k]) => k);
+    const twice = names.find((k, i) => names.indexOf(k) !== i);
+    if (twice) return `<${name}> has ${twice} twice`;
+    const prefixes = new Set([...(open[open.length - 1]?.prefixes ?? ['xml', 'xmlns']), ...names.filter((k) => k.startsWith('xmlns:')).map(local)]);
+    for (const k of [name, ...names]) if (k.includes(':') && !prefixes.has(k.slice(0, k.indexOf(':')))) return `the prefix of ${k} is not declared`;
+    if (!open.length) {
+      if (++roots > 1) return 'more than one drawing in the file';
+      if (!attrs.some(([k, v]) => k === (name.includes(':') ? `xmlns:${name.slice(0, name.indexOf(':'))}` : 'xmlns') && v === 'http://www.w3.org/2000/svg')) return `the <${name}> has no xmlns="http://www.w3.org/2000/svg", so it does not show as a file`;
+    }
+    if (!rest.endsWith('/')) open.push({ name, prefixes });
   }
-  if (open.length) return `<${open[open.length - 1]}> is never closed`;
-  if (!/<svg\b[^>]*\sxmlns\s*=\s*["']http:\/\/www\.w3\.org\/2000\/svg["']/.test(text)) return 'the <svg> has no xmlns="http://www.w3.org/2000/svg", so it does not show as a file';
-  return null;
+  if (open.length) return `<${open[open.length - 1].name}> is never closed`;
+  return text.slice(at).trim() ? 'text outside the drawing' : null;
 }
-const PAINTS = ['fill', 'stroke', 'stop-color', 'color'];
 
+const PAINTS = ['fill', 'stroke', 'stop-color', 'color'];
 /** The tags of an SVG source, in order: { name (without a prefix), close, self, attrs }. */
 export function tags(source) {
   const out = [];
   for (const m of content(source).matchAll(TAG)) {
     const attrs = {};
-    for (const a of m[3].matchAll(ATTR)) attrs[a[1].toLowerCase()] = a[2] ?? a[3];
+    for (const [k, v] of attributes(m[3])) attrs[k.toLowerCase()] = v;
     // a style attribute sets the same things and wins over the attribute
     for (const d of (attrs.style ?? '').split(';')) {
       const k = d.indexOf(':');
@@ -162,6 +177,8 @@ export function lintDrawing(name, source, style) {
   const has = viewBox(root.attrs.viewbox);
   if (!has || has.join(' ') !== want) add('viewbox', `the viewBox is ${has ? q(has.join(' ')) : 'missing'}, the style says "${want}"`);
   let shapes = 0;
+  const bare = new Set(); // parts in <defs> with no fill of their own: the <use> that shows them gives it
+  const uses = [];
   const open = []; // what is in force, one entry per open element: a child takes what it does not set itself
   const force = (t, k) => { const v = t.attrs[k]; return v === undefined || v === 'inherit' ? open[open.length - 1]?.[k] : v; };
   for (const t of list) {
@@ -174,7 +191,7 @@ export function lintDrawing(name, source, style) {
     for (const [k, v] of Object.entries(t.attrs)) {
       if (/^on/.test(k)) add('forbidden', `the event handler ${k}`);
       if (local(k) === 'href' && !v.startsWith('#')) add('forbidden', `a link to ${q(v)}`);
-      if (/url\(\s*['"]?(?!#)/i.test(v)) add('forbidden', `a link in ${k}`);
+      if ([...v.matchAll(/url\(\s*['"]?\s*([^'")]*)/gi)].some((u) => !u[1].startsWith('#'))) add('forbidden', `a link in ${k}`);
     }
     for (const p of PAINTS) {
       const v = t.attrs[p];
@@ -182,16 +199,22 @@ export function lintDrawing(name, source, style) {
       if (!HEX.test(v)) add('unknown-color', `${p} ${q(v)} is not a hex from the style`);
       else if (!known.has(long(v))) add('unknown-color', `${p} ${v} is not in the style`);
     }
-    const now = { name: t.name, fill: force(t, 'fill'), stroke: force(t, 'stroke'), 'stroke-width': force(t, 'stroke-width') };
+    const now = { name: t.name, id: t.attrs.id, fill: force(t, 'fill'), stroke: force(t, 'stroke'), 'stroke-width': force(t, 'stroke-width') };
     // a stroke nobody gives a width is 1 wide
     const w = t.attrs['stroke-width'] ?? (SHAPES.has(t.name) && now.stroke !== undefined && now.stroke !== 'none' ? now['stroke-width'] ?? '1' : undefined);
-    if (w !== undefined && w !== 'inherit' && !(Number(w) >= set.widths.min && Number(w) <= set.widths.max)) add('line-width', `stroke-width ${q(w)} is outside ${set.widths.min} to ${set.widths.max}`);
+    const width = Number(String(w).replace(/px$/, ''));
+    if (w !== undefined && w !== 'inherit' && !(width >= set.widths.min && width <= set.widths.max)) add('line-width', `stroke-width ${q(w)} is outside ${set.widths.min} to ${set.widths.max}`);
     if (SHAPES.has(t.name)) {
       shapes++;
-      if (now.fill === undefined) add('missing-fill', `a <${t.name}> with no fill draws black: give it a colour or none`);
+      const within = open.map((o) => o.name);
+      if (now.fill !== undefined || t.name === 'line' || within.includes('clippath')) { /* it has one, or never shows one */ }
+      else if (within.includes('defs') || within.includes('symbol')) for (const o of [...open, now]) { if (o.id) bare.add(o.id); }
+      else add('missing-fill', `a <${t.name}> with no fill draws black: give it a colour or none`);
     }
+    if (t.name === 'use' && now.fill === undefined) uses.push((t.attrs.href ?? t.attrs['xlink:href'] ?? '').slice(1));
     if (!t.self) open.push(now);
   }
+  for (const id of uses) if (bare.has(id)) add('missing-fill', `<use> of ${q(id)}: neither has a fill, so it draws black`);
   if (!shapes) add('empty', 'the drawing has no shapes');
   return [...found.values()];
 }
