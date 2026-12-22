@@ -61,27 +61,28 @@ export function probe({ minText = MIN_TEXT, minTap = MIN_TAP } = {}) {
   const name = (e) => e.id ? '#' + e.id : e.tagName.toLowerCase() + (typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/\\s+/)[0] : '');
   const seen = (e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
   // text kept for screen readers only is meant to be out of sight
-  const offstage = (e) => { const r = e.getBoundingClientRect(); return r.width <= 1 || r.height <= 1; };
+  const offstage = (e) => { for (let b = e; b; b = b.parentElement) { const r = b.getBoundingClientRect(), c = getComputedStyle(b); if (b === e ? r.width <= 1 || r.height <= 1 : c.overflowX !== 'visible' && c.display !== 'inline' && (r.width <= 1 || r.height <= 1)) return true; } return false; };
+  const words = (e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
   const small = [], cut = [], thin = [];
   for (const e of document.querySelectorAll('body *')) {
     if (!seen(e) || ['SCRIPT', 'STYLE'].includes(e.tagName)) continue;
     const css = getComputedStyle(e);
     // words that are not text nodes on the page: fields, and text in a drawing, which is scaled with it
     const typed = e.matches('select, textarea, input:not([type=hidden], [type=checkbox], [type=radio], [type=range], [type=color], [type=image])');
-    const drawn = e.matches('svg text, svg tspan') && e.textContent.trim() ? e.getScreenCTM() : null;
+    const drawn = e.matches('svg text, svg tspan') && words(e) ? e.getScreenCTM() : null;
     if (typed || drawn) {
       const px = Math.round(parseFloat(css.fontSize) * (drawn ? Math.sqrt(Math.abs(drawn.a * drawn.d - drawn.b * drawn.c)) : 1) * 10) / 10;
       if (px < ${Number(minText)}) small.push(name(e) + ' ' + px + 'px');
     }
-    if (!typed && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) && !offstage(e) && !e.parentElement.closest('svg')) {
+    if (!typed && words(e) && !offstage(e) && !e.parentElement.closest('svg')) {
       const px = parseFloat(css.fontSize);
       if (px < ${Number(minText)}) small.push(name(e) + ' ' + px + 'px');
       // where the words are, against every box around them that clips, up to one that scrolls there
       for (const n of e.childNodes) {
         if (n.nodeType !== 3 || !n.textContent.trim()) continue;
-        const words = document.createRange();
-        words.selectNodeContents(n);
-        const r = words.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(n);
+        const r = range.getBoundingClientRect();
         // a font's box is taller than its letters: a quarter of the size past the edge cuts nothing
         const slack = Math.max(1, px / 4);
         let x = true, y = true, out = false;

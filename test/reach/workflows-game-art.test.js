@@ -124,7 +124,8 @@ test('the probe, in a real page: finds text its own box or one further out cuts 
       <div style="overflow:hidden;height:20px"><div id="loose" style="position:absolute;top:500px">placed elsewhere</div></div>
       <div style="overflow:hidden;height:20px;position:relative" id="holder"><div style="position:absolute;top:40px">placed and cut</div></div>
       <input id="field" value="hello" style="font-size:8px;width:100px;height:50px"><select id="pick" style="font-size:8px;width:100px;height:50px"><option>a</option></select>
-      <svg id="art" viewBox="0 0 10 10" width="20" height="20"><text id="score" font-size="4">12</text></svg>`);
+      <svg id="art" viewBox="0 0 10 10" width="20" height="20"><text id="score" font-size="4">12</text><text id="held" font-size="4"><tspan font-size="9">12</tspan></text></svg>
+      <h2 style="position:absolute;width:1px;height:1px;overflow:hidden;white-space:nowrap">Hello <span>there you</span></h2>`);
     const r = await page.evaluate(pkg.kit(['game-check', 'probe']).out);
     assert.deepEqual(r.cut.sort(), ['#dots', '#holder', '#label', '#outer', '#own']);
     assert.deepEqual(r.small.sort(), ['#field 8px', '#pick 8px', '#score 8px', '#tiny 9px']);

@@ -63,6 +63,11 @@ describe('art-lint', () => {
     assert.deepEqual(plain('<line x2="4" stroke="#0b0d12"/><clipPath id="c"><rect width="4" height="4"/></clipPath>'), []);
     assert.deepEqual(plain(`${part}<use href="#a" fill="#f2a25c"/>`), []);
     assert.deepEqual(plain(`${part}<use href="#a"/>`), ['missing-fill']);
+    assert.deepEqual(plain(`${part}<clipPath id="c"><use href="#a"/></clipPath>`), []);
+    const nested = '<defs><g id="b"><use href="#a"/></g><path id="a" d="M0 0z"/></defs>';
+    assert.deepEqual(plain(`${nested}<use href="#b" fill="#f2a25c"/>`), []);
+    assert.deepEqual(plain(`${nested}<use href="#b"/>`), ['missing-fill']);
+    for (const t of ['marker', 'pattern']) assert.deepEqual(plain(`<defs><${t} id="k"><path d="M0 0z"/></${t}></defs><line x2="3" stroke="#0b0d12"/>`), ['missing-fill'], t);
   });
   it('a prefix hides nothing, and what a drawing inherits counts', () => {
     for (const x of ['<s:script xmlns:s="http://www.w3.org/2000/svg">1</s:script>', '<s:image/>', '<animate attributeName="fill" values="red;blue"/>', '<use a:href="x.svg#a"/>']) assert.ok(rules(GOOD.replace('</svg>', `${x}</svg>`)).includes('forbidden'), x);

@@ -179,6 +179,8 @@ export function lintDrawing(name, source, style) {
   let shapes = 0;
   const bare = new Set(); // parts in <defs> with no fill of their own: the <use> that shows them gives it
   const uses = [];
+  // shown only through a <use>, which can give it its fill; a marker or a pattern takes none from what it is on
+  const shared = (within) => (within.includes('defs') || within.includes('symbol')) && !within.includes('marker') && !within.includes('pattern');
   const open = []; // what is in force, one entry per open element: a child takes what it does not set itself
   const force = (t, k) => { const v = t.attrs[k]; return v === undefined || v === 'inherit' ? open[open.length - 1]?.[k] : v; };
   for (const t of list) {
@@ -208,13 +210,16 @@ export function lintDrawing(name, source, style) {
       shapes++;
       const within = open.map((o) => o.name);
       if (now.fill !== undefined || t.name === 'line' || within.includes('clippath')) { /* it has one, or never shows one */ }
-      else if (within.includes('defs') || within.includes('symbol')) for (const o of [...open, now]) { if (o.id) bare.add(o.id); }
+      else if (shared(within)) for (const o of [...open, now]) { if (o.id) bare.add(o.id); }
       else add('missing-fill', `a <${t.name}> with no fill draws black: give it a colour or none`);
     }
-    if (t.name === 'use' && now.fill === undefined) uses.push((t.attrs.href ?? t.attrs['xlink:href'] ?? '').slice(1));
+    const around = open.map((o) => o.name);
+    if (t.name === 'use' && now.fill === undefined && !around.includes('clippath')) uses.push({ of: (t.attrs.href ?? t.attrs['xlink:href'] ?? '').slice(1), shared: shared(around), ids: [...open, now].map((o) => o.id).filter(Boolean) });
     if (!t.self) open.push(now);
   }
-  for (const id of uses) if (bare.has(id)) add('missing-fill', `<use> of ${q(id)}: neither has a fill, so it draws black`);
+  // a part made of other parts passes their need on; one pass per <use> is enough for any chain
+  for (let i = 0; i < uses.length; i++) for (const u of uses) if (u.shared && bare.has(u.of)) for (const id of u.ids) bare.add(id);
+  for (const u of uses) if (!u.shared && bare.has(u.of)) add('missing-fill', `<use> of ${q(u.of)}: neither has a fill, so it draws black`);
   if (!shapes) add('empty', 'the drawing has no shapes');
   return [...found.values()];
 }
