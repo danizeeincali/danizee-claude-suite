@@ -409,6 +409,12 @@ Write the architecture (3-5 bullets), the files to create or change, and the app
 
 **UI, landing page, dashboard or animation work:** read and follow the Plan section of \`.claude/helpers/kit/playbooks/ui-pt.md\` (showcase or website, direction brief, visual direction; no image is generated in the plan).
 
+**🎨 GAME ART: BRIEF AND ONE APPROVED SAMPLE (new or redrawn art only; the brief is advisory, the sample blocks):** Before the full set is planned, follow the Plan section of \`.claude/helpers/kit/playbooks/game-art.md\`: write the art brief, make one sample at the size players see it, on a real screenshot, and show it to the owner. Skip it when no drawing, icon, character or backdrop is made or changed. If \`.claude/helpers/kit/cli.js\` is missing, say so in one line and do the step by hand from \`.claude/helpers/kit/playbooks/game-art.md\`.
+\`\`\`bash
+BRIEF='<brief.json>'; if [ ! -f .claude/helpers/kit/cli.js ]; then echo "kit not installed (.claude/helpers/kit/cli.js missing): do this step by hand from the game art playbook"; else node .claude/helpers/kit/cli.js art-brief check --file "$BRIEF" --target; fi
+\`\`\`
+Exit 0: the owner approved this exact sample; \`missing\` lists what the brief still lacks (advice; the style file can wait for Spec). Exit 2: the plan for the rest of the set waits: do what \`target.why\` says. Exit 1: the brief file is not readable, fix it.
+
 Print the full plan inline so the owner can review it.
 
 **USER GATE:** AskUserQuestion: "Plan complete (printed above). Proceed to Spec?" with the options ["Continue", "Revise plan", "Show more detail"]. Wait for the answer.
@@ -426,6 +432,12 @@ Write numbered acceptance criteria and the test cases that prove each one. A cri
 
 **UI, landing page, dashboard or animation work:** read and follow the Spec section of \`.claude/helpers/kit/playbooks/ui-pt.md\` (landing page section order, sacred background, design tokens, story video authoring).
 
+**🎨 GAME ART: ONE STYLE FILE (new or redrawn art only, blocking):** The spec names one data file that holds the colours, line widths and smallest size of the art; the drawings name nothing else. Follow the Spec section of \`.claude/helpers/kit/playbooks/game-art.md\`. If \`.claude/helpers/kit/cli.js\` is missing, say so in one line and do the step by hand from \`.claude/helpers/kit/playbooks/game-art.md\`.
+\`\`\`bash
+STYLE='<style.json>'; if [ ! -f .claude/helpers/kit/cli.js ]; then echo "kit not installed (.claude/helpers/kit/cli.js missing): do this step by hand from the game art playbook"; else node .claude/helpers/kit/cli.js art-lint style --style "$STYLE"; fi
+\`\`\`
+Exit 0: Review checks every new drawing against this file. Exit 2: fix each \`findings\` line before Tests. Exit 1: the file is missing or not JSON.
+
 ---
 
 ### ⛔ CHECKPOINT 4: Tests
@@ -434,6 +446,12 @@ Write the tests from the spec and run them. Build is blocked until every new tes
 **🎲 Property-based tests:** where an invariant must hold for all inputs (round-trip, idempotence, a "never happens" security claim such as a default-deny gate, permutation or conservation, commutativity), add a property test (\`fc.assert(fc.property(arb, pred))\`) with fast-check, or the stack's equivalent (hypothesis for Python), beside the examples: it generates hundreds of inputs and shrinks a failure to a minimal counterexample (e.g. a \`SITE_ALIASES["constructor"]\` prototype-chain bug). See \`docs/solutions/ideas/model-policy-workflows.md\`. A flaky property is a real bug or a bad invariant: fix the code, never loosen the property.
 
 **UI, dashboard or animation work:** read and follow the Tests section of \`.claude/helpers/kit/playbooks/ui-pt.md\` (with a reference design: record the reference frame fidelity expectation; animation work, with or without a reference: plan the deterministic frame capture).
+
+**💥 EFFECTS COME BACK TO REST (games and screens with shake, freeze, pop or flash effects; blocking):** Write a headless test that fires each effect twice about 30 ms apart, samples it, and starts a new round in the middle of one, as the Tests section of \`.claude/helpers/kit/playbooks/game-art.md\` says. It writes its samples to a record. Like every test here it fails first, so the check exits 2 or finds no record now; run it again at the end of Build, and Review runs it once more. If \`.claude/helpers/kit/cli.js\` is missing, say so in one line and do the step by hand from \`.claude/helpers/kit/playbooks/game-art.md\`.
+\`\`\`bash
+RECORD='<feedback.json>'; if [ ! -f .claude/helpers/kit/cli.js ]; then echo "kit not installed (.claude/helpers/kit/cli.js missing): do this step by hand from the game art playbook"; else node .claude/helpers/kit/cli.js game-check feedback --file "$RECORD"; fi
+\`\`\`
+Exit 0: every effect ended where it began. Exit 2: fix the effect each \`failures\` line names, never the settle time. Exit 1: the record is not readable.
 
 ---
 
@@ -512,12 +530,31 @@ Remove the directory at the end (\`rm -rf -- <printed dir>\`, the literal path).
 
 **UI, landing page, dashboard or animation work:** read and follow the Review section of \`.claude/helpers/kit/playbooks/ui-pt.md\` (design review, slop audit, do-not list and final checklist). For UI, landing page and dashboard work the slop audit and the do-not list block: exit 2 stops the review until every finding is fixed.
 
+**🎮 GAME SCREENS AND ART (follow the Review section of \`.claude/helpers/kit/playbooks/game-art.md\`):** Five checks on records written from the running product, put in a directory \`mktemp -d\` printed. The first two are for any new or changed screen, the third for effects that move, shake or flash, the fourth for new or changed drawings, the last for a game someone has played. If \`.claude/helpers/kit/cli.js\` is missing, say so in one line and do the step by hand from \`.claude/helpers/kit/playbooks/game-art.md\`.
+1. States and sizes (blocking): every screen in its default, empty, loading, error and locked state, on phone, tablet and desktop, with a picture of each, no new console errors and a free first action.
+2. Readable text (blocking): evaluate the script \`game-check probe\` prints in the page, at normal and at 200% text.
+3. Effects (blocking): the record the CHECKPOINT 4 test wrote, from the finished build.
+4. Art (blocking): lint the drawings against the style file, then open the sheet and look at every drawing at its real size and zoomed in.
+5. Playtest (advisory): time to the first action, where players got stuck, taps they missed, signals they lacked, what interrupted them. Fix from the top of the ranked list.
+\`\`\`bash
+P='<printed dir>'; if [ ! -d "$P" ]; then echo "P is still the placeholder or does not exist: put the directory mktemp -d printed in place of <printed dir>" >&2; (exit 1); elif [ ! -f .claude/helpers/kit/cli.js ]; then echo "kit not installed (.claude/helpers/kit/cli.js missing): do this step by hand from the game art playbook"; else RC=0
+for C in screens text feedback playtest; do [ ! -f "$P/$C.json" ] || node .claude/helpers/kit/cli.js game-check $C --file "$P/$C.json" || RC=$?; done
+if [ -d "$P/art" ]; then node .claude/helpers/kit/cli.js art-lint check --style "$P/style.json" --in "$P/art" || RC=$?; node .claude/helpers/kit/cli.js art-lint sheet --style "$P/style.json" --in "$P/art" --out "$P/sheet.html" || RC=$?; fi; (exit $RC); fi
+\`\`\`
+A record that is not there prints nothing: name each check you ran and each you skipped, with the reason, and never call a missing record a pass. Exit 0: every check with a record passed. Exit 2: fix each line and run it again; Review does not end before that. Exit 1: a record is not readable. Playtest rows go in the findings table.
+
 ---
 
 ### ✅ VERIFICATION CHECKPOINT — Script checks
 **📏 FIX-RULE CHECK (blocking for repeats):** run the Verification section of \`.claude/helpers/kit/playbooks/fix-the-rule.md\` on each finding fixed after Review (\`fix-rule check --record\`). Exit 2 means the fix is not accepted: a missing rule, test or expectation, or a finding from \`REPEATS.md\` fixed by wording alone. Put \`Rule: <rule>\` in the commit message.
 
 Verification is what a program decides, once, on the finished change. Run the full test suite yourself (an independent re-run, not a helper's report of one) and the build command if the project has one: all green, no regressions.
+
+**🔍 NEW ART AND SOUND IN THE RUNNING GAME (blocking, only when an asset was added or changed):** Do not report an asset done until it was checked in the running product at the size and level players get, as the Verification section of \`.claude/helpers/kit/playbooks/game-art.md\` says. If \`.claude/helpers/kit/cli.js\` is missing, say so in one line and do the step by hand from \`.claude/helpers/kit/playbooks/game-art.md\`.
+\`\`\`bash
+RECORD='<assets.json>'; if [ ! -f .claude/helpers/kit/cli.js ]; then echo "kit not installed (.claude/helpers/kit/cli.js missing): do this step by hand from the game art playbook"; else node .claude/helpers/kit/cli.js game-check assets --file "$RECORD"; fi
+\`\`\`
+Exit 0: say so with the evidence. Exit 2: fix each \`failures\` line and check it in the game again. Exit 1: the record is not readable.
 
 **🧭 CLAIM CHECKS (router advisory, replay gate blocking):** When a model or helper session judges a claim (a fix, a suppression, "tests pass"), route its answer instead of trusting it. Shell variables do not persist between Bash calls: run \`mktemp -d\` once, read the printed directory, write each JSON file with the Write tool and put the literal directory in each block as \`P=<printed dir>\` (\`<printed dir>\` below is a placeholder: write the printed one in its place; the block refuses to run until you do); remove it at the end of the checkpoint (\`rm -rf -- <printed dir>\`).
 1. Router (how hard to verify): \`<printed dir>/route.json\` holds \`[{"id","answer":{"kind","confidence"},"deterministicRegression"}]\`; \`kind\` must be one of \`anomaly|not-anomalous|ambiguous|suppress|fix|check\` (any other word routes the claim to \`ask-human\`): \`fix\` for a fix claim, \`suppress\` for a suppression, \`check\` for "tests pass", the others for a concern raised; \`confidence\` is a number from 0 to 1 (\`deterministicRegression\` is true when a failing regression test from the re-run above exists):
@@ -2565,6 +2602,12 @@ The copy refuses a \`W\` that is not an existing git work tree ("is not the stre
 **4.3a Integration stream (runs from a \`/w-bbs\` hand-off).** The \`integration\` stream starts only after every build stream is done; its plan is the bbs run's \`integration.md\`. Building a power is not the deliverable; a user reaching it is. For each approved target, wire the power where it lands, the way that surface works (a page or component, an endpoint handler, a job, a model or prompt step, a command, a flag, the library entry, or a workflow step), and write a **reach test** that goes in through that place (renders the page, calls the endpoint, runs the job or command, runs the model step with a stub client, turns the flag on, imports from the package entry) and checks the power's effect there. Record each power with \`node .claude/helpers/bbs/cli.js integrate --run <bbs run> --power <name> [--verb <kit verb>] [--entry <module>#<symbol>] [--reach <surface id>[@<at>]=<test file>::<command>]...\` (the command is one test runner call that names the test file, such as \`node --test test/reach/x.test.js\` or \`npx vitest run test/reach/x.test.js\`; it runs without a shell and with no credentials in its environment, so no \`;\`, \`&&\`, \`||\`, pipe, \`$\` or inline \`-e\` code), measure it with \`cli.js wired --run <bbs run> --power <name> --record\`, then write the keys once with \`cli.js delivered --run <bbs run> --record\` and print \`delivered.md\` to the owner. Its reviewer reads the files it changed and checks each wiring is reached in the normal flow (a menu links the page, the router mounts the endpoint, the scheduler runs the job, the flag is read, the workflow step runs), not only that a file names the power.
 
 **4.3b and 4.3c, UI / landing page / dashboard / animation streams only:** each loop pass runs the design kit (4.3b, with the blocking reference fidelity score) and the unslop kit (4.3c: design tokens, redline passes, visual direction, image effects, the image generation gate, the slop audit, story video) as the CHECKPOINT 4 section of \`.claude/helpers/kit/playbooks/ui-marathon.md\` says. The image generation gate there is blocking: no image service is called until \`image-gate check\` exits 0 for that exact request, and the request is queued, never asked mid-loop. The slop audit and the fidelity score block too: each is an unmet build gate until it passes. Skip all of it for other streams.
+
+**4.3d Art streams (drawings, icons, characters or backdrops; blocking):** each loop pass exports the stream's drawings as SVG files and checks them against the style file named in the plan, as the CHECKPOINT 4 section of \`.claude/helpers/kit/playbooks/game-art.md\` says. If \`.claude/helpers/kit/cli.js\` is missing, say so in one line and do the step by hand from that section.
+\`\`\`bash
+STYLE='<style.json>'; ART='<folder of .svg files>'; SHEET='<sheet.html>'; if [ ! -f .claude/helpers/kit/cli.js ]; then echo "kit not installed (.claude/helpers/kit/cli.js missing): do this step by hand from the game art playbook"; else node .claude/helpers/kit/cli.js art-lint check --style "$STYLE" --in "$ART"; RC=$?; node .claude/helpers/kit/cli.js art-lint sheet --style "$STYLE" --in "$ART" --out "$SHEET"; (exit $RC); fi
+\`\`\`
+Exit 0: look at the sheet, whole and zoomed, before the stream's review. Exit 2: an unmet build gate: fix each finding in the drawing, never by widening the style file. Exit 1: a file is missing or not readable. It never asks mid-loop: a style question goes to the report.
 
 **4.4 Record runs.** After every test run: \`cli.js record run kind=unit|e2e|build status=green|red stream=<s>\`. Each test run uses its own temp folder, cleaned up afterwards.
 

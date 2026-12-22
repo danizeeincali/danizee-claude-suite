@@ -4,6 +4,18 @@ Releases are version tags with a GitHub release; the suite is no longer publishe
 (npm stays at 4.1.0). Versions 4.2.0 to 4.5.0 were set in `package.json` but never published
 or tagged, so 4.6.0 is the first release after 4.1.0 and carries all of them.
 
+## Unreleased
+
+### Added
+- **Game art and screen checks.** Three kit verbs, rebuilt from ideas approved in five /w-bbs runs. `art-brief` holds
+  the art brief and the one sample the owner approved (the approval lapses when the picture changes). `art-lint` checks
+  SVG drawings against one style file (colours, line widths, drawing size, nothing that runs or loads) and lays them out
+  on a sheet at real size, double, large and zoomed. `game-check` checks records of a real run: every state on phone,
+  tablet and desktop, readable text also at 200%, effects back at rest after two quick shots and a new round, assets
+  seen in the running game; it also ranks playtest findings. How to use them is in `playbooks/game-art.md`; /pt runs
+  them at Plan, Spec, Tests, Review and Script checks, and /mt in its loop for art streams. Work with no art or game
+  screens skips them.
+
 ## 4.16.0 — 2026-12-22
 
 ### Changed
