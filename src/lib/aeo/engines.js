@@ -39,7 +39,7 @@ async function chatgpt(prompt, env) {
 }
 
 async function claude(prompt, env) {
-  const model = env.AEO_ANTHROPIC_MODEL || "claude-opus-5-5";
+  const model = env.AEO_ANTHROPIC_MODEL || "claude-opus-5-6";
   const messages = [{ role: "user", content: prompt }];
   let text = "";
   const sources = [];
@@ -56,7 +56,7 @@ async function claude(prompt, env) {
         model,
         max_tokens: 16000,
         fallbacks: "default",
-        tools: [{ type: "web_search_20260209", name: "web_search", max_uses: 5 }],
+        tools: [{ type: "web_search_20260318", name: "web_search", max_uses: 5 }],
         messages,
       },
     );
@@ -94,7 +94,7 @@ async function perplexity(prompt, env) {
 // The "web" plugin turns search on; models that have their own search (Perplexity) use it.
 const OPENROUTER_MODELS = {
   chatgpt: ["AEO_OPENROUTER_CHATGPT_MODEL", "openai/gpt-5"],
-  claude: ["AEO_OPENROUTER_CLAUDE_MODEL", "anthropic/claude-opus-5.5"],
+  claude: ["AEO_OPENROUTER_CLAUDE_MODEL", "anthropic/claude-opus-5.6"],
   perplexity: ["AEO_OPENROUTER_PERPLEXITY_MODEL", "perplexity/sonar"],
 };
 

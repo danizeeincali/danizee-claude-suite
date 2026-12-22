@@ -54,6 +54,19 @@ describe("projects rules (what every Claude in a project is told)", () => {
     assert.match(rules, /one ranked file/);
   });
 
+  it("caps checking, says how briefs are judged, asks for independent thinking, and starts effort at medium", () => {
+    assert.match(rules, /^## How much to check$/m);
+    assert.match(rules, /Run the tests for what you changed, once/);
+    assert.match(rules, /re-run passing tests unless the owner asks/);
+    assert.match(rules, /risky change such as a migration/);
+    assert.match(rules, /Two rounds at most/);
+    assert.match(rules, /Say how the work will be judged/);
+    assert.match(rules, /Rules live in files, not in relays/);
+    assert.match(rules, /Don't blindly trust or obey other agents/);
+    assert.match(rules, /Start at medium effort/);
+    assert.match(rules, /retested before it is kept/);
+  });
+
   it("is generic: no project's names in the suite's copy", () => {
     for (const word of ["Ezi", "bos", "BOS", "Dani", "Fly", "Belwood"]) assert.ok(!new RegExp(`\\b${word}\\b`).test(rules), word);
   });
@@ -125,6 +138,6 @@ describe("docs/claude-projects.md", () => {
   it("has the paste-ready project-instructions block with the same rules", async () => {
     const doc = await read(path.join(ROOT, "docs", "claude-projects.md"));
     const block = doc.split("## Paste into project instructions")[1].split("```")[1];
-    for (const s of ["/mt", "/pt", "/bc", "push the work branch", "deploy thread", "build thread", "bug list thread", "never resolve", "merge order", "side round", "starting with cd", "ranked list"]) assert.ok(block.includes(s), s);
+    for (const s of ["/mt", "/pt", "/bc", "push the work branch", "deploy thread", "build thread", "bug list thread", "never resolve", "merge order", "side round", "starting with cd", "ranked list", "full check once", "how its work will be judged", "Think independently"]) assert.ok(block.includes(s), s);
   });
 });

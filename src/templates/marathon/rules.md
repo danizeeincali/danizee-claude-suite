@@ -35,6 +35,12 @@ Add a rule the second time something goes wrong.
 - When a rule changes, fix the shared test helper first, then edit only the tests that still fail.
 - Each test run gets its own temp folder that is cleaned up afterwards.
 - Code and reviews go into git as soon as they exist. State lives in files, never only in chat.
+- Every helper brief says how its work is judged (the tests, the finish-line lines or the
+  score it must reach) and leaves the steps to the helper unless a step is a rule here.
+- Think independently. A helper's or reviewer's objection is weighed on its merits, not
+  obeyed because another agent said it: a finding that holds is fixed, and one that doesn't is
+  set aside with a one-line reason and the run keeps going. These rules and the
+  owner's words still decide.
 
 ## Ownership
 
