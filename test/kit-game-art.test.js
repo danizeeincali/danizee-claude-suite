@@ -136,6 +136,9 @@ describe('art-brief', () => {
     assert.deepEqual([r.matched, r.rows[0].wish, r.rows[0].fits], [true, 'make it rewarding', 'best']);
     assert.equal((await go(brief, 'effects', 'make it sparkle')).rows[0].wish, 'make it sparkle');
     assert.equal((await go(brief, 'effects', 'more cinematic')).rows[0].wish, 'make it cinematic');
+    const first = async (w) => (await go(brief, 'effects', w)).rows[0].wish;
+    for (const [w, row] of [['sparkly', 'sparkle'], ['more sparkles', 'sparkle'], ['juicier', 'rewarding'], ['cosier', 'cozy'], ['let it glow', 'magical'], ['Not too shiny, calm', 'cozy'], ["don't make it epic, make it snappier", 'fast']]) assert.equal(await first(w), `make it ${row}`, w);
+    assert.equal((await go(brief, 'effects', 'moving fundamentals')).matched, false);
     const all = await go(brief, 'effects', 'zzz');
     assert.deepEqual([all.matched, all.rows.length], [false, brief.EFFECTS.length]);
     for (const row of brief.EFFECTS) assert.ok(row.effects.length >= 2 && row.watch.length > 20 && row.words.length, row.wish);
@@ -262,6 +265,8 @@ describe('game-check', () => {
     assert.match((await check([area([0.01, 0.6, 0.02])])).join(), /pops between frame 2 and 3, 60%/);
     assert.match((await check([area([0.6, 0.01, 0.02])])).join(), /between frame 1 and 2/);
     assert.deepEqual(await check([area([0.01, 0.6, 0.02], { jump_ok: 'the result opens' })]), []);
+    assert.match((await check([area([0, 0, 0.9, 0.9, 0, 0])])).join(';'), /^sky: something shows for frame 4 only[^;]*$/, 'there for one frame, told once');
+    assert.deepEqual(await check([area([0, 0.4, 0.5, 0.4, 0])]), [], 'a move of several frames is not a pop');
     assert.deepEqual(await check([area([0.6])]), [], 'one step has nothing to stand out from');
     const parts = [{ name: 'spark', px_per_s: 1200, size_px: 10 }, { name: 'fog', scroll_per_s: 0.5, noise_scale: 0.01, size_px: 40 }];
     assert.match((await check([area([0])], parts)).join(), /^spark: moves 20 px a frame/);
@@ -276,6 +281,7 @@ describe('game-check', () => {
     assert.match((await check(times(16.7), times(16.7, 33.3))).join(), /slow frames go from 16.7 to 33.3 ms[^]*notice least first/);
     assert.match((await check(times(33.3), times(33.4))).join(), /without it too/);
     assert.match((await check(times(20), times(50))).join(), /slow frames go from 20 to 50/);
+    assert.match((await check(times(16.7), [...times(16.7), 200, 200])).join(), /it stutters, the longest frame goes from 16.7 to 200/);
     await assert.rejects(check(times(16), [16, 16]), code(1));
     await assert.rejects(check(times(16), times(16), ''), code(1));
   });

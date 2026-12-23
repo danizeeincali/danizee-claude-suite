@@ -49,9 +49,9 @@ export const TEMPLATE = Object.freeze({
 /** From how somebody wants it to feel to what can be built. The wish leads: pick one or two, not the whole row. */
 export const EFFECTS = Object.freeze([
   { wish: 'make it sparkle', words: ['sparkle', 'shiny', 'shine', 'glitter', 'twinkle', 'rare', 'precious'], effects: ['a few glints that wink once, one after another', 'a band of light that crosses the item once', 'small motes that drift up and fade'], watch: 'sparkle on everything marks nothing: keep it for rare things, and off a board at rest' },
-  { wish: 'make it rewarding', words: ['rewarding', 'juicy', 'satisfying', 'good', 'reward', 'merge'], effects: ['a quick squash and stretch that settles', 'a burst that grows with the value', 'a number that counts up where the player looks'], watch: 'it is seen hundreds of times: under half a second, and it never holds up the next tap' },
+  { wish: 'make it rewarding', words: ['rewarding', 'juicy', 'satisfying', 'good', 'pop', 'merge'], effects: ['a quick squash and stretch that settles', 'a burst that grows with the value', 'a number that counts up where the player looks'], watch: 'it is seen hundreds of times: under half a second, and it never holds up the next tap' },
   { wish: 'make it punchy', words: ['punchy', 'impact', 'heavy', 'strong', 'hit', 'weight', 'powerful'], effects: ['a freeze of a few frames', 'a small shake that dies out', 'a flash of the item itself'], watch: 'only on big moments; no shake with reduced motion, and three flashes a second at most' },
-  { wish: 'make it magical', words: ['magic', 'magical', 'mystic', 'mythic', 'enchanted', 'dreamy'], effects: ['an aura that rises once and thins out', 'a soft glow behind one item', 'colours that shift slowly inside a frame'], watch: 'glow eats contrast: check the letters on top, and light one thing at a time' },
+  { wish: 'make it magical', words: ['magic', 'magical', 'mystic', 'mythic', 'enchanted', 'dreamy', 'glow'], effects: ['an aura that rises once and thins out', 'a soft glow behind one item', 'colours that shift slowly inside a frame'], watch: 'glow eats contrast: check the letters on top, and light one thing at a time' },
   { wish: 'make it cinematic', words: ['cinematic', 'epic', 'dramatic', 'movie', 'film'], effects: ['a short fixed sequence with a beat of quiet in it', 'everything else steps back behind the subject', 'a slow push in on the subject'], watch: 'let the player skip it by carrying on, and check it still works the tenth time' },
   { wish: 'make it alive', words: ['alive', 'lively', 'living', 'idle', 'charming', 'character'], effects: ['faint breathing on the character only', 'eyes or a head that follow what happens', 'poses that change with the mood'], watch: 'one thing moves at rest, never the whole screen; it stops with reduced motion' },
   { wish: 'make it cozy', words: ['cozy', 'cosy', 'warm', 'soft', 'friendly', 'calm', 'gentle'], effects: ['lights that lean warm and shadows that lean cool', 'rounder corners and slower, softer endings', 'a low vignette or lamp light on the backdrop'], watch: 'warm on warm loses edges: check items against the board at real size' },
@@ -63,8 +63,11 @@ export const EFFECTS = Object.freeze([
 
 /** The rows that fit a wish, best first; every row when nothing fits. */
 export function effectsFor(wish = '') {
-  const said = new Set(String(wish).toLowerCase().match(/[a-z]+/g) ?? []);
-  const hits = EFFECTS.map((row) => ({ row, n: row.words.filter((w) => said.has(w)).length })).filter((x) => x.n);
+  // "not too shiny" is not a wish for shine
+  const said = String(wish).toLowerCase().replace(/['’]/g, '').replace(/\b(not|no|less|without|never|dont)\b( (too|so|very|that|as|make|it|be|the|any|much))* [a-z]+/g, ' ').match(/[a-z]+/g) ?? [];
+  // sparkle, sparkles, sparkly, sparkling; juicy, juicier
+  const like = (word, w) => word === w || (w.length > 3 && word.startsWith(w)) || (w.endsWith('y') && word.startsWith(`${w.slice(0, -1)}i`)) || (w.endsWith('e') && ['y', 'ing'].includes(word.slice(w.length - 1)) && word.startsWith(w.slice(0, -1)));
+  const hits = EFFECTS.map((row) => ({ row, n: row.words.filter((w) => said.some((word) => like(word, w))).length })).filter((x) => x.n);
   const best = Math.max(0, ...hits.map((x) => x.n));
   const show = ({ wish: w, effects, watch }) => ({ wish: w, effects, watch });
   return { matched: hits.length > 0, rows: hits.length ? hits.sort((a, b) => b.n - a.n).map((x) => ({ ...show(x.row), fits: x.n === best ? 'best' : 'also' })) : EFFECTS.map(show) };

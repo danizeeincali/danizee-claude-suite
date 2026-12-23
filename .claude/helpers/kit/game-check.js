@@ -7,7 +7,8 @@
  *       → a script to evaluate in the open page. It returns { small, cut, thin, sideways } for `text`:
  *       text under the floor (11 px; fields and text in drawings too), text cut off by a box around it, controls under the tap size (44 px), sideways scrolling.
  *   game-check script compare
- *       → a function to call in a blank page with { frames: [data URLs], regions: { name: [x, y, w, h] } }. It returns the
+ *       → a function to call in a blank page with { frames: [data URLs], regions: { name: [x, y, w, h] } }, boxes in the
+ *       pictures' own pixels (page pixels times the screen's scale). It returns the
  *       share of pixels that changed from frame to frame in each region, for `motion`, and a sheet of the frames.
  *   game-check script timer
  *       → a function to call in the open page with a number of frames. It returns their times in ms, for `cost`.
@@ -335,10 +336,16 @@ export function motion(record) {
       if (fast.length > c.length / 2) findings.push(`${at}: too fast for a calm area, ${pct(Math.max(...fast))} of it changes in a frame (${pct(CALM_SHARE)} at most)`);
     }
     if (text(a.jump_ok)) continue;
-    c.forEach((v, k) => {
-      const beside = [c[k - 1], c[k + 1]].filter(fin);
-      if (v > JUMP_SHARE && beside.length && beside.every((b) => v > b * JUMP_TIMES)) findings.push(`${at}: something pops between frame ${k + 1} and ${k + 2}, ${pct(v)} changes at once`);
-    });
+    // a jump is one step far above those beside it; something there for a single frame makes two, in and out
+    const stands = (k, n) => {
+      const run = c.slice(k, k + n);
+      const beside = [c[k - 1], c[k + n]].filter(fin);
+      return run.length === n && beside.length > 0 && Math.min(...run) > JUMP_SHARE && beside.every((b) => Math.min(...run) > b * JUMP_TIMES);
+    };
+    for (let k = 0; k < c.length; k++) {
+      if (stands(k, 1)) findings.push(`${at}: something pops between frame ${k + 1} and ${k + 2}, ${pct(c[k])} changes at once`);
+      else if (stands(k, 2)) { findings.push(`${at}: something shows for frame ${k + 2} only, ${pct(c[k])} changes at once and back`); k++; }
+    }
   }
   const parts = record.parts === undefined ? [] : record.parts;
   if (!Array.isArray(parts)) throw bad('"parts" is a list');
@@ -357,6 +364,7 @@ export function motion(record) {
 
 /** Fewer frames than this say more about luck than about the effect. */
 export const MIN_FRAMES = 30;
+const HITCH = 3; // a frame this many times over the budget is seen as a stutter
 const CUTS = 'cut what players notice least first: how much of the screen it covers, then the size its layer is drawn at, then how often it updates';
 
 export function cost(record) {
@@ -373,10 +381,12 @@ export function cost(record) {
       if (!Array.isArray(e[k]) || !e[k].every((v) => fin(v) && v >= 0)) throw bad(`${name}: "${k}" needs frame times in ms`);
       if (e[k].length < MIN_FRAMES) throw bad(`${name}: "${k}" needs ${MIN_FRAMES} frames or more, it has ${e[k].length}`);
     }
-    const row = { effect: name, middle_ms: [at(e.without_ms, 0.5), at(e.with_ms, 0.5)], slowest_5_percent_ms: [at(e.without_ms, 0.95), at(e.with_ms, 0.95)] };
+    const row = { effect: name, middle_ms: [at(e.without_ms, 0.5), at(e.with_ms, 0.5)], slowest_5_percent_ms: [at(e.without_ms, 0.95), at(e.with_ms, 0.95)], worst_ms: [Math.max(...e.without_ms), Math.max(...e.with_ms)], late_frames: [e.without_ms, e.with_ms].map((l) => l.filter((v) => v > limit).length) };
     const [bare, full] = row.slowest_5_percent_ms;
     if (full > limit && bare > limit && full <= bare * 1.1) findings.push(`${name}: the game is over ${record.budget_ms} ms without it too, so the effect is not the cause`);
     else if (full > limit) findings.push(`${name}: slow frames go from ${bare} to ${full} ms (${record.budget_ms} at most); ${CUTS}`);
+    // a few long frames hide from the 5 percent, but a player sees each one
+    else if (row.worst_ms[1] > record.budget_ms * HITCH && row.worst_ms[1] > row.worst_ms[0] * 1.5) findings.push(`${name}: it stutters, the longest frame goes from ${row.worst_ms[0]} to ${row.worst_ms[1]} ms: look for work done all at once when it starts`);
     return row;
   });
   return { device: record.device, rows, findings };

@@ -417,7 +417,7 @@ Exit 0: the owner approved this exact sample; \`missing\` lists what the brief s
 
 **🎮 A LOOK WISH IN A GAME (advisory):** When the owner says how something should feel ("make it sparkle", "more cinematic") instead of what to build, turn the wish into named effects before planning: put their words in place of \`<the wish>\` (letters, digits and spaces only, so leave out quotes and other marks), pick one or two effects from the rows that fit, and write in the plan which ones, why, and what the row says to watch for. Their words stay in the plan, so Review can judge the effect against them. Skip it when the wish already names the effect.
 \`\`\`bash
-WISH='<the wish>'; if [ ! -f .claude/helpers/kit/cli.js ]; then echo "kit not installed (.claude/helpers/kit/cli.js missing): do this step by hand from the game art playbook"; else node .claude/helpers/kit/cli.js art-brief effects "$WISH"; fi
+WISH='<the wish>'; if [ "$WISH" = '<the 'wish'>' ]; then echo "WISH is still the placeholder: put the owner's words in place of it" >&2; (exit 1); elif [ ! -f .claude/helpers/kit/cli.js ]; then echo "kit not installed (.claude/helpers/kit/cli.js missing): do this step by hand from the game art playbook"; else node .claude/helpers/kit/cli.js art-brief effects "$WISH"; fi
 \`\`\`
 \`matched: false\` means no row fits and all of them are listed: choose from the list or ask the owner what they picture.
 

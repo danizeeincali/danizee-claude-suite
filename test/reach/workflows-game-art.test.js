@@ -136,7 +136,8 @@ test('the probe, in a real page: finds text its own box or one further out cuts 
 
 test('plan: a wish in the owner\'s words gives effects to try', () => {
   const b = block(section(command('w-plan-tdd-swarm'), '⛔ CHECKPOINT 2: Plan'), 'art-brief effects');
-  const r = sh(b.replace('<the wish>', 'make the merge sparkle'));
+  assert.equal(sh(b).status, 1, 'the placeholder is refused');
+  const r = sh(b.replace("WISH='<the wish>'", "WISH='make the merge sparkle'"));
   assert.equal(r.status, 0, r.stderr);
   assert.ok(r.stdout.includes('make it sparkle') && r.stdout.includes('watch'));
 });
