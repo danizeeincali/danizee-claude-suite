@@ -15,6 +15,11 @@ or tagged, so 4.6.0 is the first release after 4.1.0 and carries all of them.
   seen in the running game; it also ranks playtest findings. How to use them is in `playbooks/game-art.md`; /pt runs
   them at Plan, Spec, Tests, Review and Script checks, and /mt in its loop for art streams. Work with no art or game
   screens skips them.
+- **Checks for how a game feels.** Four more, from three /w-bbs runs, all advisory. `game-check channels` sets every
+  event against the senses it must reach and names the silent ones. `game-check motion` finds calm areas that move too
+  fast, single-frame jumps and parts that skip, from the shares `game-check script compare` measures in captured frames.
+  `game-check cost` compares frame times with and without an effect on the same device. `art-brief effects` turns a wish
+  such as "make it sparkle" into effects to try and what to watch for. /pt runs the first three at Review, the last at Plan.
 
 ## 4.16.0 — 2026-12-22
 

@@ -20,6 +20,12 @@ the lists below say everything the commands check.
    `target.sample_sha256` from the check's output. If the sample changes later, the approval lapses, so ask again.
 4. Match everything after that to the sample: edit from it, or draw beside it.
 
+When the owner says how something should feel instead of what to build, `art-brief effects "<their words>"` lists
+effects that can give that feeling and what goes wrong with each. Pick one or two, not the row, and keep the owner's
+words in the plan. The table by hand: sparkle is a few glints, rewarding is a quick squash and a burst that grows with the value,
+punchy is a freeze and a small shake, magical is one aura, cinematic is a short sequence with a quiet beat, cozy is warm
+lights and cool shadows. Keep each for the moments that earn it, and give reduced motion a still version.
+
 As the build of a /w-marathon stream, or when the owner has already approved this look in their own words, do not ask
 again: quote that approval. When nobody is there to ask, queue the question for the end-of-run report and go on with
 work that does not depend on it.
@@ -43,7 +49,7 @@ Write the samples to a record (`game-check template feedback`), each time the te
 finished build. Afterwards somebody plays it: whether a hit feels right,
 and whether a tap during a freeze still counts, is not something this test can say.
 
-## Review: screens, text, art, playtest
+## Review: screens, text, art, playtest, feel
 
 - **States and sizes** (`screens.json`): default, empty, loading, error and locked, on phone, tablet and desktop. Take a
   picture of each and look at it: the text fits, buttons show their state, the first action is free. A state the screen
@@ -59,6 +65,21 @@ and whether a tap during a freeze still counts, is not something this test can s
   sock: open the sheet, or screenshot it, and look.
 - **Playtest** (`playtest.json`): one entry for each person who played, from watching or from what they said, never
   invented. The ranking counts players, and a problem met before the first action weighs most.
+
+- **Senses** (`channels.json`, advisory): one row for each event, such as a merge, a reward, a level up, a warning. `must`
+  is the design: which of screen, vibration and sound it has to reach. `fired` is what really answered when it was
+  played, on a device that can vibrate or with the calls recorded. Not every event needs all three: an ordinary tap that
+  shakes the phone wears people out. One row for each changed event, and every event once before a release.
+- **Motion** (`motion.json`, advisory): stop the clock and capture 6 to 12 frames in a row, 1/60 s apart. In a blank page,
+  call the function `game-check script compare` prints with the frames as data URLs and a box for each area; save its `sheet` and look at
+  it, and put its `regions` in the record. Mark what should be calm (`calm`): more than a fifth of it changing in most
+  frames is too fast. A jump in one frame means something pops; when it should, say why in `jump_ok`. Before anything is
+  drawn, `parts` says how far each part moves in a frame: its speed over the frames per second, and for a pattern made
+  of noise its scroll speed over the noise's scale.
+- **Cost** (`cost.json`, advisory): on the slowest device at hand, call the function `game-check script timer` prints, once
+  while the effect runs and once with it off, in the same place in the game. A fast computer proves nothing about a
+  phone: name the device. If it is too slow, cut what players notice least first: how much of the screen it covers, the
+  size its layer is drawn at, then how often it updates.
 
 ## Verification: look and listen in the running game
 

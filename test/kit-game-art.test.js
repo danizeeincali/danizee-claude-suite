@@ -131,6 +131,15 @@ describe('art-brief', () => {
       target: { sample: 'sample.svg', at_px: 28, background: 'board.png', approved: { quote: 'Yes, like this', sample_sha256: '' } } };
   };
   const check = (b, ...more) => { put('brief.json', b); return go(brief, 'check', '--file', 'brief.json', ...more); };
+  it('effects: a wish gives the rows that fit, best first, each with something to watch; no fit gives all', async () => {
+    const r = await go(brief, 'effects', 'Can', 'the merge feel more rewarding and', 'JUICY?');
+    assert.deepEqual([r.matched, r.rows[0].wish, r.rows[0].fits], [true, 'make it rewarding', 'best']);
+    assert.equal((await go(brief, 'effects', 'make it sparkle')).rows[0].wish, 'make it sparkle');
+    assert.equal((await go(brief, 'effects', 'more cinematic')).rows[0].wish, 'make it cinematic');
+    const all = await go(brief, 'effects', 'zzz');
+    assert.deepEqual([all.matched, all.rows.length], [false, brief.EFFECTS.length]);
+    for (const row of brief.EFFECTS) assert.ok(row.effects.length >= 2 && row.watch.length > 20 && row.words.length, row.wish);
+  });
   it('the template is all gaps, advisory without --target and blocking with it', async () => {
     const soft = await check(brief.TEMPLATE);
     assert.deepEqual([soft.ok, soft.exit, soft.missing.length], [false, 0, 9]);
@@ -229,6 +238,50 @@ describe('game-check', () => {
     assert.deepEqual(r.fixes.map((f) => [f.kind, f.players]), [['stuck', 2], ['slow-start', 1], ['interruption', 1], ['hard-to-tap', 1]]);
     await assert.rejects(check('playtest', { players: [{}] }), code(1));
     await assert.rejects(check('playtest', game.TEMPLATES.playtest), code(1), 'an unfilled template is not a finding');
+  });
+  it('channels: a silent moment, a missed sense and one nobody asked for, and never blocks', async () => {
+    const ev = (name, important, must, fired) => ({ name, important, must, fired });
+    const r = await go(game, 'channels', '--file', put('channels.json', { events: [
+      ev('merge', true, ['screen', 'sound'], ['sound', 'screen']), ev('level up', true, ['screen', 'sound', 'vibration'], []),
+      ev('warning', true, ['vibration', 'sound'], ['sound']), ev('tap', false, [], ['vibration']), ev('new', true, [], ['screen']), ev('scroll', false, [], []),
+    ] }));
+    assert.equal(r.exit, 0);
+    assert.deepEqual(r.grid[0], { event: 'merge', screen: 'yes', vibration: '-', sound: 'yes' });
+    assert.equal(r.grid[2].vibration, 'MISSING');
+    assert.equal(r.findings.filter((f) => f.startsWith('merge') || f.startsWith('scroll')).length, 0);
+    assert.match(r.findings.join('\n'), /level up: a silent moment[^]*warning: does not reach vibration[^]*tap: also reaches vibration[^]*new: important, but no sense/);
+    await assert.rejects(go(game, 'channels', '--file', put('x.json', { events: [ev('a', true, ['smell'], [])] })), code(1));
+    await assert.rejects(go(game, 'channels', '--file', put('x.json', { events: [{ name: 'a', must: [], fired: [] }] })), code(1));
+  });
+  it('motion: a calm area that moves too fast, one frame that pops, a part that skips', async () => {
+    const check = async (regions, parts) => (await go(game, 'motion', '--file', put('motion.json', { fps: 60, regions, parts }))).findings;
+    const area = (changed, more) => ({ name: 'sky', changed, ...more });
+    assert.deepEqual(await check([area([0.02, 0.03, 0.02], { calm: true }), area([0.4, 0.5, 0.45])]), []);
+    assert.match((await check([area([0.3, 0.25, 0.28], { calm: true })])).join(), /too fast for a calm area, 30%/);
+    assert.deepEqual(await check([area([0.1, 0.2, 0.2], { calm: true })]), [], 'a fifth is still calm');
+    assert.match((await check([area([0.01, 0.6, 0.02])])).join(), /pops between frame 2 and 3, 60%/);
+    assert.match((await check([area([0.6, 0.01, 0.02])])).join(), /between frame 1 and 2/);
+    assert.deepEqual(await check([area([0.01, 0.6, 0.02], { jump_ok: 'the result opens' })]), []);
+    assert.deepEqual(await check([area([0.6])]), [], 'one step has nothing to stand out from');
+    const parts = [{ name: 'spark', px_per_s: 1200, size_px: 10 }, { name: 'fog', scroll_per_s: 0.5, noise_scale: 0.01, size_px: 40 }];
+    assert.match((await check([area([0])], parts)).join(), /^spark: moves 20 px a frame/);
+    const r = await go(game, 'motion', '--file', 'motion.json');
+    assert.deepEqual([r.exit, r.travel[1].px_per_frame], [0, 0.83]);
+    for (const wrong of [{ regions: [area([0.1])] }, { fps: 60, regions: [area([12])] }, { fps: 60, regions: [area([0])], parts: [{ name: 'x', size_px: 3 }] }]) await assert.rejects(go(game, 'motion', '--file', put('x.json', wrong)), code(1));
+  });
+  it('cost: the effect is named only when it is the cause, on a named device, over enough frames', async () => {
+    const times = (ms, slow = ms) => Array.from({ length: 60 }, (_, i) => (i % 10 ? ms : slow));
+    const check = async (without_ms, with_ms, device = 'an old phone') => (await go(game, 'cost', '--file', put('cost.json', { device, budget_ms: 16.7, effects: [{ name: 'glow', without_ms, with_ms }] }))).findings;
+    assert.deepEqual(await check(times(16.7), times(16.7, 17)), []);
+    assert.match((await check(times(16.7), times(16.7, 33.3))).join(), /slow frames go from 16.7 to 33.3 ms[^]*notice least first/);
+    assert.match((await check(times(33.3), times(33.4))).join(), /without it too/);
+    assert.match((await check(times(20), times(50))).join(), /slow frames go from 20 to 50/);
+    await assert.rejects(check(times(16), [16, 16]), code(1));
+    await assert.rejects(check(times(16), times(16), ''), code(1));
+  });
+  it('script: two functions that parse, and nothing else', async () => {
+    for (const s of ['compare', 'timer']) assert.equal(typeof vm.runInNewContext((await go(game, 'script', s)).raw), 'function');
+    await assert.rejects(go(game, 'script', 'toString'), code(1));
   });
   it('probe: a script that parses, with the asked floors', async () => {
     const { raw } = await go(game, 'probe', '--min-text', '24');

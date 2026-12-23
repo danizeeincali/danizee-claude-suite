@@ -2,6 +2,7 @@
  * art-brief — settle what the art must be before any is made, then have one sample approved before the rest.
  *
  *   art-brief template               → a brief to fill in
+ *   art-brief effects [words of the wish]          → what "make it sparkle" can mean: effects to try, and what to watch
  *   art-brief check --file <brief.json>            → { ok, missing, target }, advisory: exit 0 also with gaps
  *   art-brief check --file <brief.json> --target   → the same, exit 2 until its sample is approved
  *
@@ -15,7 +16,8 @@
  * `target.sample_sha256`, so it can be copied in once the owner has said yes.
  *
  * Exit codes: 0 done, 1 invalid input, 2 (with --target) not approved yet.
- * Built from ideas audited by /w-bbs (run 2026-12-21-raw-githubusercontent-com-gamedev-skills-3); no foreign code.
+ * Built from ideas audited by /w-bbs (runs 2026-12-21-raw-githubusercontent-com-gamedev-skills-3 and
+ * 2026-12-22-raw-githubusercontent-com-gamedev-skills); no foreign code.
  */
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
@@ -24,7 +26,7 @@ import { KitExit } from './kit-exit.js';
 import { styleFindings } from './art-lint.js';
 
 export const verb = 'art-brief';
-export const usage = 'cli.js art-brief template | check --file <brief.json> [--target]  (the art brief and its one approved sample; without --target it only lists gaps, exit 0; with --target exit 2 until the sample is approved; 1 for invalid input)';
+export const usage = 'cli.js art-brief template | effects [<words of the wish>] | check --file <brief.json> [--target]  (the art brief and its one approved sample; effects turns a wish into effects to try; without --target it only lists gaps, exit 0; with --target exit 2 until the sample is approved; 1 for invalid input)';
 
 const bad = (m) => new KitExit(m, 1);
 const q = (v) => JSON.stringify(String(v)).slice(0, 80);
@@ -43,6 +45,30 @@ export const TEMPLATE = Object.freeze({
   references: ['<path of a screenshot or a drawing that already sets the direction>'],
   target: { sample: '<path of the one sample>', at_px: 0, background: '<path of a real screenshot, or a hex>', approved: { quote: '', sample_sha256: '' } },
 });
+
+/** From how somebody wants it to feel to what can be built. The wish leads: pick one or two, not the whole row. */
+export const EFFECTS = Object.freeze([
+  { wish: 'make it sparkle', words: ['sparkle', 'shiny', 'shine', 'glitter', 'twinkle', 'rare', 'precious'], effects: ['a few glints that wink once, one after another', 'a band of light that crosses the item once', 'small motes that drift up and fade'], watch: 'sparkle on everything marks nothing: keep it for rare things, and off a board at rest' },
+  { wish: 'make it rewarding', words: ['rewarding', 'juicy', 'satisfying', 'good', 'reward', 'merge'], effects: ['a quick squash and stretch that settles', 'a burst that grows with the value', 'a number that counts up where the player looks'], watch: 'it is seen hundreds of times: under half a second, and it never holds up the next tap' },
+  { wish: 'make it punchy', words: ['punchy', 'impact', 'heavy', 'strong', 'hit', 'weight', 'powerful'], effects: ['a freeze of a few frames', 'a small shake that dies out', 'a flash of the item itself'], watch: 'only on big moments; no shake with reduced motion, and three flashes a second at most' },
+  { wish: 'make it magical', words: ['magic', 'magical', 'mystic', 'mythic', 'enchanted', 'dreamy'], effects: ['an aura that rises once and thins out', 'a soft glow behind one item', 'colours that shift slowly inside a frame'], watch: 'glow eats contrast: check the letters on top, and light one thing at a time' },
+  { wish: 'make it cinematic', words: ['cinematic', 'epic', 'dramatic', 'movie', 'film'], effects: ['a short fixed sequence with a beat of quiet in it', 'everything else steps back behind the subject', 'a slow push in on the subject'], watch: 'let the player skip it by carrying on, and check it still works the tenth time' },
+  { wish: 'make it alive', words: ['alive', 'lively', 'living', 'idle', 'charming', 'character'], effects: ['faint breathing on the character only', 'eyes or a head that follow what happens', 'poses that change with the mood'], watch: 'one thing moves at rest, never the whole screen; it stops with reduced motion' },
+  { wish: 'make it cozy', words: ['cozy', 'cosy', 'warm', 'soft', 'friendly', 'calm', 'gentle'], effects: ['lights that lean warm and shadows that lean cool', 'rounder corners and slower, softer endings', 'a low vignette or lamp light on the backdrop'], watch: 'warm on warm loses edges: check items against the board at real size' },
+  { wish: 'make it premium', words: ['premium', 'expensive', 'polished', 'luxury', 'classy', 'fancy', 'clean'], effects: ['fewer colours and one accent', 'one light direction on every drawing', 'the same timing for the same kind of move'], watch: 'this is mostly taking away: list what goes before adding anything' },
+  { wish: 'make it exciting', words: ['exciting', 'energetic', 'fun', 'party', 'celebrate', 'celebration', 'win', 'festive'], effects: ['one burst of confetti at the end of a round', 'the character celebrates', 'parts of the result that land one after another'], watch: 'keep it for the end of a round or a first time; the result is readable and tappable at once' },
+  { wish: 'make it tense', words: ['tense', 'urgent', 'hurry', 'danger', 'pressure', 'scary'], effects: ['a clock that changes colour near the end', 'one soft pulse at the edge of the screen', 'a sound that repeats slowly'], watch: 'colour alone is not a warning; stop it the moment the danger is over' },
+  { wish: 'make it fast', words: ['fast', 'speed', 'snappy', 'quick', 'responsive'], effects: ['an answer in the first frame after a tap', 'moves that start fast and end soft', 'a short trail behind what moves'], watch: 'measure it: a slow frame feels slower than a long animation (game-check cost)' },
+]);
+
+/** The rows that fit a wish, best first; every row when nothing fits. */
+export function effectsFor(wish = '') {
+  const said = new Set(String(wish).toLowerCase().match(/[a-z]+/g) ?? []);
+  const hits = EFFECTS.map((row) => ({ row, n: row.words.filter((w) => said.has(w)).length })).filter((x) => x.n);
+  const best = Math.max(0, ...hits.map((x) => x.n));
+  const show = ({ wish: w, effects, watch }) => ({ wish: w, effects, watch });
+  return { matched: hits.length > 0, rows: hits.length ? hits.sort((a, b) => b.n - a.n).map((x) => ({ ...show(x.row), fits: x.n === best ? 'best' : 'also' })) : EFFECTS.map(show) };
+}
 
 async function hashOf(file) {
   try { return crypto.createHash('sha256').update(await fs.readFile(file)).digest('hex'); } catch { return null; }
@@ -87,6 +113,7 @@ export async function targetState(brief, dir) {
 export async function run(args, io = {}) {
   const [mode, ...rest] = args;
   if (mode === 'template' && !rest.length) return TEMPLATE;
+  if (mode === 'effects') return effectsFor(rest.join(' '));
   if (mode !== 'check') throw bad(usage);
   let file = null;
   let strict = false;
