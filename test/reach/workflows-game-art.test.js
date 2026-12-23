@@ -133,3 +133,41 @@ test('the probe, in a real page: finds text its own box or one further out cuts 
     assert.equal(r.sideways, false);
   } finally { await browser.close(); }
 });
+
+test('plan: a wish in the owner\'s words gives effects to try', () => {
+  const b = block(section(command('w-plan-tdd-swarm'), '⛔ CHECKPOINT 2: Plan'), 'art-brief effects');
+  assert.equal(sh(b).status, 1, 'the placeholder is refused');
+  const r = sh(b.replace("WISH='<the wish>'", "WISH='make the merge sparkle'"));
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(r.stdout.includes('make it sparkle') && r.stdout.includes('watch'));
+});
+
+test('review: senses, motion and cost speak up, and do not block', () => {
+  const b = block(section(command('w-plan-tdd-swarm'), '⛔ CHECKPOINT 6: Review'), 'art-lint check');
+  const P = path.join(pkg.dir, 'feel');
+  put('feel/channels.json', { events: [{ name: 'level up', important: true, must: ['sound'], fired: [] }] });
+  put('feel/motion.json', { fps: 60, regions: [{ name: 'sky', calm: true, changed: [0.5, 0.5] }] });
+  const slow = (ms) => Array(40).fill(ms);
+  put('feel/cost.json', { device: 'a phone', budget_ms: 16.7, effects: [{ name: 'glow', without_ms: slow(16), with_ms: slow(40) }] });
+  const r = sh(b.replace('<printed dir>', P));
+  assert.equal(r.status, 0, r.stderr);
+  for (const word of ['silent moment', 'too fast for a calm area', 'slow frames go from 16 to 40']) assert.ok(r.stdout.includes(word), word);
+});
+
+test('the frame scripts measure a real page', { skip: !chromium && 'playwright is not installed' }, async () => {
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage();
+    const frames = await page.evaluate(() => [0, 10, 20].map((x) => {
+      const c = document.createElement('canvas'); c.width = 100; c.height = 50;
+      const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 100, 50); g.fillStyle = '#fff'; g.fillRect(x, 0, 10, 50);
+      return c.toDataURL();
+    }));
+    const compare = pkg.kit(['game-check', 'script', 'compare']).out;
+    const r = await page.evaluate(`(${compare})(${JSON.stringify({ frames, regions: { right: [50, 0, 50, 50], left: [0, 0, 20, 50] } })})`);
+    assert.deepEqual(r.regions, [{ name: 'whole picture', changed: [0.2, 0.2] }, { name: 'right', changed: [0, 0] }, { name: 'left', changed: [1, 0.5] }]);
+    assert.ok(r.sheet.startsWith('data:image/png'));
+    const times = await page.evaluate(`(${pkg.kit(['game-check', 'script', 'timer']).out})(30)`);
+    assert.ok(times.length === 30 && times.every((t) => t >= 0));
+  } finally { await browser.close(); }
+});

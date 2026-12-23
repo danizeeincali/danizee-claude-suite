@@ -415,6 +415,12 @@ BRIEF='<brief.json>'; if [ ! -f .claude/helpers/kit/cli.js ]; then echo "kit not
 \`\`\`
 Exit 0: the owner approved this exact sample; \`missing\` lists what the brief still lacks (advice; the style file can wait for Spec). Exit 2: the plan for the rest of the set waits: do what \`target.why\` says. Exit 1: the brief file is not readable, fix it.
 
+**🎮 A LOOK WISH IN A GAME (advisory):** When the owner says how something should feel ("make it sparkle", "more cinematic") instead of what to build, turn the wish into named effects before planning: put their words in place of \`<the wish>\` (letters, digits and spaces only, so leave out quotes and other marks), pick one or two effects from the rows that fit, and write in the plan which ones, why, and what the row says to watch for. Their words stay in the plan, so Review can judge the effect against them. Skip it when the wish already names the effect.
+\`\`\`bash
+WISH='<the wish>'; if [ "$WISH" = '<the 'wish'>' ]; then echo "WISH is still the placeholder: put the owner's words in place of it" >&2; (exit 1); elif [ ! -f .claude/helpers/kit/cli.js ]; then echo "kit not installed (.claude/helpers/kit/cli.js missing): do this step by hand from the game art playbook"; else node .claude/helpers/kit/cli.js art-brief effects "$WISH"; fi
+\`\`\`
+\`matched: false\` means no row fits and all of them are listed: choose from the list or ask the owner what they picture.
+
 Print the full plan inline so the owner can review it.
 
 **USER GATE:** AskUserQuestion: "Plan complete (printed above). Proceed to Spec?" with the options ["Continue", "Revise plan", "Show more detail"]. Wait for the answer.
@@ -530,18 +536,21 @@ Remove the directory at the end (\`rm -rf -- <printed dir>\`, the literal path).
 
 **UI, landing page, dashboard or animation work:** read and follow the Review section of \`.claude/helpers/kit/playbooks/ui-pt.md\` (design review, slop audit, do-not list and final checklist). For UI, landing page and dashboard work the slop audit and the do-not list block: exit 2 stops the review until every finding is fixed.
 
-**🎮 GAME SCREENS AND ART (follow the Review section of \`.claude/helpers/kit/playbooks/game-art.md\`):** Five checks on records written from the running product, put in a directory \`mktemp -d\` printed. The first two are for any new or changed screen, the third for effects that move, shake or flash, the fourth for new or changed drawings, the last for a game someone has played. If \`.claude/helpers/kit/cli.js\` is missing, say so in one line and do the step by hand from \`.claude/helpers/kit/playbooks/game-art.md\`.
+**🎮 GAME SCREENS AND ART (follow the Review section of \`.claude/helpers/kit/playbooks/game-art.md\`):** Eight checks on records written from the running product, put in a directory \`mktemp -d\` printed. The first two are for any new or changed screen, the third for effects that move, shake or flash, the fourth for new or changed drawings, the fifth for a game someone has played, the last three for new or changed moments and effects in a game. If \`.claude/helpers/kit/cli.js\` is missing, say so in one line and do the step by hand from \`.claude/helpers/kit/playbooks/game-art.md\`.
 1. States and sizes (blocking): every screen in its default, empty, loading, error and locked state, on phone, tablet and desktop, with a picture of each, no new console errors and a free first action.
 2. Readable text (blocking): evaluate the script \`game-check probe\` prints in the page, at normal and at 200% text.
 3. Effects (blocking): the record the CHECKPOINT 4 test wrote, from the finished build.
 4. Art (blocking): lint the drawings against the style file, then open the sheet and look at every drawing at its real size and zoomed in.
 5. Playtest (advisory): time to the first action, where players got stuck, taps they missed, signals they lacked, what interrupted them. Fix from the top of the ranked list.
+6. Senses (advisory): play each changed event once and note which of screen, vibration and sound really answered, against the ones it must reach. Before a release, do it for every event.
+7. Motion (advisory): capture 6 to 12 consecutive frames, compare them with the function \`game-check script compare\` prints, look at the sheet it returns, and mark the areas that should be calm.
+8. Cost (advisory): the frame times \`game-check script timer\` measures, with and without the effect, on the same device.
 \`\`\`bash
 P='<printed dir>'; if [ ! -d "$P" ]; then echo "P is still the placeholder or does not exist: put the directory mktemp -d printed in place of <printed dir>" >&2; (exit 1); elif [ ! -f .claude/helpers/kit/cli.js ]; then echo "kit not installed (.claude/helpers/kit/cli.js missing): do this step by hand from the game art playbook"; else RC=0
-for C in screens text feedback playtest; do [ ! -f "$P/$C.json" ] || node .claude/helpers/kit/cli.js game-check $C --file "$P/$C.json" || RC=$?; done
+for C in screens text feedback playtest channels motion cost; do [ ! -f "$P/$C.json" ] || node .claude/helpers/kit/cli.js game-check $C --file "$P/$C.json" || RC=$?; done
 if [ -d "$P/art" ]; then node .claude/helpers/kit/cli.js art-lint check --style "$P/style.json" --in "$P/art" || RC=$?; node .claude/helpers/kit/cli.js art-lint sheet --style "$P/style.json" --in "$P/art" --out "$P/sheet.html" || RC=$?; fi; (exit $RC); fi
 \`\`\`
-A record that is not there prints nothing: name each check you ran and each you skipped, with the reason, and never call a missing record a pass. Exit 0: every check with a record passed. Exit 2: fix each line and run it again; Review does not end before that. Exit 1: a record is not readable. Playtest rows go in the findings table.
+A record that is not there prints nothing: name each check you ran and each you skipped, with the reason, and never call a missing record a pass. Exit 0: every check with a record passed. Exit 2: fix each line and run it again; Review does not end before that. Exit 1: a record is not readable. Playtest rows and the \`findings\` of the last three checks go in the findings table.
 
 ---
 

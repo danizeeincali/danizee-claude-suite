@@ -2,22 +2,33 @@
  * game-check — the checks a game or app screen passes before it counts as done. Each one reads a record (JSON) that the
  * session writes from a real run, and says what is missing. Nothing is run and nothing is fetched.
  *
- *   game-check template <screens|text|feedback|assets|playtest>   → a record to fill in
+ *   game-check template <screens|text|feedback|assets|playtest|channels|motion|cost>   → a record to fill in
  *   game-check probe [--min-text <px>] [--min-tap <px>]
  *       → a script to evaluate in the open page. It returns { small, cut, thin, sideways } for `text`:
  *       text under the floor (11 px; fields and text in drawings too), text cut off by a box around it, controls under the tap size (44 px), sideways scrolling.
+ *   game-check script compare
+ *       → a function to call in a blank page with { frames: [data URLs], regions: { name: [x, y, w, h] } }, boxes in the
+ *       pictures' own pixels (page pixels times the screen's scale). It returns the
+ *       share of pixels that changed from frame to frame in each region, for `motion`, and a sheet of the frames.
+ *   game-check script timer
+ *       → a function to call in the open page with a number of frames. It returns their times in ms, for `cost`.
  *   game-check screens  --file <f>   every screen in its five states on three sizes, with a picture of each
  *   game-check text     --file <f>   the probe's answers for every screen at normal and at 200% text
  *   game-check feedback --file <f>   each effect, fired twice in quick succession, comes back to rest
  *   game-check assets   --file <f>   each new drawing or sound, checked in the running game at the size players get
  *   game-check playtest --file <f>   what real players ran into, ranked by how many players it would keep. Advisory
+ *   game-check channels --file <f>   each event against the senses it must reach: screen, vibration, sound. Advisory
+ *   game-check motion   --file <f>   calm areas that move too fast, jumps in a single frame, parts that skip. Advisory
+ *   game-check cost     --file <f>   frame times with and without an effect, on the same device. Advisory
  *
  * `--file -` reads the record from stdin. A path in a record is read from the folder the command runs in, and must be a
  * file with something in it: a picture nobody took is a gap, not a pass, and one picture never stands for two states.
  *
- * Exit codes: 0 passed (playtest: always, once the record is readable), 1 invalid input, 2 something is missing or wrong.
+ * Exit codes: 0 passed, 1 invalid input, 2 something is missing or wrong.
+ * The advisory checks exit 0 once the record is readable.
  * Built from ideas audited by /w-bbs (runs 2026-12-21-raw-githubusercontent-com-ashexplained-r, -r-2, gamedev-skills,
- * gamedev-skills-2 and xyloforge-clau-2); no foreign code.
+ * gamedev-skills-2 and xyloforge-clau-2, and 2026-12-22-raw-githubusercontent-com-rshankras-clau, mankidev-codix and
+ * gamedev-skills); no foreign code.
  */
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
@@ -25,8 +36,8 @@ import path from 'node:path';
 import { KitExit } from './kit-exit.js';
 
 export const verb = 'game-check';
-export const usage = 'cli.js game-check template <screens|text|feedback|assets|playtest> | probe [--min-text <px>] [--min-tap <px>] | <screens|text|feedback|assets|playtest> --file <record.json|->  '
-  + '(checks a record of a real run: every state and size seen, readable text also at 200%, effects back at rest, assets seen in the game, playtest findings ranked; exit 2 when something is missing, playtest is advisory, 1 for invalid input)';
+export const usage = 'cli.js game-check template <screens|text|feedback|assets|playtest|channels|motion|cost> | probe [--min-text <px>] [--min-tap <px>] | script <compare|timer> | <screens|text|feedback|assets|playtest|channels|motion|cost> --file <record.json|->  '
+  + '(checks a record of a real run: every state and size seen, readable text also at 200%, effects back at rest, assets seen in the game, playtest findings ranked, events that reach no sense, motion that is too fast, what an effect costs; exit 2 when something is missing, playtest, channels, motion and cost are advisory, 1 for invalid input)';
 
 const bad = (m) => new KitExit(m, 1);
 const q = (v) => JSON.stringify(String(v)).slice(0, 80);
@@ -53,6 +64,9 @@ export const TEMPLATES = Object.freeze({
   feedback: { effects: [{ name: '<effect>', rest: { scale: 1, shake: 0 }, settle_ms: 400, fired_ms: [0, 30], samples: [{ t: 0, scale: 1.2, shake: 4 }, { t: 500, scale: 1, shake: 0 }], after_new_round: { scale: 1, shake: 0 } }] },
   assets: { assets: [{ name: '<asset>', kind: 'art', device: '<phone 390 by 844>', evidence: '<path of a picture or a sound measurement from the running game>', checks: { no_halo: 'ok', readable_at_size: 'ok' } }] },
   playtest: { players: [{ first_action_s: 0, stuck: [{ where: '<where>', seconds: 0 }], missed_taps: [{ control: '<control>', times: 0 }], missing_signals: ['<what they could not tell>'], interruptions: ['<ad or prompt that broke play>'] }] },
+  channels: { events: [{ name: '<event, such as a big merge>', important: true, must: ['screen', 'vibration', 'sound'], fired: ['screen', 'sound'] }] },
+  motion: { fps: 60, regions: [{ name: '<area>', calm: true, changed: [0.02, 0.03, 0.02], jump_ok: '' }], parts: [{ name: '<moving part>', px_per_s: 0, size_px: 0 }] },
+  cost: { device: '<the phone or computer both runs were made on>', budget_ms: 16.7, effects: [{ name: '<effect>', without_ms: [], with_ms: [] }] },
 });
 
 /** A script for the open page. It only reads the page. */
@@ -110,6 +124,50 @@ export function probe({ minText = MIN_TEXT, minTap = MIN_TAP } = {}) {
 })()
 `;
 }
+
+/** A function for a blank page: how much of each region changed from one frame to the next, and the frames side by side. */
+export const COMPARE = `async ({ frames, regions = {}, tolerance = 12 }) => {
+  const pics = await Promise.all(frames.map((src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('a frame is not a picture')); i.src = src; })));
+  if (pics.length < 2) throw new Error('two frames or more are needed');
+  const w = pics[0].width, h = pics[0].height;
+  if (pics.some((p) => p.width !== w || p.height !== h)) throw new Error('every frame needs the same size');
+  const make = (cw, ch) => { const c = document.createElement('canvas'); c.width = cw; c.height = ch; return c; };
+  const read = make(w, h).getContext('2d', { willReadFrequently: true });
+  const data = (p) => { read.clearRect(0, 0, w, h); read.drawImage(p, 0, 0); return read.getImageData(0, 0, w, h).data; };
+  const areas = Object.entries({ 'whole picture': [0, 0, w, h], ...regions }).map(([name, [x, y, rw, rh]]) => {
+    const x0 = Math.max(0, Math.floor(x)), y0 = Math.max(0, Math.floor(y)), x1 = Math.min(w, Math.ceil(x + rw)), y1 = Math.min(h, Math.ceil(y + rh));
+    if (!(x1 > x0 && y1 > y0)) throw new Error('region ' + name + ' is outside the picture');
+    return { name, x0, y0, x1, y1, changed: [] };
+  });
+  let before = data(pics[0]);
+  for (const p of pics.slice(1)) {
+    const now = data(p);
+    for (const a of areas) {
+      let moved = 0;
+      for (let y = a.y0; y < a.y1; y++) for (let x = a.x0; x < a.x1; x++) {
+        const i = (y * w + x) * 4;
+        if (Math.max(Math.abs(now[i] - before[i]), Math.abs(now[i + 1] - before[i + 1]), Math.abs(now[i + 2] - before[i + 2]), Math.abs(now[i + 3] - before[i + 3])) > tolerance) moved++;
+      }
+      a.changed.push(Math.round(moved / ((a.x1 - a.x0) * (a.y1 - a.y0)) * 1000) / 1000);
+    }
+    before = now;
+  }
+  const shown = pics.slice(0, 12), cols = Math.min(6, shown.length), scale = Math.min(1, 320 / w), sw = Math.round(w * scale), sh = Math.round(h * scale);
+  const sheet = make(cols * sw, Math.ceil(shown.length / cols) * sh);
+  shown.forEach((p, i) => sheet.getContext('2d').drawImage(p, (i % cols) * sw, Math.floor(i / cols) * sh, sw, sh));
+  return { regions: areas.map(({ name, changed }) => ({ name, changed })), sheet: sheet.toDataURL('image/png') };
+}
+`;
+
+/** A function for the open page: the time of each of the next `count` frames, in ms. */
+export const TIMER = `(count = 120) => new Promise((done) => {
+  const times = [];
+  let last = null;
+  const tick = (t) => { if (last !== null) times.push(Math.round((t - last) * 10) / 10); last = t; if (times.length < count) requestAnimationFrame(tick); else done(times); };
+  requestAnimationFrame(tick);
+})
+`;
+const SCRIPTS = { compare: COMPARE, timer: TIMER };
 
 // ================================================================ the checks: each returns a list of sentences
 
@@ -238,9 +296,106 @@ export function playtest(record) {
   return { players: players.length, median_first_action_s: times.length % 2 ? times[mid] : (times[mid - 1] + times[mid]) / 2, fixes };
 }
 
+// ================================================================ the advisory checks of motion and feel
+
+export const CHANNELS = Object.freeze(['screen', 'vibration', 'sound']);
+
+/** Events against the senses they must reach. `fired` is what a run showed, not what the code was meant to do. */
+export function channels(record) {
+  const findings = [];
+  const grid = list(record, 'events').map((e, i) => {
+    const at = label(e, i, 'event');
+    for (const k of ['must', 'fired']) if (!Array.isArray(e[k]) || !e[k].every((c) => CHANNELS.includes(c))) throw bad(`${at}: "${k}" is a list of ${CHANNELS.join(', ')}`);
+    if (typeof e.important !== 'boolean') throw bad(`${at}: "important" is true or false`);
+    const missed = e.must.filter((c) => !e.fired.includes(c));
+    const extra = e.fired.filter((c) => !e.must.includes(c));
+    if (e.important && !e.fired.length) findings.push(`${at}: a silent moment, it is important and reaches no sense`);
+    else if (missed.length) findings.push(`${at}: does not reach ${missed.join(', ')}`);
+    if (e.important && !e.must.length) findings.push(`${at}: important, but no sense is marked as one it must reach`);
+    if (extra.length) findings.push(`${at}: also reaches ${extra.join(', ')}, which nobody asked for`);
+    return { event: at, ...Object.fromEntries(CHANNELS.map((c) => [c, e.fired.includes(c) ? (e.must.includes(c) ? 'yes' : 'extra') : e.must.includes(c) ? 'MISSING' : '-'])) };
+  });
+  return { grid, findings };
+}
+
+/** A calm area changes less than this share of its pixels from one frame to the next. */
+export const CALM_SHARE = 0.2;
+const JUMP_SHARE = 0.1;
+const JUMP_TIMES = 4;
+
+export function motion(record) {
+  if (!isObj(record) || !fin(record.fps) || record.fps <= 0) throw bad('the record needs "fps", the frames per second it was captured at');
+  const findings = [];
+  const pct = (v) => `${Math.round(v * 100)}%`;
+  for (const [i, a] of list(record, 'regions').entries()) {
+    const at = label(a, i, 'region');
+    const c = a.changed;
+    if (!Array.isArray(c) || !c.length || !c.every((v) => fin(v) && v >= 0 && v <= 1)) throw bad(`${at}: "changed" needs the share of pixels, 0 to 1, for each step from frame to frame`);
+    if (a.calm === true) {
+      const fast = c.filter((v) => v > CALM_SHARE);
+      if (fast.length > c.length / 2) findings.push(`${at}: too fast for a calm area, ${pct(Math.max(...fast))} of it changes in a frame (${pct(CALM_SHARE)} at most)`);
+    }
+    if (text(a.jump_ok)) continue;
+    // a jump is one step far above those beside it; something there for a single frame makes two, in and out
+    const stands = (k, n) => {
+      const run = c.slice(k, k + n);
+      const beside = [c[k - 1], c[k + n]].filter(fin);
+      return run.length === n && beside.length > 0 && Math.min(...run) > JUMP_SHARE && beside.every((b) => Math.min(...run) > b * JUMP_TIMES);
+    };
+    for (let k = 0; k < c.length; k++) {
+      if (stands(k, 1)) findings.push(`${at}: something pops between frame ${k + 1} and ${k + 2}, ${pct(c[k])} changes at once`);
+      else if (stands(k, 2)) { findings.push(`${at}: something shows for frame ${k + 2} only, ${pct(c[k])} changes at once and back`); k++; }
+    }
+  }
+  const parts = record.parts === undefined ? [] : record.parts;
+  if (!Array.isArray(parts)) throw bad('"parts" is a list');
+  const travel = parts.map((p, i) => {
+    if (!isObj(p)) throw bad(`parts ${i + 1} is not an object`);
+    const at = label(p, i, 'part');
+    // a pattern made of noise moves by its scroll speed over the noise's scale
+    const speed = fin(p.px_per_s) ? p.px_per_s : fin(p.scroll_per_s) && fin(p.noise_scale) && p.noise_scale > 0 ? p.scroll_per_s / p.noise_scale : null;
+    if (speed === null || !fin(p.size_px) || p.size_px <= 0) throw bad(`${at}: needs "size_px", and "px_per_s" or "scroll_per_s" with "noise_scale"`);
+    const px = Math.round(Math.abs(speed) / record.fps * 100) / 100;
+    if (px > p.size_px / 2) findings.push(`${at}: moves ${px} px a frame, over half its own size (${p.size_px} px), so it skips instead of moving`);
+    return { part: at, px_per_frame: px };
+  });
+  return { travel, findings };
+}
+
+/** Fewer frames than this say more about luck than about the effect. */
+export const MIN_FRAMES = 30;
+const HITCH = 3; // a frame this many times over the budget is seen as a stutter
+const CUTS = 'cut what players notice least first: how much of the screen it covers, then the size its layer is drawn at, then how often it updates';
+
+export function cost(record) {
+  const effects = list(record, 'effects');
+  if (!text(record.device)) throw bad('the record needs "device", the one both runs were made on');
+  if (!fin(record.budget_ms) || record.budget_ms <= 0) throw bad('the record needs "budget_ms", such as 16.7 for 60 frames a second');
+  const findings = [];
+  // a frame can be a little late without a player seeing it
+  const limit = record.budget_ms * 1.1;
+  const at = (times, share) => [...times].sort((a, b) => a - b)[Math.min(times.length - 1, Math.floor(times.length * share))];
+  const rows = effects.map((e, i) => {
+    const name = label(e, i, 'effect');
+    for (const k of ['without_ms', 'with_ms']) {
+      if (!Array.isArray(e[k]) || !e[k].every((v) => fin(v) && v >= 0)) throw bad(`${name}: "${k}" needs frame times in ms`);
+      if (e[k].length < MIN_FRAMES) throw bad(`${name}: "${k}" needs ${MIN_FRAMES} frames or more, it has ${e[k].length}`);
+    }
+    const row = { effect: name, middle_ms: [at(e.without_ms, 0.5), at(e.with_ms, 0.5)], slowest_5_percent_ms: [at(e.without_ms, 0.95), at(e.with_ms, 0.95)], worst_ms: [Math.max(...e.without_ms), Math.max(...e.with_ms)], late_frames: [e.without_ms, e.with_ms].map((l) => l.filter((v) => v > limit).length) };
+    const [bare, full] = row.slowest_5_percent_ms;
+    if (full > limit && bare > limit && full <= bare * 1.1) findings.push(`${name}: the game is over ${record.budget_ms} ms without it too, so the effect is not the cause`);
+    else if (full > limit) findings.push(`${name}: slow frames go from ${bare} to ${full} ms (${record.budget_ms} at most); ${CUTS}`);
+    // a few long frames hide from the 5 percent, but a player sees each one
+    else if (row.worst_ms[1] > record.budget_ms * HITCH && row.worst_ms[1] > row.worst_ms[0] * 1.5) findings.push(`${name}: it stutters, the longest frame goes from ${row.worst_ms[0]} to ${row.worst_ms[1]} ms: look for work done all at once when it starts`);
+    return row;
+  });
+  return { device: record.device, rows, findings };
+}
+
 // ================================================================ the verb
 
 const RUN = { screens, text: textRuns, feedback, assets };
+const ADVICE = { playtest, channels, motion, cost };
 
 export async function run(args, io = {}) {
   const [mode, ...rest] = args;
@@ -248,8 +403,12 @@ export async function run(args, io = {}) {
     if (rest.length !== 1 || !Object.hasOwn(TEMPLATES, rest[0])) throw bad(`template needs one of ${Object.keys(TEMPLATES).join(', ')}`);
     return TEMPLATES[rest[0]];
   }
+  if (mode === 'script') {
+    if (rest.length !== 1 || !Object.hasOwn(SCRIPTS, rest[0])) throw bad(`script needs one of ${Object.keys(SCRIPTS).join(', ')}`);
+    return { raw: SCRIPTS[rest[0]] };
+  }
   const known = mode === 'probe' ? ['--min-text', '--min-tap'] : ['--file'];
-  if (mode !== 'probe' && mode !== 'playtest' && !Object.hasOwn(RUN, mode ?? '')) throw bad(usage);
+  if (mode !== 'probe' && !Object.hasOwn(ADVICE, mode ?? '') && !Object.hasOwn(RUN, mode ?? '')) throw bad(usage);
   const o = {};
   for (let i = 0; i < rest.length; i += 2) {
     if (!known.includes(rest[i]) || rest[i + 1] === undefined) throw bad(`unknown option or no value: ${q(rest[i])}: ${usage}`);
@@ -265,7 +424,7 @@ export async function run(args, io = {}) {
   try { source = o['--file'] === '-' ? await io.stdin() : await fs.readFile(path.resolve(cwd, o['--file']), 'utf-8'); } catch (e) { throw bad(`cannot read the record ${q(o['--file'])}: ${e.code ?? e.message}`); }
   let record;
   try { record = JSON.parse(source); } catch (e) { throw bad(`the record is not JSON: ${String(e.message).split('\n')[0]}`); }
-  if (mode === 'playtest') return { ...playtest(record), exit: 0 };
+  if (Object.hasOwn(ADVICE, mode)) return { ...ADVICE[mode](record), exit: 0 };
   const isFile = async (p) => { try { const st = await fs.stat(path.resolve(cwd, p)); return st.isFile() && st.size > 0; } catch { return false; } };
   const hashOf = async (p) => crypto.createHash('sha256').update(await fs.readFile(path.resolve(cwd, p))).digest('hex');
   const failures = await RUN[mode](record, isFile, hashOf);
