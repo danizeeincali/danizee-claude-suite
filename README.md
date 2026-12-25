@@ -97,6 +97,8 @@ The second time you solve a similar problem, it's faster because the workflow fi
 | `/hr` | Alias for `/w-hotreload` (mobile-friendly shorthand) |
 | `/w-aeo` | AEO — is this product the one AI tools name when a buyer asks? Crawler readiness, answer scores against rivals, week-over-week with a noise floor, ranked fixes |
 | `/aeo` | Alias for `/w-aeo` (mobile-friendly shorthand) |
+| `/w-automate` | Automations: finds work redone by hand and turns it into a scheduled task that starts often and backs off when quiet; off until you say yes |
+| `/auto` | Alias for `/w-automate` (mobile-friendly shorthand) |
 | `/w-swarm` | Parallel helpers for independent parts |
 | `/w-autoresearch` | Autonomous experiment loop for measurable optimization |
 | `/w-hill-climb` | Timed hill climb on one number: one change at a time, kept only when it beats the noise on a dev set and holds on a held-out set; stop rule, report |
@@ -577,6 +579,29 @@ environment or `aeo/.env`. The tests make no AI or network calls. `aeo/` is the 
 never touch it. Built on the AEO tracker in ezi-design, whose ideas come from
 [openaeo](https://github.com/wespreadjam/openaeo) (MIT); see `src/lib/aeo/NOTICE.md`.
 
+### Automations — loops that start often and back off when quiet
+
+`/w-automate` (alias `/auto`) turns work that keeps being done by hand into a scheduled task. `find` reads the
+project's scheduled tasks, threads, git log and memory for work done three or more times and proposes the top three;
+`<template>` fills a ready prompt for this project and asks you once to switch it on. Nothing runs until you say yes.
+
+The ready prompts (`node .claude/helpers/kit/cli.js automation list|show|fill`): `backoff-loop` (any recurring check),
+`overnight-summary` (one summary after unattended work, waking stalled threads first), `test-round-loop` (read a
+finished persona round, build the picked fixes as pull requests, open the next round once fixes are live) and
+`suite-rollout` (plan a suite update across your projects, apply on your yes).
+
+Every loop shares one back-off rule, the kit verb `cadence`: the task is scheduled at the fastest step and never
+rescheduled; each run asks `cadence due` (exit 3: not due, end quietly), does its work and records its signal. Three
+runs in a row with the same signal step it slower (default 1h, 1d, 2d, 7d); any change brings it back to the fastest;
+a failed read never counts as quiet; `cadence reset --hold 7d` keeps it fast for a week after a release. Only a
+fingerprint of the signal is stored. In a cloud project the state lives in `/mnt/project-files/loops/cadence.json`,
+because each run starts from a fresh checkout.
+
+`danizee-claude-suite rollout --root ~/code` plans the update of every suite project under a folder: ready, or skipped
+with the reason (a marathon running, uncommitted work under `.claude/`, no git, a worktree, already current). `--apply`
+runs `update` in the ready ones. It never commits or pushes. Installs now record the real suite version in
+`.claude/settings.json` (it used to say 1.0.0 everywhere), so rollout can tell who is behind.
+
 ### Compaction hooks and `/bc` vs `/bcp`
 
 Only you can run `/compact` or `/clear`; Claude cannot. Automatic compaction runs at about 97% of
@@ -780,6 +805,7 @@ sed -i '' 's/TodoWrite/TaskCreate/g' .claude/commands/.shortcuts/*.md
 npx github:danizeeincali/danizee-claude-suite init          # Install suite
 npx github:danizeeincali/danizee-claude-suite check         # Verify installation
 npx github:danizeeincali/danizee-claude-suite update        # Update workflows (preserves data)
+node bin/cli.js rollout --root ~/code [--apply]              # Update every suite project under a folder (plan only by default)
 npx github:danizeeincali/danizee-claude-suite uninstall     # Remove suite
 ```
 

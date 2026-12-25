@@ -177,6 +177,7 @@ Use the \`/w-\` prefix for quick workflow invocation:
 | \`/w-links [links, find <words>, goals]\` | Link thread: reads pasted links (X posts and Articles, LinkedIn posts and articles, web articles) and files them in a link library to find later (alias \`/links\`) |
 | \`/w-hotreload [setup, stop]\` | Swift hot reload for agents on a Mac: save a Swift file, see it in the running simulator in seconds, one JSON result per save, \`file:line\` errors when it fails (alias \`/hr\`) |
 | \`/w-aeo [setup, readiness, run, report]\` | AEO: is this product the one AI tools name when a buyer asks? Checks the site for AI crawlers, scores answers against rivals, compares week over week with a noise floor and ranks fixes, from the repo's \`aeo/config.json\` (alias \`/aeo\`) |
+| \`/w-automate [find, <template>, status]\` | Automations: turns work redone by hand into a scheduled task that starts often and backs off when quiet (\`cadence\`); ready prompts for a back-off loop, an overnight summary, test rounds and a suite rollout; nothing switches on without your yes (alias \`/auto\`) |
 | \`/w-background-compound\` | Background write-up + handoff + prune line; commits, never pushes (alias \`/bc\`) |
 | \`/bcp\` | Same as \`/bc\` with \`--push\`: commit, push and merge |
 | \`/w-swarm [task]\` | Parallel agents for rapid implementation |

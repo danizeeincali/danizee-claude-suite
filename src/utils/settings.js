@@ -4,7 +4,13 @@
  */
 
 import fs from 'fs/promises';
+import fsSync from 'fs';
 import path from 'path';
+
+/** The suite's real version, recorded in a project's settings so `rollout` can tell which projects are behind. */
+export const SUITE_VERSION = (() => {
+  try { return JSON.parse(fsSync.readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).version || 'unknown'; } catch { return 'unknown'; }
+})();
 
 /**
  * Deep merge two objects
@@ -43,7 +49,7 @@ export const RETIRED_ALLOW_RULES = Object.freeze([
 export function getDefaultSettings() {
   return {
     'danizee-suite': {
-      version: '1.0.0',
+      version: SUITE_VERSION,
       installedAt: new Date().toISOString(),
       plugins: {
         'claude-flow': true,
