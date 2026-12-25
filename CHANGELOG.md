@@ -14,6 +14,14 @@ or tagged, so 4.6.0 is the first release after 4.1.0 and carries all of them.
   easy to undo behind a flag, has a separate reviewer check it and closes it only when the same harness passes twice.
   Hard-to-undo fixes stop at a menu with a recommendation. Ends with `chaos-report.md`. `cli.js init --command`
   accepts `w-chaos-loop`.
+- **`/w-hill-climb` (`/hc`): a timed hill climb on one number.** Baseline on a dev set and a held-out set, then one
+  change at a time, each measured 3 to 8 times; kept only when the dev mean beats the best by more than the noise
+  (max of a minimum gain and two standard errors) and the held-out set does not get worse, which it can veto but never
+  steer. Losing changes are reset. It stops on the deadline, a target, a plateau (six misses in a row), 40 tries or
+  three held-out vetoes, and ends with a fresh review and `hill-climb-report.md` (sample sizes, means and ranges per
+  try). The judge is a new kit verb, `hill-climb` (init, start, sample, decide, abandon, stop, status, report), which
+  also reads `METRIC name=value` lines so `/w-autoresearch` benchmarks work as they are. The marathon CLI accepts
+  `--command w-hill-climb` for timed runs.
 - **Game art and screen checks.** Three kit verbs, rebuilt from ideas approved in five /w-bbs runs. `art-brief` holds
   the art brief and the one sample the owner approved (the approval lapses when the picture changes). `art-lint` checks
   SVG drawings against one style file (colours, line widths, drawing size, nothing that runs or loads) and lays them out
