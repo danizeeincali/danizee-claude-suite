@@ -7,6 +7,13 @@ or tagged, so 4.6.0 is the first release after 4.1.0 and carries all of them.
 ## Unreleased
 
 ### Added
+- **`/w-chaos-loop` (`/chaos`)**: a time-boxed chaos loop on the timed marathon, after the loop Anthropic ran before
+  the Claude Docs launch. Streams are fault scenarios. It writes the invariants (each with a check), the throwaway
+  target and an ask-first list to `CHAOS.md`, adds telemetry where a break would be silent, runs each fault from a
+  harness under `chaos/` against the throwaway copy only, proves a break by two identical failed runs, fixes what is
+  easy to undo behind a flag, has a separate reviewer check it and closes it only when the same harness passes twice.
+  Hard-to-undo fixes stop at a menu with a recommendation. Ends with `chaos-report.md`. `cli.js init --command`
+  accepts `w-chaos-loop`.
 - **`/w-hill-climb` (`/hc`): a timed hill climb on one number.** Baseline on a dev set and a held-out set, then one
   change at a time, each measured 3 to 8 times; kept only when the dev mean beats the best by more than the noise
   (max of a minimum gain and two standard errors) and the held-out set does not get worse, which it can veto but never

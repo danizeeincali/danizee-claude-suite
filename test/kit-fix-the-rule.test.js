@@ -205,7 +205,7 @@ describe('standing review checks', () => {
 
 describe('command text', () => {
   const cmds = getCommands();
-  for (const name of ['w-fix', 'w-plan-tdd-swarm', 'w-marathon', 'w-bug-hunt', 'w-review', 'w-persona-test', 'w-tdd-swarm', 'w-swarm', 'w-debug', 'w-hotfix']) {
+  for (const name of ['w-fix', 'w-plan-tdd-swarm', 'w-marathon', 'w-bug-hunt', 'w-chaos-loop', 'w-review', 'w-persona-test', 'w-tdd-swarm', 'w-swarm', 'w-debug', 'w-hotfix']) {
     it(`${name} points at the fix-the-rule playbook`, () => {
       assert.match(cmds[name].content, /kit\/playbooks\/fix-the-rule\.md/);
     });

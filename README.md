@@ -113,6 +113,8 @@ The second time you solve a similar problem, it's faster because the workflow fi
 | `/w-hotfix` | Critical production fix — isolated branch + security review |
 | `/w-bug-hunt` | Time-boxed bug hunt — parallel hunters in a workflow, a verifier per claim, every bug proved by a failing test, fixes, report |
 | `/bh` | Alias for `/w-bug-hunt` (mobile-friendly shorthand) |
+| `/w-chaos-loop` | Time-boxed chaos loop — invariants and telemetry first, faults on a throwaway copy, every break proved twice, fix, separate review, rerun the same fault |
+| `/chaos` | Alias for `/w-chaos-loop` (mobile-friendly shorthand) |
 
 ### Reviews & Audits
 
@@ -280,6 +282,14 @@ security, performance) and sends every claim to a separate verifier. A bug count
 test fails on the current code twice the same way (the kit's replay gate decides); anything else
 is a lead. Proved bugs are fixed while time allows (`--report-only` skips fixes), each fix is
 reviewed, and the run ends with `bug-hunt-report.md`.
+
+`/w-chaos-loop` (alias `/chaos`) is a timed run whose streams are fault scenarios: `/chaos 5h the
+sync server` or `/chaos 11am PT checkout under load`. It writes the invariants, the throwaway
+target and an ask-first list to `CHAOS.md`, adds telemetry where a break would be silent, then
+breaks the copy on purpose (process kills, database stalls, load spikes, restarts mid-spike). A
+break counts when its harness fails twice the same way; a fix counts when a separate reviewer has
+checked it and the same harness passes twice. Hard-to-undo fixes stop at a menu for the owner.
+The run ends with `chaos-report.md`.
 
 `/w-hill-climb` (alias `/hc`) is a timed run that makes one number better: `/hc 2h make the test
 suite faster` or `/hc 11am PT raise the eval pass rate`. It measures a baseline on a dev set and a
