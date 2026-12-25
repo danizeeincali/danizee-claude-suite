@@ -385,6 +385,11 @@ describe('cli — a timed run', () => {
     assert.equal(r.code, 0, r.err);
     assert.equal(r.json.mode, 'timed');
     assert.equal(run(dir, ['init', 'bad', '--mode', 'marathon', '--command', 'w-bug-hunt']).code, 1);
+    const chaos = run(dir, ['init', 'chaos-implied', '--command', 'w-chaos-loop', '--isolation', 'folder']);
+    assert.equal(chaos.code, 0, chaos.err);
+    assert.equal(chaos.json.mode, 'timed');
+    assert.equal(chaos.json.command, 'w-chaos-loop');
+    assert.equal(run(dir, ['init', 'chaos-bad', '--mode', 'marathon', '--command', 'w-chaos-loop']).code, 1);
   });
 
   it('a paused run past its deadline resumes as paused, not as a wrap-up with helpers', async () => {

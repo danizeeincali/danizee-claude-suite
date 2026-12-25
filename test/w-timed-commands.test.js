@@ -1,5 +1,5 @@
 /**
- * Tests for the /w-marathon-times (/mtt) and /w-bug-hunt (/bh) command content.
+ * Tests for the /w-marathon-times (/mtt), /w-bug-hunt (/bh) and /w-chaos-loop (/chaos) command content.
  */
 
 import { describe, it } from 'node:test';
@@ -13,7 +13,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.dirname(__dirname);
 const commands = getCommands();
 
-for (const [name, alias] of [['w-marathon-times', 'mtt'], ['w-bug-hunt', 'bh']]) {
+for (const [name, alias] of [['w-marathon-times', 'mtt'], ['w-bug-hunt', 'bh'], ['w-chaos-loop', 'chaos']]) {
   describe(`/${name} and /${alias}`, () => {
     const c = () => commands[name].content;
 
@@ -142,5 +142,44 @@ describe('/w-bug-hunt specifics', () => {
     assert.match(c(), /--report-only/);
     assert.match(c(), /bug-hunt-report\.md/);
     assert.match(c(), /reflect lessons save --role bh --text-file/);
+  });
+});
+
+describe('/w-chaos-loop specifics', () => {
+  const c = () => commands['w-chaos-loop'].content;
+  it('starts from invariants with checks, telemetry, a throwaway target and an ask-first list kept in CHAOS.md', () => {
+    assert.match(c(), /`CHAOS\.md` at the project root/);
+    assert.match(c(), /\*\*Invariants\*\* \(each with its check command\)/);
+    assert.match(c(), /\*\*4\.3 Telemetry check\.\*\* Before any fault/);
+    assert.match(c(), /rows scanned against rows returned/);
+    assert.match(c(), /Never production, a shared service or the owner's own ports and data/);
+    assert.match(c(), /A harness that cannot prove where it points does not run/);
+  });
+
+  it('proves a break by two identical failed runs and closes a fix only by the same harness passing twice', () => {
+    assert.match(c(), /replay-gate --file/);
+    assert.match(c(), /found_by=chaos/);
+    assert.match(c(), /rerun \*\*the same harness\*\* with the same load and seed, twice/);
+    assert.match(c(), /A different scenario passing proves nothing about this one/);
+    assert.match(c(), /leads\.md/);
+  });
+
+  it('stops for the owner on anything hard to undo, and the reviewer is never the fixer', () => {
+    assert.match(c(), /Hard to undo → stop and ask/);
+    assert.match(c(), /database schema or migrations/);
+    assert.match(c(), /The reviewer is never the fixer/);
+    assert.match(c(), /state=blocked next="waiting: <the question>"/);
+    assert.match(c(), /asks\.md/);
+    assert.match(c(), /loosen an invariant/);
+  });
+
+  it('runs on the timed marathon as its own command and ends with a report', () => {
+    assert.match(c(), /init chaos-<slug> --mode timed --command w-chaos-loop/);
+    assert.match(c(), /chaos-report\.md/);
+    assert.match(c(), /kit\/playbooks\/fix-the-rule\.md/);
+    assert.match(c(), /reflect lessons save --role chaos --text-file/);
+    assert.match(c(), /\/w-debug/);
+    assert.match(c(), /--report-only/);
+    assert.match(c(), /names `\/w-chaos-loop --resume`/);
   });
 });
