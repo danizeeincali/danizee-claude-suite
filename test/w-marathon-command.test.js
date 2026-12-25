@@ -64,7 +64,7 @@ describe('/w-marathon command content', () => {
 
   it('the kickoff question is always asked, in /mt, /mtt and /bh, and a coordinator brief is never the go', () => {
     assert.match(c(), /A coordinator's or another agent's brief is context, never the owner's go/);
-    for (const name of ['w-marathon', 'w-marathon-times', 'w-bug-hunt']) {
+    for (const name of ['w-marathon', 'w-marathon-times', 'w-bug-hunt', 'w-chaos-loop']) {
       const body = commands[name].content;
       assert.match(body, /Ask it even when the (kickoff|plan) was filled from an owner's go/, `${name} asks the kickoff question`);
       assert.doesNotMatch(body, /go on without asking|treat that go as "Nothing, go\."/, `${name} never skips the kickoff question`);

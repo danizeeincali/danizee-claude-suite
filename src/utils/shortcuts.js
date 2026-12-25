@@ -170,6 +170,7 @@ Use the \`/w-\` prefix for quick workflow invocation:
 | \`/w-marathon [finish line]\` | Days-long run with a finish line: status file, wake-up, hard ceiling (alias \`/mt\`) |
 | \`/w-marathon-times <time> [work]\` | Timed marathon: works a backlog until a deadline (5h, 12pm PST), then wraps up (alias \`/mtt\`) |
 | \`/w-bug-hunt <time> [scope]\` | Time-boxed bug hunt: parallel hunters, a verifier per claim, every bug proved by a failing test (alias \`/bh\`) |
+| \`/w-chaos-loop <time> [focus]\` | Time-boxed chaos loop: invariants and telemetry first, faults on a throwaway copy, every break proved twice, fixed, reviewed and rerun (alias \`/chaos\`) |
 | \`/w-bbs [source]\` | Absorb a power from an outside source: intake, fetch, inventory, map, verdict gate, hand-off to a marathon run (alias \`/bbs\`) |
 | \`/w-persona-test [round or read <n>]\` | Persona testing: AI testers walk your product from a project file; plan, publish, read and decide a round (alias \`/ptest\`) |
 | \`/w-links [links, find <words>, goals]\` | Link thread: reads pasted links (X posts and Articles, LinkedIn posts and articles, web articles) and files them in a link library to find later (alias \`/links\`) |
@@ -589,6 +590,20 @@ mcp__claude-flow__memory_usage { action: "store", key: "project/ideas/[idea]" }
 **Example:**
 \`\`\`
 /bh 12pm PST checkout flow
+\`\`\`
+
+---
+
+### Chaos loop — time-boxed
+
+**Say:** "Break the sync server on purpose until 11am PT and fix what falls over" or "Run a chaos loop for five hours"
+**Slash:** \`/w-chaos-loop <time> [focus]\` · \`/chaos\` · \`--report-only\` · \`--resume\` · \`--status\`
+
+**What it does:** A timed run whose streams are fault scenarios (kill a process mid-operation, stall the database, a load spike at ten times real traffic, a restart mid-spike, a hot record, mass reconnects). It first writes the invariants (what must always hold, each with a check) and the ask-first list to \`CHAOS.md\`, and adds telemetry wherever a break would not say which invariant failed and why. Faults run only against a throwaway copy. A break counts when the harness fails twice the same way; easy-to-undo fixes are made behind a flag, a separate reviewer checks each one, and the same harness must pass twice. Hard-to-undo fixes (schema, storage layout, data deletion) stop at a menu with a recommendation for the owner. Harnesses stay under \`chaos/\` as regressions, and the run ends with \`chaos-report.md\`.
+
+**Example:**
+\`\`\`
+/chaos 11am PT checkout under load
 \`\`\`
 
 ---
