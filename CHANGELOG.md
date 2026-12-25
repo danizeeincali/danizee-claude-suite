@@ -7,6 +7,13 @@ or tagged, so 4.6.0 is the first release after 4.1.0 and carries all of them.
 ## Unreleased
 
 ### Added
+- **`/w-chaos-loop` (`/chaos`)**: a time-boxed chaos loop on the timed marathon, after the loop Anthropic ran before
+  the Claude Docs launch. Streams are fault scenarios. It writes the invariants (each with a check), the throwaway
+  target and an ask-first list to `CHAOS.md`, adds telemetry where a break would be silent, runs each fault from a
+  harness under `chaos/` against the throwaway copy only, proves a break by two identical failed runs, fixes what is
+  easy to undo behind a flag, has a separate reviewer check it and closes it only when the same harness passes twice.
+  Hard-to-undo fixes stop at a menu with a recommendation. Ends with `chaos-report.md`. `cli.js init --command`
+  accepts `w-chaos-loop`.
 - **Game art and screen checks.** Three kit verbs, rebuilt from ideas approved in five /w-bbs runs. `art-brief` holds
   the art brief and the one sample the owner approved (the approval lapses when the picture changes). `art-lint` checks
   SVG drawings against one style file (colours, line widths, drawing size, nothing that runs or loads) and lays them out
