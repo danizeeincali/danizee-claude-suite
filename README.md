@@ -101,6 +101,8 @@ The second time you solve a similar problem, it's faster because the workflow fi
 | `/auto` | Alias for `/w-automate` (mobile-friendly shorthand) |
 | `/w-swarm` | Parallel helpers for independent parts |
 | `/w-autoresearch` | Autonomous experiment loop for measurable optimization |
+| `/w-hill-climb` | Timed hill climb on one number: one change at a time, kept only when it beats the noise on a dev set and holds on a held-out set; stop rule, report |
+| `/hc` | Alias for `/w-hill-climb` (mobile-friendly shorthand) |
 | `/w-agent-tdd-swarm` | Gateless TDD for terminal agents (zero user gates, auto-PR) |
 | `/w-agent-interview-swarm` | Interview → spawn gateless terminal agent |
 
@@ -290,6 +292,14 @@ breaks the copy on purpose (process kills, database stalls, load spikes, restart
 break counts when its harness fails twice the same way; a fix counts when a separate reviewer has
 checked it and the same harness passes twice. Hard-to-undo fixes stop at a menu for the owner.
 The run ends with `chaos-report.md`.
+
+`/w-hill-climb` (alias `/hc`) is a timed run that makes one number better: `/hc 2h make the test
+suite faster` or `/hc 11am PT raise the eval pass rate`. It measures a baseline on a dev set and a
+held-out set, then tries one change at a time. A change is kept only when its dev mean, over 3 to 8
+runs, beats the best by more than the noise (two standard errors) and the held-out set does not get
+worse; everything else is reset. It stops on the deadline, a target, six misses in a row, 40 tries
+or three held-out vetoes, and writes `hill-climb-report.md` with every try's sample sizes, means
+and ranges. The kit's `hill-climb` verb does the arithmetic.
 
 The time is read by a script, never in chat:
 
