@@ -1,5 +1,5 @@
 /**
- * Marathon deadlines — the stop condition of a timed run (/w-marathon-times, /w-bug-hunt).
+ * Marathon deadlines — the stop condition of a timed run (/w-marathon-times, /w-bug-hunt, /w-hill-climb).
  *
  * A time spec is either a duration ("5h", "90m", "1h30m", "2.5 hours") counted from now,
  * or a clock time with a time zone ("12pm PST", "17:30 Europe/London", "tomorrow 9am ET",

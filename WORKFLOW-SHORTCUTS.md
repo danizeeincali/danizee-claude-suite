@@ -158,6 +158,7 @@ Use the `/w-` prefix for quick workflow invocation:
 | `/w-marathon [finish line]` | Days-long run with a finish line: status file, wake-up, hard ceiling (alias `/mt`) |
 | `/w-marathon-times <time> [work]` | Timed marathon: works a backlog until a deadline (5h, 12pm PST), then wraps up (alias `/mtt`) |
 | `/w-bug-hunt <time> [scope]` | Time-boxed bug hunt: parallel hunters, a verifier per claim, every bug proved by a failing test (alias `/bh`) |
+| `/w-hill-climb <time> <goal>` | Hill climb a number: one change at a time, kept only when it beats the noise on a dev set and holds on a held-out set; stops on a deadline or a plateau (alias `/hc`) |
 | `/w-bbs [source]` | Absorb a power from an outside source: intake, fetch, inventory, map, verdict gate, hand-off to a marathon run (alias `/bbs`) |
 | `/w-persona-test [round or read <n>]` | Persona testing: AI testers walk your product from a project file; plan, publish, read and decide a round (alias `/ptest`) |
 | `/w-links [links, find <words>, goals]` | Link thread: reads pasted links (X posts and Articles, LinkedIn posts and articles, web articles) and files them in a link library to find later (alias `/links`) |
@@ -576,6 +577,20 @@ mcp__claude-flow__memory_usage { action: "store", key: "project/ideas/[idea]" }
 **Example:**
 ```
 /bh 12pm PST checkout flow
+```
+
+---
+
+### Hill climb — make one number better, safely
+
+**Say:** "Hill climb the test suite time for two hours" or "Optimize the eval pass rate until 11am PT"
+**Slash:** `/w-hill-climb <time> <goal>` · `/hc` · `--resume` · `--status`
+
+**What it does:** A timed run with one stream, the climb. It takes a baseline on a dev set and a held-out set, then tries one change at a time: each is measured 3 to 8 times on dev and kept only when its mean beats the best by more than the noise (2 standard errors, or a minimum gain), then checked on the held-out set, which can veto it but never picks ideas. Losing changes are reset. It stops on the deadline, a target, six misses in a row, 40 tries or three held-out vetoes, and ends with a fresh review and `hill-climb-report.md` (every try's sample sizes, means and ranges). The arithmetic is the kit's `hill-climb` verb. Stricter than `/w-autoresearch`, which keeps any single-run win and never stops.
+
+**Example:**
+```
+/hc 2h make the test suite faster (seconds, lower is better)
 ```
 
 ---

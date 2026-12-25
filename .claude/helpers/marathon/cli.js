@@ -290,7 +290,7 @@ function freshUsage(measurements, config) {
 }
 
 // The slash command that drives a run: resume lines and wake-ups name it.
-const COMMANDS = ['w-marathon', 'w-marathon-times', 'w-bug-hunt'];
+const COMMANDS = ['w-marathon', 'w-marathon-times', 'w-bug-hunt', 'w-hill-climb'];
 const MODES = ['marathon', 'timed'];
 const commandOf = (meta) => (COMMANDS.includes(meta?.command) ? meta.command : 'w-marathon');
 
@@ -476,8 +476,8 @@ const DEFAULT_LINES = [
 
 async function verbInit(projectDir, flags, positional) {
   const slug = positional[0];
-  if (!slug || typeof slug !== 'string') fail('usage: cli.js init <slug> [--run <id>] [--isolation worktree|folder] [--mode marathon|timed] [--command w-marathon|w-marathon-times|w-bug-hunt]');
-  const TIMED_COMMANDS = ['w-marathon-times', 'w-bug-hunt'];
+  if (!slug || typeof slug !== 'string') fail('usage: cli.js init <slug> [--run <id>] [--isolation worktree|folder] [--mode marathon|timed] [--command w-marathon|w-marathon-times|w-bug-hunt|w-hill-climb]');
+  const TIMED_COMMANDS = ['w-marathon-times', 'w-bug-hunt', 'w-hill-climb'];
   // A timed command implies a timed run; a marathon run never names a timed command.
   const mode = str(flags.mode) || (TIMED_COMMANDS.includes(flags.command) ? 'timed' : 'marathon');
   if (!MODES.includes(mode)) fail(`--mode ${flags.mode}: must be ${MODES.join(' or ')}`);
