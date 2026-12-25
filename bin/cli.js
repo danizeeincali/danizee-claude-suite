@@ -189,6 +189,41 @@ program
   });
 
 program
+  .command('rollout')
+  .description('Update every suite project under a folder to this version (plan only unless --apply; never commits or pushes)')
+  .requiredOption('-r, --root <dir>', 'Folder that holds the projects, such as ~/code')
+  .option('--apply', 'Run update in each project the plan marks ready')
+  .option('--depth <n>', 'How many folder levels to look under the root', '3')
+  .option('--include-no-git', 'Also update projects with no git (nothing could undo it)')
+  .option('--json', 'Print JSON instead of text')
+  .action(async (options) => {
+    const { plan, apply, summarize, renderText } = await import('../src/lib/rollout.js');
+    const root = options.root.replace(/^~(?=$|\/)/, os.homedir());
+    const depth = Number(options.depth);
+    let isDir = false;
+    try { isDir = fs.statSync(root).isDirectory(); } catch { /* missing */ }
+    if (!isDir || !Number.isInteger(depth) || depth < 0 || depth > 6) {
+      console.error(!isDir ? `rollout: --root ${root} is not a folder` : 'rollout: --depth must be a whole number from 0 to 6');
+      process.exit(1);
+    }
+    let rows = await plan({ root, depth, includeNoGit: !!options.includeNoGit });
+    if (options.apply) {
+      // the installer prints progress lines; with --json they go to stderr so stdout stays one JSON document
+      const log = console.log;
+      if (options.json) console.log = (...a) => console.error(...a);
+      try {
+        rows = await apply(rows, async (dir) => {
+          const result = await new DaniZeeSuiteInstaller({ path: dir, force: true }).install();
+          if (result && result.success === false) throw new Error((result.errors || []).join('; ') || 'update failed');
+        });
+      } finally { console.log = log; }
+    }
+    const summary = summarize(rows, { applied: !!options.apply });
+    console.log(options.json ? JSON.stringify({ ...summary, rows }, null, 2) : renderText(rows, summary));
+    process.exit(summary.failed ? 3 : 0);
+  });
+
+program
   .command('uninstall')
   .description('Remove the suite from the project')
   .option('-p, --path <path>', 'Path to uninstall from', process.cwd())

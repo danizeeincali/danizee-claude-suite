@@ -7,6 +7,14 @@ or tagged, so 4.6.0 is the first release after 4.1.0 and carries all of them.
 ## Unreleased
 
 ### Added
+- **Automations that back off when quiet.** `/w-automate` (alias `/auto`) finds work redone by hand and fills a ready
+  scheduled-task prompt for it (`backoff-loop`, `overnight-summary`, `test-round-loop`, `suite-rollout`; kit verb
+  `automation`), switched on only on the owner's yes. The kit verb `cadence` holds the shared rule: start at the fastest
+  step, slow down after three runs with the same signal, back to fastest on any change, a failed read never counts as
+  quiet, `reset --hold 7d` after a release.
+- **`rollout`.** `danizee-claude-suite rollout --root ~/code` plans a suite update across every project under a folder
+  and skips, with the reason, those with a marathon running, uncommitted `.claude/` work, no git, or a worktree;
+  `--apply` updates the rest and never commits or pushes.
 - **Game art and screen checks.** Three kit verbs, rebuilt from ideas approved in five /w-bbs runs. `art-brief` holds
   the art brief and the one sample the owner approved (the approval lapses when the picture changes). `art-lint` checks
   SVG drawings against one style file (colours, line widths, drawing size, nothing that runs or loads) and lays them out
@@ -20,6 +28,9 @@ or tagged, so 4.6.0 is the first release after 4.1.0 and carries all of them.
   fast, single-frame jumps and parts that skip, from the shares `game-check script compare` measures in captured frames.
   `game-check cost` compares frame times with and without an effect on the same device. `art-brief effects` turns a wish
   such as "make it sparkle" into effects to try and what to watch for. /pt runs the first three at Review, the last at Plan.
+
+### Fixed
+- Installs record the real suite version in `.claude/settings.json` instead of `1.0.0`.
 
 ## 4.16.0 — 2026-12-22
 
