@@ -4,7 +4,7 @@ Releases are version tags with a GitHub release; the suite is no longer publishe
 (npm stays at 4.1.0). Versions 4.2.0 to 4.5.0 were set in `package.json` but never published
 or tagged, so 4.6.0 is the first release after 4.1.0 and carries all of them.
 
-## Unreleased
+## 4.17.0 — 2026-12-25
 
 ### Added
 - **Automations that back off when quiet.** `/w-automate` (alias `/auto`) finds work redone by hand and fills a ready
