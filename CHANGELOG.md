@@ -4,6 +4,16 @@ Releases are version tags with a GitHub release; the suite is no longer publishe
 (npm stays at 4.1.0). Versions 4.2.0 to 4.5.0 were set in `package.json` but never published
 or tagged, so 4.6.0 is the first release after 4.1.0 and carries all of them.
 
+## Unreleased
+
+### Added
+- **Real use first in `/w-marathon`.** Each new feature writes its real-use expectation into the run's
+  `expectations.json` at kickoff, before any of its code: the ordered steps, what counts as success, a target with a
+  number and a window, and the likely misses, counted per anonymous ID. A stream closes only when each expectation it
+  owns names its emitter and test, and both are in its diff. The new kit verb `expectations check` (`--plan` at
+  kickoff, `--diff` at the gate) holds this, and the playbook is `real-use-expectations.md`. A run no number can see
+  writes `{"none": "<why>"}`. Fixes already did this through fix-the-rule; now features do too.
+
 ## 4.17.0 — 2026-12-25
 
 ### Added
