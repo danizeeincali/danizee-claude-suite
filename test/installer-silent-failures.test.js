@@ -3,6 +3,7 @@
 //    uninstall, install-user on ~/.claude/settings.json), each printing success
 //  - `update` in a folder with no install ran a full install there and printed "updated successfully"
 //  - `uninstall` left the /autoresearch command, skill and hook behind
+//  - a .mcp.json that does not parse (the owner's MCP servers) was replaced by one holding only terminal-agents
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'fs/promises';
@@ -92,6 +93,21 @@ describe('installer — no silent success', () => {
     for (const rel of ['commands/autoresearch.md', 'skills/autoresearch', 'hooks/autoresearch-context.sh']) {
       assert.equal(fsSync.existsSync(path.join(dir, '.claude', rel)), false, `${rel} left behind`);
     }
+  });
+
+  it('install over an invalid .mcp.json refuses and leaves the owner\'s file alone', async () => {
+    const dir = path.join(root, 'mcp');
+    await fs.mkdir(dir);
+    const mcp = '{"mcpServers":{"mine":{"command":"x"},}}\n';
+    await fs.writeFile(path.join(dir, '.mcp.json'), mcp);
+    await assert.rejects(new DaniZeeSuiteInstaller({ path: dir, force: true, homeDir: home }).install(), /\.mcp\.json is not valid JSON/);
+    assert.equal(await fs.readFile(path.join(dir, '.mcp.json'), 'utf-8'), mcp);
+    assert.equal(fsSync.existsSync(path.join(dir, '.claude')), false, 'nothing was installed');
+    // a valid one keeps the owner's servers and gains terminal-agents
+    await fs.writeFile(path.join(dir, '.mcp.json'), '{"mcpServers":{"mine":{"command":"x"}}}');
+    await new DaniZeeSuiteInstaller({ path: dir, force: true, homeDir: home }).install();
+    const after = JSON.parse(await fs.readFile(path.join(dir, '.mcp.json'), 'utf-8'));
+    assert.deepEqual(Object.keys(after.mcpServers).sort(), ['mine', 'terminal-agents']);
   });
 
   it('install-user never replaces an invalid ~/.claude/settings.json', async () => {

@@ -94,6 +94,7 @@ export class DaniZeeSuiteInstaller {
 
     // Before any write: an unreadable settings.json stops here, not after half the files are replaced
     await readSettings(this.claudeDir);
+    await terminalAgents.readMcpJson(this.targetDir);
 
     // Create .claude directory structure
     await this.createDirectoryStructure();
