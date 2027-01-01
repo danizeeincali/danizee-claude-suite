@@ -30,6 +30,21 @@ or tagged, so 4.6.0 is the first release after 4.1.0 and carries all of them.
   owns names its emitter and test, and both are in its diff. The new kit verb `expectations check` (`--plan` at
   kickoff, `--diff` at the gate) holds this, and the playbook is `real-use-expectations.md`. A run no number can see
   writes `{"none": "<why>"}`. Fixes already did this through fix-the-rule; now features do too.
+- **Launch checks in `/w-security`.** Four login tests that must not reveal whether an account exists (wrong password
+  five times, reset for an unknown email, a sign-in link used twice, sign-up with a taken email), limits on every paid
+  call (sign-in or a server-checked bot token, per-user and per-IP rate limits, a size cap), spending caps in code and in
+  each paid dashboard (reported as "confirm in dashboard", never passed), and a stop on a leaked secret.
+  `/w-bg-security` runs them too. From the link library (Prajwal Tomar's pre-launch checklist).
+- **The tester is not the builder in `/w-marathon`.** `review-brief` now names the reviewer model: the `review` model,
+  or the new `models.review_alt` (default `sonnet`) when the review model built part of the stream, read from the
+  helper ledger (`record helper stream=<s> model=<m>`) and `--built-by` for the lead's own work. A swap, not a second
+  reviewer, so it costs nothing extra; when every candidate built part of it the brief says the check is not
+  independent. From the link library (Greg Isenberg's agent playbook).
+
+### Fixed
+- **The links command printed nothing through a linked folder.** Run by a path that goes through a link (a Claude
+  project's shared files are one), `links/cli.js` decided it was not the main script and exited 0 with no output. It
+  now compares real paths.
 
 ## 4.17.0 — 2026-12-25
 
