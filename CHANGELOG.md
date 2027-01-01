@@ -13,6 +13,13 @@ or tagged, so 4.6.0 is the first release after 4.1.0 and carries all of them.
   owns names its emitter and test, and both are in its diff. The new kit verb `expectations check` (`--plan` at
   kickoff, `--diff` at the gate) holds this, and the playbook is `real-use-expectations.md`. A run no number can see
   writes `{"none": "<why>"}`. Fixes already did this through fix-the-rule; now features do too.
+- **`/w-prove-it` (alias `/prove`): a prove-it build.** One shared core, then a list of very different items that
+  each prove one limit of it with one pass number a script measures, in three stages: the core and its first proofs
+  (reviewed until the gate, then `/w-chaos-loop`), every other item one at a time (measured, walked, reviewed, closed as
+  kept, fixed, dropped or marked for the main app, with a lesson; a core fix reopens every earlier item for a retest),
+  then `/w-hill-climb` on machine-measured numbers only, `/w-chaos-loop` across everything and the owner's try, as
+  counts. `/bc` after each stage. The order comes from My Mini Avatar's "Build engine and prove 14 games". The new kit
+  verb `prove` keeps the ledger and refuses a pass number that is a feeling.
 
 ## 4.17.0 — 2026-12-25
 

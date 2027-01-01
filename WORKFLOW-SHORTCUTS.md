@@ -160,6 +160,7 @@ Use the `/w-` prefix for quick workflow invocation:
 | `/w-bug-hunt <time> [scope]` | Time-boxed bug hunt: parallel hunters, a verifier per claim, every bug proved by a failing test (alias `/bh`) |
 | `/w-chaos-loop <time> [focus]` | Time-boxed chaos loop: invariants and telemetry first, faults on a throwaway copy, every break proved twice, fixed, reviewed and rerun (alias `/chaos`) |
 | `/w-hill-climb <time> <goal>` | Hill climb a number: one change at a time, kept only when it beats the noise on a dev set and holds on a held-out set; stops on a deadline or a plateau (alias `/hc`) |
+| `/w-prove-it <core and its proofs>` | Prove-it build: one shared core, then items that each prove one limit with one measured pass number, one at a time; chaos, hill climb on numbers only, `/bc` after each stage (alias `/prove`) |
 | `/w-bbs [source]` | Absorb a power from an outside source: intake, fetch, inventory, map, verdict gate, hand-off to a marathon run (alias `/bbs`) |
 | `/w-persona-test [round or read <n>]` | Persona testing: AI testers walk your product from a project file; plan, publish, read and decide a round (alias `/ptest`) |
 | `/w-links [links, find <words>, goals]` | Link thread: reads pasted links (X posts and Articles, LinkedIn posts and articles, web articles) and files them in a link library to find later (alias `/links`) |
@@ -607,6 +608,20 @@ mcp__claude-flow__memory_usage { action: "store", key: "project/ideas/[idea]" }
 **Example:**
 ```
 /hc 2h make the test suite faster (seconds, lower is better)
+```
+
+---
+
+### Prove-it build — a shared core, proved by many different uses
+
+**Say:** "Build the engine and prove it with 14 very different games" or "Build the chart library and prove it with six charts"
+**Slash:** `/w-prove-it <core and its proofs>` · `/prove` · `--resume` · `--status`
+
+**What it does:** The order of work from My Mini Avatar's "Build engine and prove 14 games", as one command on `/w-marathon`. The kickoff opens with outcome, benefit, feature and implementation, and writes every item's real-use expectation before code. Each item names one limit of the core and one pass number a script measures (never a feeling). Stage 1 builds the core and the first proofs, reviewed until the gate is met, then `/w-chaos-loop` on a throwaway copy. Stage 2 builds the other items one at a time: measured, walked by simulated players, reviewed, and closed as kept, fixed, dropped or marked for the main app, with a lesson; a core fix reopens every earlier item for a retest. Stage 3 runs `/w-hill-climb` on machine-measured numbers only, `/w-chaos-loop` across everything, and the owner's try on the real thing, reported as counts. `/bc` after each stage. The kit's `prove` verb keeps the counts.
+
+**Example:**
+```
+/prove a chart library, proved by bar, line, map and shared-link charts
 ```
 
 ---
