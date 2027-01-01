@@ -24,6 +24,11 @@ or tagged, so 4.6.0 is the first release after 4.1.0 and carries all of them.
   leaving it out of the plan without a word.
 
 ### Added
+- **`/w-recipient-walk` (`/rw`)**: walks the product as the person who receives something from it (a shared link,
+  invoice, invite or file) with no account and a phone, through fresh, expired, revoked, used, mistyped, forwarded and
+  signed-in-as-someone-else links, on local or test copies only and never messaging a real person. The kit verb
+  `recipient-walk` plans the walks, refuses an address that is not local or test, scans each page for other people's
+  data, secrets and raw errors, and checks every walk has a verdict and evidence. Ends with `recipient-walk/report.md`.
 - **`/w-merge-order` (`/mo`) and kit verb `merge-order`.** One merge order for many open pull requests or branches:
   files they share, pairs that conflict, branches built on another, and the order that leaves the least to fix (a
   simulated merge with one step of look-ahead, `--first`/`--last` pins). `try` merges them in that order in a

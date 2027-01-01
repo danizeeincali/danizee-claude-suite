@@ -172,6 +172,7 @@ Use the \`/w-\` prefix for quick workflow invocation:
 | \`/w-bug-hunt <time> [scope]\` | Time-boxed bug hunt: parallel hunters, a verifier per claim, every bug proved by a failing test (alias \`/bh\`) |
 | \`/w-chaos-loop <time> [focus]\` | Time-boxed chaos loop: invariants and telemetry first, faults on a throwaway copy, every break proved twice, fixed, reviewed and rerun (alias \`/chaos\`) |
 | \`/w-hill-climb <time> <goal>\` | Hill climb a number: one change at a time, kept only when it beats the noise on a dev set and holds on a held-out set; stops on a deadline or a plateau (alias \`/hc\`) |
+| \`/w-recipient-walk [what is sent] [address]\` | Recipient walk: opens a shared link, invoice, invite or file as someone with no account on a phone, including expired, used, mistyped and forwarded links, on local or test copies only; reports where they get stuck or see private data (alias \`/rw\`) |
 | \`/w-merge-order [PRs]\` | Merge order for many open pull requests: overlaps, conflicts, dependencies, the order that leaves the least to fix, tested in a throwaway clone; never merges (alias \`/mo\`) |
 | \`/w-competitor-match <site> [focus]\` | Competitor match: reads an older competitor's public pages only where robots.txt and its terms allow, lists what it does in our words, compares with this project and ranks the gaps to build (alias \`/cm\`) |
 | \`/w-prove-it <core and its proofs>\` | Prove-it build: one shared core, then items that each prove one limit with one measured pass number, one at a time; chaos, hill climb on numbers only, \`/bc\` after each stage (alias \`/prove\`) |
@@ -641,6 +642,12 @@ mcp__claude-flow__memory_usage { action: "store", key: "project/ideas/[idea]" }
 
 ---
 
+### Recipient walk — what the person on the other end sees
+
+**Say:** "Walk our invoice link as the client who gets it" or "Check what someone sees when they open an expired invite"
+**Slash:** \`/w-recipient-walk [what is sent] [address]\` · \`/rw\` · \`--states expired,used\`
+
+**What it does:** Finds everything the product sends outside itself (share links, invoices, invites, files), makes one link per state on a local or test copy with made-up people (fresh, expired, revoked, used, mistyped, forwarded, opened while signed in as someone else) and walks each in a fresh phone browser with no account. On every screen it asks the recipient's questions (who sent this, what is it, what do they want, is it safe) and notes the first place they cannot answer one. The kit's \`recipient-walk\` verb plans the walks, refuses any address that is not local or test, scans each page for other people's data, secrets and raw errors, and checks every walk has a verdict with evidence. It never messages a real person, and ends with \`recipient-walk/report.md\`.
 ### Prove-it build — a shared core, proved by many different uses
 
 **Say:** "Build the engine and prove it with 14 very different games" or "Build the chart library and prove it with six charts"

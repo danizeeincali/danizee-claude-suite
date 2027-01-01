@@ -125,6 +125,8 @@ The second time you solve a similar problem, it's faster because the workflow fi
 | `/bh` | Alias for `/w-bug-hunt` (mobile-friendly shorthand) |
 | `/w-chaos-loop` | Time-boxed chaos loop — invariants and telemetry first, faults on a throwaway copy, every break proved twice, fix, separate review, rerun the same fault |
 | `/chaos` | Alias for `/w-chaos-loop` (mobile-friendly shorthand) |
+| `/w-recipient-walk` | Recipient walk — a shared link, invoice, invite or file opened by someone with no account on a phone, including expired, used and mistyped links; local or test copies only; where they get stuck or see private data |
+| `/rw` | Alias for `/w-recipient-walk` (mobile-friendly shorthand) |
 
 ### Reviews & Audits
 
