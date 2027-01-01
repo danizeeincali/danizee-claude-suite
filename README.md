@@ -103,6 +103,7 @@ The second time you solve a similar problem, it's faster because the workflow fi
 | `/w-autoresearch` | Autonomous experiment loop for measurable optimization |
 | `/w-hill-climb` | Timed hill climb on one number: one change at a time, kept only when it beats the noise on a dev set and holds on a held-out set; stop rule, report |
 | `/hc` | Alias for `/w-hill-climb` (mobile-friendly shorthand) |
+| `/w-share-loop` | Sharing loop: who shares, what they send, what the recipient sees, how they become a user, with a count at each step and the weakest step named (alias `/share`) |
 | `/w-agent-tdd-swarm` | Gateless TDD for terminal agents (zero user gates, auto-PR) |
 | `/w-agent-interview-swarm` | Interview → spawn gateless terminal agent |
 

@@ -7,6 +7,11 @@ or tagged, so 4.6.0 is the first release after 4.1.0 and carries all of them.
 ## Unreleased
 
 ### Added
+- **`/w-share-loop` (`/share`): design a project's sharing loop.** Four parts (who shares, what they send, what the
+  recipient sees, how the recipient becomes a user), each with a count per step, a rate from the step before, and the
+  weakest step named; unmeasured steps are listed to measure first. The new kit verb `share-loop` (init, step, remove,
+  check, status, report) refuses personal details and automatic sends, reads an unmeasured step as unknown, never 0,
+  and keeps the loop in the project's `share-loop/loop.json`.
 - **Real use first in `/w-marathon`.** Each new feature writes its real-use expectation into the run's
   `expectations.json` at kickoff, before any of its code: the ordered steps, what counts as success, a target with a
   number and a window, and the likely misses, counted per anonymous ID. A stream closes only when each expectation it
