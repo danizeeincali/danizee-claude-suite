@@ -6,6 +6,20 @@ or tagged, so 4.6.0 is the first release after 4.1.0 and carries all of them.
 
 ## Unreleased
 
+### Fixed
+- **safe-git under a git wrapper on PATH.** Claude Code's read guard (a `git` script on PATH in untrusted folders)
+  opens `GIT_DIR/objects` itself, and safe-git's shadow git dir had none, so safe-git, scrub, graph, impact, callers,
+  diff-range and `/bbs` failed there ("can't cd to .../objects"). That was all 189 test failures in a Claude Code
+  session. The shadow now has an empty `objects/`.
+- **An invalid `settings.json` or `.mcp.json` is never replaced.** One that did not parse was read as empty, so `init`,
+  `update`, `uninstall` and `install-user` (on `~/.claude/settings.json`) wrote a fresh file over the owner's and
+  printed success. They now stop before any write and name the file; `check` shows why.
+- **`update` only updates.** In a folder with no install it ran a full install and printed "updated successfully"; it
+  now exits 1 and writes nothing. `uninstall` with nothing installed says so.
+- **`uninstall` removes `/autoresearch`** (its command, skill and hook were left behind).
+- **`rollout` lists a project reached through a symbolic link** as `skip (symlink)` with its target, instead of
+  leaving it out of the plan without a word.
+
 ### Added
 - **Real use first in `/w-marathon`.** Each new feature writes its real-use expectation into the run's
   `expectations.json` at kickoff, before any of its code: the ordered steps, what counts as success, a target with a
