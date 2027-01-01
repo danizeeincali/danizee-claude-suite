@@ -6,18 +6,78 @@ or tagged, so 4.6.0 is the first release after 4.1.0 and carries all of them.
 
 ## Unreleased
 
+### Fixed
+- **safe-git under a git wrapper on PATH.** Claude Code's read guard (a `git` script on PATH in untrusted folders)
+  opens `GIT_DIR/objects` itself, and safe-git's shadow git dir had none, so safe-git, scrub, graph, impact, callers,
+  diff-range and `/bbs` failed there ("can't cd to .../objects"). That was all 189 test failures in a Claude Code
+  session. The shadow now has an empty `objects/`.
+- **An invalid `settings.json` or `.mcp.json` is never replaced.** One that did not parse was read as empty, so `init`,
+  `update`, `uninstall` and `install-user` (on `~/.claude/settings.json`) wrote a fresh file over the owner's and
+  printed success. They now stop before any write and name the file; `check` shows why.
+- **`update` only updates.** In a folder with no install it ran a full install and printed "updated successfully"; it
+  now exits 1 and writes nothing. `uninstall` with nothing installed says so.
+- **`uninstall` removes `/autoresearch`** (its command, skill and hook were left behind).
+- **kit, aeo, marathon-measure, ci-step and prompt-size run through a linked folder.** Each compared `process.argv[1]`
+  with its own real path without resolving links, so run through `/mnt/project-files` or a symlinked checkout it
+  printed nothing and exited 0. (The links tool has the same fix in its own file.)
+- **`rollout` lists a project reached through a symbolic link** as `skip (symlink)` with its target, instead of
+  leaving it out of the plan without a word.
+
 ### Added
 - **`/w-share-loop` (`/share`): design a project's sharing loop.** Four parts (who shares, what they send, what the
   recipient sees, how the recipient becomes a user), each with a count per step, a rate from the step before, and the
   weakest step named; unmeasured steps are listed to measure first. The new kit verb `share-loop` (init, step, remove,
   check, status, report) refuses personal details and automatic sends, reads an unmeasured step as unknown, never 0,
   and keeps the loop in the project's `share-loop/loop.json`.
+- **`/w-recipient-walk` (`/rw`)**: walks the product as the person who receives something from it (a shared link,
+  invoice, invite or file) with no account and a phone, through fresh, expired, revoked, used, mistyped, forwarded and
+  signed-in-as-someone-else links, on local or test copies only and never messaging a real person. The kit verb
+  `recipient-walk` plans the walks, refuses an address that is not local or test, scans each page for other people's
+  data, secrets and raw errors, and checks every walk has a verdict and evidence. Ends with `recipient-walk/report.md`.
+- **`/w-merge-order` (`/mo`) and kit verb `merge-order`.** One merge order for many open pull requests or branches:
+  files they share, pairs that conflict, branches built on another, and the order that leaves the least to fix (a
+  simulated merge with one step of look-ahead, `--first`/`--last` pins). `try` merges them in that order in a
+  throwaway clone and runs the tests on the combined result and on the base alone, naming only new failures. Never
+  merges, pushes or comments.
+- **`/w-competitor-match` (`/cm`): match an older competitor's features from its public pages.** The new kit verb
+  `competitor` holds the rules: `gate` checks robots.txt (RFC 9309) and the terms page before any other page and stops
+  the run when either forbids it, `gaps` ranks what the project lacks by importance ÷ effort and refuses any feature
+  without a page the gate allowed, and `copy-check` fails on text copied from their pages. Function only; nothing is
+  built, the list goes to `/pt` or `/mt`.
+- **`/w-file-import` (`/import`): bring your data in from a file.** Adds an import to a project's app in its own
+  stack: pick a CSV, TSV or JSON file, see a preview with every skipped row, duplicate, already-saved row, ignored column,
+  formula-like cell and guessed encoding flagged, import only after a confirm, and undo the whole import. The contract is
+  a new kit verb, `file-import` (preview, apply, undo, status, fixtures): `fixtures` writes 11 hard files (bad rows,
+  duplicates, UTF-8 BOM, UTF-16, Windows-1252, a repeat, a missing column...) with the counts a correct importer reports,
+  and its reference engine refuses an import without `--confirm`, a repeated file and a stale preview.
 - **Real use first in `/w-marathon`.** Each new feature writes its real-use expectation into the run's
   `expectations.json` at kickoff, before any of its code: the ordered steps, what counts as success, a target with a
   number and a window, and the likely misses, counted per anonymous ID. A stream closes only when each expectation it
   owns names its emitter and test, and both are in its diff. The new kit verb `expectations check` (`--plan` at
   kickoff, `--diff` at the gate) holds this, and the playbook is `real-use-expectations.md`. A run no number can see
   writes `{"none": "<why>"}`. Fixes already did this through fix-the-rule; now features do too.
+- **`/w-prove-it` (alias `/prove`): a prove-it build.** One shared core, then a list of very different items that
+  each prove one limit of it with one pass number a script measures, in three stages: the core and its first proofs
+  (reviewed until the gate, then `/w-chaos-loop`), every other item one at a time (measured, walked, reviewed, closed as
+  kept, fixed, dropped or marked for the main app, with a lesson; a core fix reopens every earlier item for a retest),
+  then `/w-hill-climb` on machine-measured numbers only, `/w-chaos-loop` across everything and the owner's try, as
+  counts. `/bc` after each stage. The order comes from My Mini Avatar's "Build engine and prove 14 games". The new kit
+  verb `prove` keeps the ledger and refuses a pass number that is a feeling.
+- **Launch checks in `/w-security`.** Four login tests that must not reveal whether an account exists (wrong password
+  five times, reset for an unknown email, a sign-in link used twice, sign-up with a taken email), limits on every paid
+  call (sign-in or a server-checked bot token, per-user and per-IP rate limits, a size cap), spending caps in code and in
+  each paid dashboard (reported as "confirm in dashboard", never passed), and a stop on a leaked secret.
+  `/w-bg-security` runs them too. From the link library (Prajwal Tomar's pre-launch checklist).
+- **The tester is not the builder in `/w-marathon`.** `review-brief` now names the reviewer model: the `review` model,
+  or the new `models.review_alt` (default `sonnet`) when the review model built part of the stream, read from the
+  helper ledger (`record helper stream=<s> model=<m>`) and `--built-by` for the lead's own work. A swap, not a second
+  reviewer, so it costs nothing extra; when every candidate built part of it the brief says the check is not
+  independent. From the link library (Greg Isenberg's agent playbook).
+
+### Fixed
+- **The links command printed nothing through a linked folder.** Run by a path that goes through a link (a Claude
+  project's shared files are one), `links/cli.js` decided it was not the main script and exited 0 with no output. It
+  now compares real paths.
 
 ## 4.17.0 — 2026-12-25
 

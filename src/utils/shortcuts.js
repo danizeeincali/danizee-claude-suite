@@ -173,6 +173,11 @@ Use the \`/w-\` prefix for quick workflow invocation:
 | \`/w-chaos-loop <time> [focus]\` | Time-boxed chaos loop: invariants and telemetry first, faults on a throwaway copy, every break proved twice, fixed, reviewed and rerun (alias \`/chaos\`) |
 | \`/w-hill-climb <time> <goal>\` | Hill climb a number: one change at a time, kept only when it beats the noise on a dev set and holds on a held-out set; stops on a deadline or a plateau (alias \`/hc\`) |
 | \`/w-share-loop [focus]\` | Design a sharing loop with a count at each step (counts only, unknown is not zero, sharing always the user's choice) and name the weakest step (alias \`/share\`) |
+| \`/w-recipient-walk [what is sent] [address]\` | Recipient walk: opens a shared link, invoice, invite or file as someone with no account on a phone, including expired, used, mistyped and forwarded links, on local or test copies only; reports where they get stuck or see private data (alias \`/rw\`) |
+| \`/w-merge-order [PRs]\` | Merge order for many open pull requests: overlaps, conflicts, dependencies, the order that leaves the least to fix, tested in a throwaway clone; never merges (alias \`/mo\`) |
+| \`/w-competitor-match <site> [focus]\` | Competitor match: reads an older competitor's public pages only where robots.txt and its terms allow, lists what it does in our words, compares with this project and ranks the gaps to build (alias \`/cm\`) |
+| \`/w-prove-it <core and its proofs>\` | Prove-it build: one shared core, then items that each prove one limit with one measured pass number, one at a time; chaos, hill climb on numbers only, \`/bc\` after each stage (alias \`/prove\`) |
+| \`/w-file-import <what>\` | Add file import to the app: preview with problems flagged, confirm, undo the whole import; proved against the kit's hard files (alias \`/import\`) |
 | \`/w-bbs [source]\` | Absorb a power from an outside source: intake, fetch, inventory, map, verdict gate, hand-off to a marathon run (alias \`/bbs\`) |
 | \`/w-persona-test [round or read <n>]\` | Persona testing: AI testers walk your product from a project file; plan, publish, read and decide a round (alias \`/ptest\`) |
 | \`/w-links [links, find <words>, goals]\` | Link thread: reads pasted links (X posts and Articles, LinkedIn posts and articles, web articles) and files them in a link library to find later (alias \`/links\`) |
@@ -610,6 +615,20 @@ mcp__claude-flow__memory_usage { action: "store", key: "project/ideas/[idea]" }
 
 ---
 
+### Competitor match — build what an older rival does, in our own way
+
+**Say:** "What does Ledgerly do that we don't?" or "Match an old competitor's features"
+**Slash:** \`/w-competitor-match <site> [focus]\` · \`/cm\` · \`--report\`
+
+**What it does:** Fetches the competitor's robots.txt and terms page first; the kit's \`competitor gate\` says which public pages may be read (RFC 9309 robots rules, and any terms sentence banning bots, scraping or automated access stops the run). It reads only those pages, lists each feature in our own words with the page it came from, marks what this project already has, and \`competitor gaps\` ranks the rest by importance ÷ effort into \`gaps.md\`. \`competitor copy-check\` fails on any eight-word run copied from their pages. Function only: never their text, brand or code. Nothing is built; the list goes to \`/pt\` or \`/mt\`.
+
+**Example:**
+\`\`\`
+/cm ledgerly.example invoicing and expenses
+\`\`\`
+
+---
+
 ### Hill climb — make one number better, safely
 
 **Say:** "Hill climb the test suite time for two hours" or "Optimize the eval pass rate until 11am PT"
@@ -620,6 +639,26 @@ mcp__claude-flow__memory_usage { action: "store", key: "project/ideas/[idea]" }
 **Example:**
 \`\`\`
 /hc 2h make the test suite faster (seconds, lower is better)
+\`\`\`
+
+---
+
+### Recipient walk — what the person on the other end sees
+
+**Say:** "Walk our invoice link as the client who gets it" or "Check what someone sees when they open an expired invite"
+**Slash:** \`/w-recipient-walk [what is sent] [address]\` · \`/rw\` · \`--states expired,used\`
+
+**What it does:** Finds everything the product sends outside itself (share links, invoices, invites, files), makes one link per state on a local or test copy with made-up people (fresh, expired, revoked, used, mistyped, forwarded, opened while signed in as someone else) and walks each in a fresh phone browser with no account. On every screen it asks the recipient's questions (who sent this, what is it, what do they want, is it safe) and notes the first place they cannot answer one. The kit's \`recipient-walk\` verb plans the walks, refuses any address that is not local or test, scans each page for other people's data, secrets and raw errors, and checks every walk has a verdict with evidence. It never messages a real person, and ends with \`recipient-walk/report.md\`.
+### Prove-it build — a shared core, proved by many different uses
+
+**Say:** "Build the engine and prove it with 14 very different games" or "Build the chart library and prove it with six charts"
+**Slash:** \`/w-prove-it <core and its proofs>\` · \`/prove\` · \`--resume\` · \`--status\`
+
+**What it does:** The order of work from My Mini Avatar's "Build engine and prove 14 games", as one command on \`/w-marathon\`. The kickoff opens with outcome, benefit, feature and implementation, and writes every item's real-use expectation before code. Each item names one limit of the core and one pass number a script measures (never a feeling). Stage 1 builds the core and the first proofs, reviewed until the gate is met, then \`/w-chaos-loop\` on a throwaway copy. Stage 2 builds the other items one at a time: measured, walked by simulated players, reviewed, and closed as kept, fixed, dropped or marked for the main app, with a lesson; a core fix reopens every earlier item for a retest. Stage 3 runs \`/w-hill-climb\` on machine-measured numbers only, \`/w-chaos-loop\` across everything, and the owner's try on the real thing, reported as counts. \`/bc\` after each stage. The kit's \`prove\` verb keeps the counts.
+
+**Example:**
+\`\`\`
+/prove a chart library, proved by bar, line, map and shared-link charts
 \`\`\`
 
 ---

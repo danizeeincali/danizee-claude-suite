@@ -1,0 +1,9 @@
+[
+  { "id": "receipt-capture", "feature": "Receipt photo to categorised expense", "evidence": ["https://ledgerly.example/features"], "importance": 3, "effort": 3 },
+  { "id": "card-payments", "feature": "Pay an invoice by card", "evidence": ["https://ledgerly.example/features"], "importance": 3, "effort": 2 },
+  { "id": "late-reminders", "feature": "Automatic reminders for late invoices", "evidence": ["https://ledgerly.example/features"], "importance": 2, "effort": 1 },
+  { "id": "pl-export", "feature": "Profit and loss export for an accountant", "evidence": ["https://ledgerly.example/features"], "importance": 2, "effort": 1 },
+  { "id": "mileage", "feature": "Mileage tracking on the phone", "evidence": ["https://ledgerly.example/features"], "importance": 1, "effort": 3 },
+  { "id": "multi-currency", "feature": "Invoices in other currencies", "evidence": ["https://ledgerly.example/app/pricing"], "importance": 2, "effort": 2 },
+  { "id": "send-invoice", "feature": "Send an invoice", "evidence": ["https://ledgerly.example/features"], "importance": 3, "effort": 1 }
+]

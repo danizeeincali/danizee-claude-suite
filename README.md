@@ -104,6 +104,14 @@ The second time you solve a similar problem, it's faster because the workflow fi
 | `/w-hill-climb` | Timed hill climb on one number: one change at a time, kept only when it beats the noise on a dev set and holds on a held-out set; stop rule, report |
 | `/hc` | Alias for `/w-hill-climb` (mobile-friendly shorthand) |
 | `/w-share-loop` | Sharing loop: who shares, what they send, what the recipient sees, how they become a user, with a count at each step and the weakest step named (alias `/share`) |
+| `/w-merge-order` | One merge order for many open pull requests: overlaps, conflicts, dependencies, tested together in a throwaway clone; never merges |
+| `/mo` | Alias for `/w-merge-order` (mobile-friendly shorthand) |
+| `/w-competitor-match` | Competitor match: an older rival's public pages, read only where robots.txt and its terms allow, turned into a ranked list of gaps to build; function only, never its words |
+| `/cm` | Alias for `/w-competitor-match` (mobile-friendly shorthand) |
+| `/w-prove-it` | Prove-it build: one shared core, then items that each prove one limit with one measured pass number; chaos, hill climb on numbers only, `/bc` after each stage |
+| `/prove` | Alias for `/w-prove-it` (mobile-friendly shorthand) |
+| `/w-file-import` | Add "bring your data in from a file" to the app: preview with problems flagged, import only after a confirm, undo the whole import |
+| `/import` | Alias for `/w-file-import` (mobile-friendly shorthand) |
 | `/w-agent-tdd-swarm` | Gateless TDD for terminal agents (zero user gates, auto-PR) |
 | `/w-agent-interview-swarm` | Interview → spawn gateless terminal agent |
 
@@ -118,6 +126,8 @@ The second time you solve a similar problem, it's faster because the workflow fi
 | `/bh` | Alias for `/w-bug-hunt` (mobile-friendly shorthand) |
 | `/w-chaos-loop` | Time-boxed chaos loop — invariants and telemetry first, faults on a throwaway copy, every break proved twice, fix, separate review, rerun the same fault |
 | `/chaos` | Alias for `/w-chaos-loop` (mobile-friendly shorthand) |
+| `/w-recipient-walk` | Recipient walk — a shared link, invoice, invite or file opened by someone with no account on a phone, including expired, used and mistyped links; local or test copies only; where they get stuck or see private data |
+| `/rw` | Alias for `/w-recipient-walk` (mobile-friendly shorthand) |
 
 ### Reviews & Audits
 
@@ -301,6 +311,14 @@ runs, beats the best by more than the noise (two standard errors) and the held-o
 worse; everything else is reset. It stops on the deadline, a target, six misses in a row, 40 tries
 or three held-out vetoes, and writes `hill-climb-report.md` with every try's sample sizes, means
 and ranges. The kit's `hill-climb` verb does the arithmetic.
+
+`/w-prove-it` (alias `/prove`) builds one shared core and proves it with many different items:
+`/prove one game engine, proved by 14 very different games`. Each item names one limit and one
+pass number a script measures. Stage 1 builds the core and its first proofs, then runs a chaos loop;
+stage 2 builds each other item one at a time (measured, walked, reviewed, then kept, fixed, dropped
+or marked for the main app, with a lesson), and a core fix reopens every earlier item; stage 3 hill
+climbs machine-measured numbers only, runs chaos across everything and waits for the owner's try.
+`/bc` after each stage. The kit's `prove` verb keeps the counts.
 
 The time is read by a script, never in chat:
 

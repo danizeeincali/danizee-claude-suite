@@ -60,6 +60,26 @@ export function nextTier(config, model) {
 }
 
 /**
+ * The model for a stream's completion review: one that did not build the stream, so the tester is not the builder.
+ * Builders are the models on the stream's build spawn rows plus any the lead names (its own work). No extra reviewer:
+ * the one review per stream swaps model, so it costs the same. When every candidate also built part of the stream, the
+ * configured review model is kept and `independent` is false, so the report can say the check was not independent.
+ * @returns {{ model: string, builders: string[], independent: boolean, swapped: boolean }}
+ */
+export function reviewerModel(config, helpers = [], stream, builtBy = []) {
+  const m = config?.models ?? {};
+  const primary = m.review ?? 'opus';
+  const builders = new Set(builtBy.filter(Boolean).map(String));
+  for (const h of helpers ?? []) {
+    if (h?.event === 'spawn' && (h.role ?? 'build') === 'build' && h.stream === stream && h.model) builders.add(String(h.model));
+  }
+  // An escalated spawn's model is on its own row; the ladder's top tier 'session' counts only when named.
+  const candidates = [primary, ...(Array.isArray(m.review_alt) ? m.review_alt : [m.review_alt ?? 'sonnet'])].filter(Boolean);
+  const pick = candidates.find(c => !builders.has(c));
+  return { model: pick ?? primary, builders: [...builders].sort(), independent: pick !== undefined, swapped: pick !== undefined && pick !== primary };
+}
+
+/**
  * Per-model statistics from the helper ledger rows.
  * first_pass_green_rate and tokens_per_green are null when there is nothing to divide by,
  * so an unmeasured tier is never mistaken for a bad one.

@@ -1,0 +1,9 @@
+# Ledgerly (made-up) robots.txt
+User-agent: *
+Disallow: /app/
+Disallow: /*.pdf$
+Allow: /app/pricing
+Crawl-delay: 2
+
+User-agent: BadBot
+Disallow: /
