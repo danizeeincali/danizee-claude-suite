@@ -4,24 +4,7 @@ Releases are version tags with a GitHub release; the suite is no longer publishe
 (npm stays at 4.1.0). Versions 4.2.0 to 4.5.0 were set in `package.json` but never published
 or tagged, so 4.6.0 is the first release after 4.1.0 and carries all of them.
 
-## Unreleased
-
-### Fixed
-- **safe-git under a git wrapper on PATH.** Claude Code's read guard (a `git` script on PATH in untrusted folders)
-  opens `GIT_DIR/objects` itself, and safe-git's shadow git dir had none, so safe-git, scrub, graph, impact, callers,
-  diff-range and `/bbs` failed there ("can't cd to .../objects"). That was all 189 test failures in a Claude Code
-  session. The shadow now has an empty `objects/`.
-- **An invalid `settings.json` or `.mcp.json` is never replaced.** One that did not parse was read as empty, so `init`,
-  `update`, `uninstall` and `install-user` (on `~/.claude/settings.json`) wrote a fresh file over the owner's and
-  printed success. They now stop before any write and name the file; `check` shows why.
-- **`update` only updates.** In a folder with no install it ran a full install and printed "updated successfully"; it
-  now exits 1 and writes nothing. `uninstall` with nothing installed says so.
-- **`uninstall` removes `/autoresearch`** (its command, skill and hook were left behind).
-- **kit, aeo, marathon-measure, ci-step and prompt-size run through a linked folder.** Each compared `process.argv[1]`
-  with its own real path without resolving links, so run through `/mnt/project-files` or a symlinked checkout it
-  printed nothing and exited 0. (The links tool has the same fix in its own file.)
-- **`rollout` lists a project reached through a symbolic link** as `skip (symlink)` with its target, instead of
-  leaving it out of the plan without a word.
+## 4.17.0 — 2027-01-01
 
 ### Added
 - **`/w-share-loop` (`/share`): design a project's sharing loop.** Four parts (who shares, what they send, what the
@@ -73,15 +56,6 @@ or tagged, so 4.6.0 is the first release after 4.1.0 and carries all of them.
   helper ledger (`record helper stream=<s> model=<m>`) and `--built-by` for the lead's own work. A swap, not a second
   reviewer, so it costs nothing extra; when every candidate built part of it the brief says the check is not
   independent. From the link library (Greg Isenberg's agent playbook).
-
-### Fixed
-- **The links command printed nothing through a linked folder.** Run by a path that goes through a link (a Claude
-  project's shared files are one), `links/cli.js` decided it was not the main script and exited 0 with no output. It
-  now compares real paths.
-
-## 4.17.0 — 2026-12-25
-
-### Added
 - **Automations that back off when quiet.** `/w-automate` (alias `/auto`) finds work redone by hand and fills a ready
   scheduled-task prompt for it (`backoff-loop`, `overnight-summary`, `test-round-loop`, `suite-rollout`; kit verb
   `automation`), switched on only on the owner's yes. The kit verb `cadence` holds the shared rule: start at the fastest
@@ -120,6 +94,24 @@ or tagged, so 4.6.0 is the first release after 4.1.0 and carries all of them.
   such as "make it sparkle" into effects to try and what to watch for. /pt runs the first three at Review, the last at Plan.
 
 ### Fixed
+- **safe-git under a git wrapper on PATH.** Claude Code's read guard (a `git` script on PATH in untrusted folders)
+  opens `GIT_DIR/objects` itself, and safe-git's shadow git dir had none, so safe-git, scrub, graph, impact, callers,
+  diff-range and `/bbs` failed there ("can't cd to .../objects"). That was all 189 test failures in a Claude Code
+  session. The shadow now has an empty `objects/`.
+- **An invalid `settings.json` or `.mcp.json` is never replaced.** One that did not parse was read as empty, so `init`,
+  `update`, `uninstall` and `install-user` (on `~/.claude/settings.json`) wrote a fresh file over the owner's and
+  printed success. They now stop before any write and name the file; `check` shows why.
+- **`update` only updates.** In a folder with no install it ran a full install and printed "updated successfully"; it
+  now exits 1 and writes nothing. `uninstall` with nothing installed says so.
+- **`uninstall` removes `/autoresearch`** (its command, skill and hook were left behind).
+- **kit, aeo, marathon-measure, ci-step and prompt-size run through a linked folder.** Each compared `process.argv[1]`
+  with its own real path without resolving links, so run through `/mnt/project-files` or a symlinked checkout it
+  printed nothing and exited 0. (The links tool has the same fix in its own file.)
+- **`rollout` lists a project reached through a symbolic link** as `skip (symlink)` with its target, instead of
+  leaving it out of the plan without a word.
+- **The links command printed nothing through a linked folder.** Run by a path that goes through a link (a Claude
+  project's shared files are one), `links/cli.js` decided it was not the main script and exited 0 with no output. It
+  now compares real paths.
 - Installs record the real suite version in `.claude/settings.json` instead of `1.0.0`.
 
 ## 4.16.0 — 2026-12-22
