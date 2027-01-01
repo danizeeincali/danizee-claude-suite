@@ -5,6 +5,8 @@ import chalk from 'chalk';
 import ora from 'ora';
 import os from 'os';
 import fs from 'fs';
+import path from 'path';
+import { readSettings } from '../src/utils/settings.js';
 import { DaniZeeSuiteInstaller } from '../src/installer.js';
 import * as bc from '../src/plugins/bc.js';
 import { runDoctor, loadProjectChecks } from '../src/lib/kit/doctor.js';
@@ -126,6 +128,7 @@ program
       console.log(`  ${status.installed ? chalk.green('✓') : chalk.red('✗')} Suite installed`);
       console.log(`  ${status.claudeDir ? chalk.green('✓') : chalk.red('✗')} .claude directory`);
       console.log(`  ${status.settings ? chalk.green('✓') : chalk.red('✗')} Settings configured`);
+      if (status.settingsError) console.log(chalk.red(`      ${status.settingsError}`));
       console.log(`  ${status.shortcuts ? chalk.green('✓') : chalk.red('✗')} WORKFLOW-SHORTCUTS.md`);
       console.log(`  ${status.plugins.claudeFlow ? chalk.green('✓') : chalk.red('✗')} Claude Flow plugin`);
       console.log(`  ${status.plugins.compoundEngineering ? chalk.green('✓') : chalk.red('✗')} Compound Engineering plugin`);
@@ -177,6 +180,15 @@ program
     const spinner = ora('Updating Danizee Claude Suite...').start();
 
     try {
+      // update only updates: in a folder with no install (a mistyped --path, the wrong cwd) it used to run a full
+      // install there and print "updated successfully"
+      const settings = await readSettings(path.join(options.path, '.claude'));
+      if (!settings['danizee-suite']) {
+        spinner.fail(chalk.red('Update failed'));
+        console.error(chalk.red(`No suite install at ${options.path} (.claude/settings.json has no danizee-suite entry), so nothing was changed. `
+          + 'Run init to install it there, or pass --path <project>.'));
+        process.exit(1);
+      }
       const installer = new DaniZeeSuiteInstaller({ ...options, force: true });
       await installer.install();
 
@@ -229,6 +241,10 @@ program
   .option('-p, --path <path>', 'Path to uninstall from', process.cwd())
   .option('--keep-settings', 'Keep settings.json modifications')
   .action(async (options) => {
+    if (!fs.existsSync(path.join(options.path, '.claude'))) {
+      console.log(chalk.yellow(`No suite install at ${options.path} (no .claude folder), so nothing was removed.`));
+      return;
+    }
     const spinner = ora('Uninstalling Danizee Claude Suite...').start();
 
     try {

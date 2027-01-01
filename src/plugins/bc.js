@@ -155,10 +155,11 @@ export async function installUser(homeDir, options = {}) {
     ...await libPlan(MARATHON_LIB_DIR, path.join(userClaude, 'helpers', 'marathon'), 'helpers/marathon'),
     ...await hookPlan(path.join(userClaude, 'hooks'), 'hooks')
   ];
+  // Before any write: an unreadable ~/.claude/settings.json stops here instead of being replaced
+  const settings = await readSettings(userClaude);
   const files = await write(plan, dry);
 
   if (!dry) {
-    const settings = await readSettings(userClaude);
     settings.hooks = mergeHooks(settings.hooks, getUserHookEntries());
     settings.permissions = settings.permissions || {};
     const allow = Array.isArray(settings.permissions.allow) ? settings.permissions.allow : [];
@@ -205,6 +206,7 @@ export async function uninstall(claudeDir) {
  */
 export async function uninstallUser(homeDir) {
   const userClaude = path.join(homeDir, '.claude');
+  await readSettings(userClaude); // before any removal: an unreadable settings.json stops all of it
   for (const name of USER_COMMANDS) {
     const p = path.join(userClaude, 'commands', `${name}.md`);
     try {
