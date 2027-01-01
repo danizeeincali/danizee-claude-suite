@@ -1,3 +1,4 @@
+import './helpers/real-git.js'; // first: plain-git controls need a git that runs repository programs
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'fs/promises';
