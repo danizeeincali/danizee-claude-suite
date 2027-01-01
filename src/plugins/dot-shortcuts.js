@@ -1457,6 +1457,21 @@ Search memory (\`/w-search\`) for past security findings first. Security finding
 ## Checks
 SQL injection, XSS, CSRF, authentication bypass, secrets exposure, input validation, authorization flaws. Report a table of category, finding, severity and location.
 
+### Launch checks: logins, paid calls and spending
+Run these on any app with sign-in or a paid service behind it. When one does not apply, say so ("no sign-in", "no paid calls") so the gap shows instead of passing quietly.
+
+1. **Four login tests.** Run each on a local or test copy, never production, and record what the screen, the response body, the status code and the response time say:
+   - a wrong password five times in a row: the account locks or slows down, and the message matches the one for an unknown email;
+   - a password reset for an email with no account: same message and status as for a real account;
+   - the verification or sign-in link used twice: the second use is refused;
+   - sign-up with an email that already has an account: the reply does not say so (the "you already have an account" note goes by email instead).
+   Any test that shows whether an account exists is a finding (user enumeration: medium, high when the app holds health, money or children's data). When nothing can be run, read the handlers and say the tests were read, not run.
+2. **Paid calls.** List every route, job or form that calls a paid service (AI models, email, SMS, maps, search, scraping, payments). Each needs sign-in or a bot check verified on the server, a rate limit per user and per IP, and a size cap (tokens, recipients, pages). A paid call anyone can trigger with no limit is high. Login, reset and sign-up need rate limits too, and CORS allows only the app's own domains.
+3. **Spending limits.** In the code: a daily or monthly cap per user or account on paid calls, and a clear stop when it is reached, not a retry loop. Outside the code: list each paid dashboard and ask the user to confirm a hard spending cap and an alert there. Dashboards are out of sight, so report them as "confirm in dashboard", never as passed.
+4. **A secret in frontend code, a bundle or git history:** stop, tell the user which key to rotate and where, before anything else. Never print the key.
+
+Put these in the findings table as categories login, paid calls and spending, and end the report with what these checks did not cover: they are a first pass, not a penetration test.
+
 ### ⛔ CHECKPOINT 2: Analysis Done
 
 **🔎 Code Analysis (lenses and impact over the change under review):** Run these two, in order, over the range printed by \`diff-range\` (everything since the merge base with the upstream branch, plus uncommitted edits and untracked files; the whole history when there is no upstream: then \`removed_with_live_callers\` cannot find removals, so say the removal check did not run). If \`.claude/helpers/kit/cli.js\` is missing, say so in one line and continue; the kit is advisory and never blocks a workflow that worked before. Each block starts with a guard for that: with no kit it prints "kit not installed" and ends with status 0, without closing your shell.
