@@ -87,6 +87,32 @@ describe('rollout — plan', () => {
   });
 });
 
+describe('rollout — a project reached through a symbolic link', () => {
+  it('is listed as skip (symlink) with its target, never followed or updated; a linked non-suite folder is not listed', async () => {
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'rollout-link-'));
+    dirs.push(root);
+    const code = path.join(root, 'code');
+    await fs.mkdir(code);
+    const elsewhere = await project(path.join(root, 'elsewhere'), 'proj');
+    const plainElsewhere = await project(path.join(root, 'elsewhere'), 'plain', { suite: false });
+    await fs.symlink(elsewhere, path.join(code, 'linked'));
+    await fs.symlink(plainElsewhere, path.join(code, 'plainlink'));
+    await fs.symlink(path.join(root, 'gone'), path.join(code, 'dangling'));
+    await project(code, 'real');
+    const rows = await plan({ root: code });
+    const by = Object.fromEntries(rows.map(r => [path.relative(code, r.path), r]));
+    assert.equal(by.real.status, 'ready');
+    assert.equal(by.linked.status, 'skip');
+    assert.equal(by.linked.reason, 'symlink');
+    assert.match(by.linked.detail, new RegExp(`links to .*elsewhere.proj`));
+    assert.equal(by.plainlink, undefined);
+    assert.equal(by.dangling, undefined);
+    let called = [];
+    await apply(rows, async (d) => { called.push(d); });
+    assert.deepEqual(called, [path.join(code, 'real')], 'the linked project is never updated');
+  });
+});
+
 describe('rollout — apply', () => {
   it('updates only ready rows, reports changed paths and failures, never commits', async () => {
     const root = await fixture();

@@ -12,6 +12,7 @@
  */
 
 import fs from 'fs/promises';
+import { realpathSync } from 'fs';
 import path from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { KitExit } from './kit-exit.js';
@@ -80,5 +81,14 @@ export async function main(argv = process.argv.slice(2)) {
   }
 }
 
-const invoked = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+/** True when this file is the script node was started with. argv[1] keeps a linked folder (/mnt/project-files, a
+ * symlinked checkout) while import.meta.url is the real path, so both are resolved through links before comparing:
+ * a plain comparison made the command print nothing and exit 0 when run through a link. */
+export function isMainScript(argv1, selfUrl = import.meta.url, realpath = realpathSync) {
+  if (!argv1) return false;
+  const self = fileURLToPath(selfUrl);
+  try { return realpath(path.resolve(argv1)) === realpath(self); } catch { return path.resolve(argv1) === self; }
+}
+
+const invoked = isMainScript(process.argv[1]);
 if (invoked) main().then(code => { process.exitCode = code; });

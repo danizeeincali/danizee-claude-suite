@@ -3,6 +3,9 @@
 // Tokens are estimated as bytes / 4 (no API call); use the same estimate before and after.
 //   node scripts/prompt-size.js            table
 //   node scripts/prompt-size.js --json     machine-readable
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import { getCommands } from '../src/plugins/dot-shortcuts.js';
 
 export const BUILD_PATH = [
@@ -36,7 +39,16 @@ export function measure(commands = getCommands()) {
   };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+/** True when this file is the script node was started with. argv[1] keeps a linked folder (/mnt/project-files, a
+ * symlinked checkout) while import.meta.url is the real path, so both are resolved through links before comparing:
+ * a plain comparison made the command print nothing and exit 0 when run through a link. */
+export function isMainScript(argv1, selfUrl = import.meta.url, realpath = fs.realpathSync) {
+  if (!argv1) return false;
+  const self = fileURLToPath(selfUrl);
+  try { return realpath(path.resolve(argv1)) === realpath(self); } catch { return path.resolve(argv1) === self; }
+}
+
+if (isMainScript(process.argv[1])) {
   const m = measure();
   if (process.argv.includes('--json')) {
     console.log(JSON.stringify(m, null, 2));
