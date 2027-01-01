@@ -1457,6 +1457,21 @@ Search memory (\`/w-search\`) for past security findings first. Security finding
 ## Checks
 SQL injection, XSS, CSRF, authentication bypass, secrets exposure, input validation, authorization flaws. Report a table of category, finding, severity and location.
 
+### Launch checks: logins, paid calls and spending
+Run these on any app with sign-in or a paid service behind it. When one does not apply, say so ("no sign-in", "no paid calls") so the gap shows instead of passing quietly.
+
+1. **Four login tests.** Run each on a local or test copy, never production, and record what the screen, the response body, the status code and the response time say:
+   - a wrong password five times in a row: the account locks or slows down, and the message matches the one for an unknown email;
+   - a password reset for an email with no account: same message and status as for a real account;
+   - the verification or sign-in link used twice: the second use is refused;
+   - sign-up with an email that already has an account: the reply does not say so (the "you already have an account" note goes by email instead).
+   Any test that shows whether an account exists is a finding (user enumeration: medium, high when the app holds health, money or children's data). When nothing can be run, read the handlers and say the tests were read, not run.
+2. **Paid calls.** List every route, job or form that calls a paid service (AI models, email, SMS, maps, search, scraping, payments). Each needs sign-in or a bot check verified on the server, a rate limit per user and per IP, and a size cap (tokens, recipients, pages). A paid call anyone can trigger with no limit is high. Login, reset and sign-up need rate limits too, and CORS allows only the app's own domains.
+3. **Spending limits.** In the code: a daily or monthly cap per user or account on paid calls, and a clear stop when it is reached, not a retry loop. Outside the code: list each paid dashboard and ask the user to confirm a hard spending cap and an alert there. Dashboards are out of sight, so report them as "confirm in dashboard", never as passed.
+4. **A secret in frontend code, a bundle or git history:** stop, tell the user which key to rotate and where, before anything else. Never print the key.
+
+Put these in the findings table as categories login, paid calls and spending, and end the report with what these checks did not cover: they are a first pass, not a penetration test.
+
 ### ⛔ CHECKPOINT 2: Analysis Done
 
 **🔎 Code Analysis (lenses and impact over the change under review):** Run these two, in order, over the range printed by \`diff-range\` (everything since the merge base with the upstream branch, plus uncommitted edits and untracked files; the whole history when there is no upstream: then \`removed_with_live_callers\` cannot find removals, so say the removal check did not run). If \`.claude/helpers/kit/cli.js\` is missing, say so in one line and continue; the kit is advisory and never blocks a workflow that worked before. Each block starts with a guard for that: with no kit it prints "kit not installed" and ends with status 0, without closing your shell.
@@ -2493,11 +2508,12 @@ The **lead stays on the session model** for the kickoff, the final verdicts and 
 | **Default** builds: scope not fully nailed down | \`build\` | \`sonnet\` | Near-parity with opus on scoped agentic coding |
 | **Hard** builds: \`security\` or \`migration\`, root cause unknown, cross-cutting | \`build_hard\` | \`opus\` | Errors tests don't catch reach the expensive detector — don't send them there cheap |
 | The completion review (one per stream) | \`review\` | \`opus\` | The quality backstop that lets builders run cheap |
+| The same review when \`opus\` built part of the stream | \`review_alt\` | \`sonnet\` | The tester is never the builder: a model misses its own blind spots. A swap, not a second reviewer, so it costs nothing extra |
 | Routines (status copying, write-ups) | \`routine\` | \`haiku\` | No judgment in them |
 
 **Escalation ladder** (\`models.ladder\`: \`haiku → sonnet → opus → session\`): on a detectable failure (tests still red, regressions, agent stuck or died) retry exactly one tier up, before any review is spent. Never the same tier twice. Classify with \`cli.js route hasContract=true hasFailingTests=true files=<n> category=<c>\` → \`{class, model, next}\`; the model never picks its own tier.
 
-Every helper brief names its **files, its tests and its real limits**: its token budget from \`cli.js budget --helper-budget\` (default 150k, max 200k from \`.claude/marathon.json\`) and what is left of the run budget, so it neither stops early nor overruns. Record the spawn with \`cli.js record helper … model=<m>\` and the actual from the task notification with \`cli.js record helper-done helper_id=<id> tokens=<n> outcome=green|red|escalated\`. Helpers used 1.8–3.3× their stated budget in the first run; the ledger is how you see it. **\`cli.js model-stats\`** reports, per model, first-pass green rate, mean tokens and tokens per green step: the number that says whether haiku-first pays on this project. The suite names tiers, never versions: a new release in a tier is picked up automatically.
+Every helper brief names its **files, its tests and its real limits**: its token budget from \`cli.js budget --helper-budget\` (default 150k, max 200k from \`.claude/marathon.json\`) and what is left of the run budget, so it neither stops early nor overruns. Record the spawn with \`cli.js record helper … stream=<s> model=<m>\` (the stream lets \`review-brief\` pick a reviewer that did not build it) and the actual from the task notification with \`cli.js record helper-done helper_id=<id> tokens=<n> outcome=green|red|escalated\`. Helpers used 1.8–3.3× their stated budget in the first run; the ledger is how you see it. **\`cli.js model-stats\`** reports, per model, first-pass green rate, mean tokens and tokens per green step: the number that says whether haiku-first pays on this project. The suite names tiers, never versions: a new release in a tier is picked up automatically.
 
 ---
 
@@ -2623,7 +2639,7 @@ Exit 0: look at the sheet, whole and zoomed, before the stream's review. Exit 2:
 **4.4 Record runs.** After every test run: \`cli.js record run kind=unit|e2e|build status=green|red stream=<s>\`. Each test run uses its own temp folder, cleaned up afterwards.
 
 **4.5 Review round — one fresh completion review per stream.** Review the finished work once, not every step: run it when the stream's build is complete and its tests are green. One fresh reviewer on the whole stream diff is the default; a second round runs only when the first was over the tolerance (after its fix round), and \`cli.js gate\` says when one is due. First **commit the stream's changes in its worktree**: the brief diffs committed history and the review is stamped with HEAD.
-\`cli.js review-brief --stream <s>\` → the brief: severity definitions, this round's angle, the tolerance, the category list, and the diff from the **last certified point** — the HEAD that the last *completed* clean streak certified, else the stream's base commit — to HEAD in the stream's checkout. An over round certifies nothing and never narrows the next review, so a second round sees the **same code** again from a different angle, and only a completed streak moves the base. An empty diff or a git failure is an error, not a clean brief; lock files and generated assets are excluded and an oversize diff is summarised with \`--stat\`. Spawn one reviewer with \`model: opus\`, the brief, and a budget (recorded as in 4.3), and add one line to the brief: "This is the stream's completion review: judge correctness, failure paths and safety across the whole diff; the round's angle is an extra lens, not the limit." (On round 1 the angle is always the first in the rotation, which alone would miss most of a non-UI diff.) It returns **JSON rows only**.
+\`cli.js review-brief --stream <s>\` → the brief: severity definitions, this round's angle, the tolerance, the category list, and the diff from the **last certified point** — the HEAD that the last *completed* clean streak certified, else the stream's base commit — to HEAD in the stream's checkout. An over round certifies nothing and never narrows the next review, so a second round sees the **same code** again from a different angle, and only a completed streak moves the base. An empty diff or a git failure is an error, not a clean brief; lock files and generated assets are excluded and an oversize diff is summarised with \`--stat\`. Spawn one reviewer with the model on the brief's \`Reviewer model:\` line (the \`review\` model, or \`review_alt\` when the review model built part of this stream, so the tester is never the builder; pass \`--built-by <your tier>\` to \`review-brief\` when you built part of it yourself, and record the review with the \`model=\` the line gives), the brief, and a budget (recorded as in 4.3), and add one line to the brief: "This is the stream's completion review: judge correctness, failure paths and safety across the whole diff; the round's angle is an extra lens, not the limit." (On round 1 the angle is always the first in the rotation, which alone would miss most of a non-UI diff.) It returns **JSON rows only**.
 **Kit analysis for the reviewer (after the brief, before the spawn).** If \`.claude/helpers/kit/cli.js\` is missing, say so in one line and continue; the kit is advisory and never blocks a workflow that worked before. The brief diffs from the last certified point; the kit analysis below runs over the stream's whole range, from the stream's base commit to now, so the reviewer sees the same code the stream built. Read the base once, from the main checkout, without writing anything: the stream row lives in \`streams.json\` in the run folder (\`.claude/marathon/<run-id>/streams.json\`), and its \`base\` field is the stream's base commit (a sha). Put the run id and the stream name in:
 \`\`\`bash
 BASE=$(node -e 'const f=process.argv[1],n=process.argv[2];let d;try{d=JSON.parse(require("fs").readFileSync(f,"utf8"))}catch(e){console.error("cannot read "+f+": "+e.message);process.exit(1)}const s=(d&&Array.isArray(d.streams)?d.streams:[]).find(r=>r&&r.name===n);if(!s||!s.base){console.error("stream "+n+" has no base in "+f);process.exit(1)}console.log(s.base)' .claude/marathon/2026-10-10-myrun/streams.json api) && echo "$BASE"
@@ -3605,6 +3621,348 @@ As \`/w-marathon\` CHECKPOINT 6. Save one lesson per surprise (an idea that won 
       content: `# /hc — alias for /w-hill-climb
 
 Mobile-friendly shortcut. Invoke the \`.shortcuts:w-hill-climb\` skill via the Skill tool, passing the user's arguments verbatim as the \`args\` field (the time, the goal, and \`--resume\` or \`--status\` when given). Do not start any of its steps yourself first; the parent skill runs its own protocol from the beginning.
+`
+    },
+
+    'w-file-import': {
+      name: 'w-file-import',
+      description: 'File import - add "bring your data in from a file" to the app: preview with problems flagged, import only after a confirm, undo the whole import; proved against the kit file-import hard files',
+      content: `# /w-file-import
+
+File import: add "bring your data in from a file" to this project's app. The person picks a file (CSV, TSV or JSON), sees a preview with every problem flagged, imports only after they confirm, and can undo the whole import in one step. It is built in the app's own stack (its screens, its database, its tests). The kit's \`file-import\` verb is the contract: it writes the hard files and what a correct importer reports for each, and its reference engine shows the intended behaviour. The feature is done when the app's importer gives the same answers on every hard file.
+
+## Usage
+\`\`\`
+/w-file-import <what to import>            (e.g. "contacts from a spreadsheet", "transactions from a bank CSV")
+/w-file-import --try                       (run the reference engine on the hard files in a scratch folder; touches no app code)
+/import                                    (alias)
+\`\`\`
+
+## The flow the person sees
+
+1. **Pick a file.** One button or drop area. Accept \`.csv\`, \`.tsv\`, \`.txt\` and \`.json\`; refuse anything over the size limit before reading it.
+2. **Preview.** Nothing is saved yet. Show: how many rows will import, how many are skipped and why (line number and reason, in plain words), duplicates inside the file (first one wins), rows already in the app (same key), columns that will be ignored, formula-like cells, and the encoding when it was guessed (with a few names so accents can be checked). If the file was already imported, say so and point to the undo.
+3. **Confirm.** One button: "Import N rows". Nothing is written before this press. If the data changed since the preview, preview again.
+4. **Done, with undo.** Say how many imported and how many were skipped, and offer "Undo this import". Undo removes exactly the rows of that import, nothing else, and it stays in an import history list.
+
+## Protocol
+
+### 1. Read the app (no code yet)
+Find where the records live (table or collection), how a record is created today (form, API route, model), what makes two records the same (the key: email, SKU, account + date + amount...), and how the app's tests run. If there is no obvious key, pick one, say which, and say how the person can change it. Write the import schema in the kit's shape:
+
+\`\`\`json
+{ "key": ["email"], "columns": { "name": {"type":"text","required":true}, "email": {"type":"email","required":true},
+  "amount": {"type":"number"}, "joined": {"type":"date"} } }
+\`\`\`
+Types: \`text\`, \`number\`, \`integer\`, \`date\` (YYYY-MM-DD only: 03/04/2026 is ambiguous, so it is a skipped row with a clear reason, not a guess), \`email\`, \`boolean\`.
+
+### 2. See the intended behaviour
+\`\`\`
+K="node .claude/helpers/kit/cli.js file-import"
+$K fixtures --out .claude/kit/file-import/fixtures         # 11 hard files + schema.json + expected.json
+$K preview --file <fixture> --schema <schema> --md          # the preview a person should see
+$K apply --preview <id> --confirm                           # refused without --confirm, refused for a repeat
+$K undo --batch <id> --store <store>                        # removes exactly that import
+\`\`\`
+The hard files: a clean file; the same file again (a repeat: refused); bad rows (not a number, empty required, bad email, ambiguous and impossible dates, a short row, an unknown column); duplicates (inside the file, with case and spaces differing, and against saved rows); UTF-8 with a BOM and semicolons; UTF-16 LE; Windows-1252 (guessed, flagged); a formula-like cell and a quoted line break; a missing required column (the whole file refused); JSON with a non-object; UTF-16 with no BOM (refused, with a way out). \`expected.json\` holds the counts a correct importer reports for each, run in order against an empty store, and the total rows at the end.
+
+### 3. Build it in the app
+Keep the three steps apart in the code: **parse** (bytes to rows, encoding and delimiter detection, no writes), **preview** (rows + current data to a classified list, no writes), **apply** (one transaction: insert the ok rows tagged with an import id, write an import record with the file's hash). **Undo** deletes by import id in one transaction and marks the import undone. Rules that are easy to get wrong:
+- Read bytes and detect the encoding (BOM first, then strict UTF-8, then Windows-1252 flagged as a guess). Never decode with a default and hope.
+- A repeat is a file whose hash matches an import that is not undone. Refuse it and point at the undo; a file that only overlaps shows its overlap as "already there".
+- Compare keys trimmed, lowercased and Unicode-normalised.
+- Store formula-like cells as text; if the app ever exports to CSV, prefix them so a spreadsheet does not run them.
+- Never trust a row count for the confirm: apply what the preview showed, or preview again if the data moved.
+- Large files: cap the size and the rows, and stream or chunk where the stack allows.
+
+### 4. Prove it against the contract
+Write the app's tests from \`expected.json\`: one test per hard file, in order, asserting the counts, the encoding, the refusals and the final row total, plus undo of the last import. Use the fixture bytes as they are (do not re-save them in an editor: that changes the encoding). Then run the app and import one fixture by hand through the real screen, checking that the preview reads well to someone who did not build it. A test that the old code also passes proves nothing: show the new tests failing before the feature, or name why that is not possible.
+
+### 5. Hand over
+Reply with: where the import button lives, the key chosen, which hard files pass, what was left out, and the undo path. Record anything non-obvious in \`docs/solutions/\` the usual way, then \`/bc\`.
+
+## Rules
+- Nothing is written before the person confirms. No "auto import".
+- Undo is one action and removes the whole import, never part of it.
+- Every skipped row says why, with its line number.
+- \`--try\` runs step 2 only, in a temporary folder, and changes no app code.
+`
+    },
+
+    'import': {
+      name: 'import',
+      description: '/import — alias for /w-file-import',
+      content: `# /import — alias for /w-file-import
+
+Mobile-friendly shortcut. Invoke the \`.shortcuts:w-file-import\` skill via the Skill tool, passing the user's arguments verbatim as the \`args\` field (what to import, or \`--try\`). Do not start any of its steps yourself first; the parent skill runs its own protocol from the beginning.
+`
+    },
+
+    'w-prove-it': {
+      name: 'w-prove-it',
+      description: 'Prove-it build: one shared core, then items that each prove one limit with one measured pass number, one at a time; chaos, hill climb on numbers only, /bc after each stage',
+      content: `# /w-prove-it
+
+Prove-it build: build one shared core, then prove it with a list of very different items, each testing **one limit** of the core with **one pass number** a script measures. Items are built one at a time; each ends kept, fixed, dropped or marked for the main app, with its number measured and its lesson written. It is the order of work the My Mini Avatar run "Build engine and prove 14 games" used (2026-12-31: one App Clip engine, 14 games, three stages), made reusable. It runs as a \`/w-marathon\` run (the finish line decides, not a clock), with the kit's \`prove\` verb keeping each item's counts, and it calls \`/w-chaos-loop\`, \`/w-hill-climb\` and \`/bc\` at the points that run did.
+
+## Usage
+\`\`\`
+/w-prove-it <what to build and how it is proved>
+/w-prove-it --resume [run-id]
+/w-prove-it --status [run-id]
+/prove                                          (alias)
+\`\`\`
+
+Fits any shared core whose worth only shows through many different uses: a game engine and its games, a design system and its screens, an API and its clients, a chart library and its charts, an agent harness and its tasks. For a single feature use \`/w-marathon\`; for one number use \`/w-hill-climb\`.
+
+## The three stages
+
+| Stage | What is built | Ends with |
+|---|---|---|
+| **1. Core** | the shared parts, and the first one or two items as its first proofs | fresh reviews until the gate is met; \`/w-chaos-loop\` on a throwaway copy of the core; \`stage-1-handoff.md\`; \`/bc\` |
+| **2. Items** | every other item, one at a time, each on the core | per item: its limit measured, walks, a fresh review, a verdict and a lesson; every earlier item retested after a core fix; \`stage-2-handoff.md\`; \`/bc\` |
+| **3. Prove it all** | nothing new | \`/w-hill-climb\` on numbers a machine measures; \`/w-chaos-loop\` across all items; \`prove check\`; the owner tries it on the real thing, then a few people; \`stage-3-handoff.md\`; \`/bc\` |
+
+Each stage is its own branch (and its own pull request once the owner says so), so a stage can be read and merged on its own.
+
+## The ledger
+
+\`\`\`
+P="node .claude/helpers/kit/cli.js prove --state .claude/marathon/<run-id>/prove.json"
+$P init --items .claude/marathon/<run-id>/items.json           # checks every item: one limit, one measured pass number, steps, misses
+$P expectations --out .claude/marathon/<run-id>/expectations.json   # one real-use expectation per item, beside the core's own
+$P next                                                        # retest | continue | start | done
+$P start --item <id>                                           # one item open at a time; refused while a retest is pending
+$P measure --item <id> --metric-file <script output> --source "<the command>"   # or --value <n|true|false>
+$P walks --item <id> --tried <n> --reached <n>                  # simulated players, as counts
+$P verdict --item <id> --verdict keep|fix|drop|main-app --lesson-file <file> --tokens <n>
+$P core-changed --reason "<the core fix>"                      # every closed, measured item waits for a retest
+$P check · $P status · $P report                               # the gate (exit 2 until every item is closed) · JSON · markdown
+\`\`\`
+
+(Write the flags out in full in each call; \`P\` above is shorthand.) \`keep\` needs a measurement and walks taken on this attempt and on the core as it is now, the pass number met, and a lesson. \`fix\` is not final: the item stays open for another attempt, and a kept item after fixes is reported as "fixed". \`drop\` needs a lesson that says why (a limit that cannot be met is a finding). \`main-app\` marks a limit this core cannot meet, with its measurement. A pass number that is a feeling ("fun", "fun_score", "feels smooth") is refused at \`init\`. A retest that misses while another item is open queues that item to be reopened: \`prove next\` returns to it after the open item's verdict. A \`main-app\` item's retest only records where it stands.
+
+---
+
+## Rules
+
+- **Real use first.** Each item's and each core part's real-use expectation is in \`expectations.json\` before its code, as \`/w-marathon\` says (\`.claude/helpers/kit/playbooks/real-use-expectations.md\`). People are reported as counts ("3 of 4"), never a rate from a handful.
+- **One item at a time, one limit each.** An item that tests two limits is two items. Its pass number is a number a script prints, never a feeling: fun is judged by people in stage 3, not by \`/w-hill-climb\`.
+- **Scripts decide, the model acts.** Item verdicts, retests and the item gate come from \`prove\`; streaks, reviews and budgets from \`node .claude/helpers/marathon/cli.js\`. Never count in chat.
+- **A core change reopens every earlier item.** After any fix to the shared core, \`prove core-changed\`, then measure each item \`prove next\` names before the next item starts. An item that no longer meets its number is reopened, never waved through.
+- **Never weaken a test or a pass number.** Changing a pass number or an item's rules is the owner's call; ask.
+- **Simulated players are not demand.** Walks show where a person would get stuck; they are reported as counts and never as people who want it.
+- **Token total after each item**, from \`cli.js budget\` and the helper ledger, with the verdict (\`--tokens\`).
+- **Never push or merge without the owner's go** (\`/bc\` commits only; \`/bcp\` is the go). Never change an item folder another thread is working in; ask that thread first.
+- Every other rule of \`/w-marathon\` holds (budget, helpers, reviews, fix the rule, ask once). Read its Rules, Helpers and Model Policy in \`.claude/commands/.shortcuts/w-marathon.md\` once at the start.
+
+---
+
+## Execution Protocol
+
+If invoked with \`--resume\` or \`--status\`, skip to those sections at the bottom.
+
+### ⛔ CHECKPOINT 0: Search
+
+As \`/w-marathon\` CHECKPOINT 0, plus: past prove runs (\`.claude/marathon/*/prove.json\` and their \`tables.md\`, \`stage-*-handoff.md\`), their lessons in \`docs/solutions/\`, \`CHAOS.md\` when present, and \`node .claude/helpers/kit/cli.js reflect lessons list --role prove\` (skip with one line when the kit is missing).
+
+---
+
+### ⛔ CHECKPOINT 1: Interview (HIL — once)
+
+As \`/w-marathon\` CHECKPOINT 1 (done means, may decide, ask me before, never, bar, human jobs, real use, budget, wake-up), plus:
+
+- **The core:** what is shared, in one line, and its own limits with numbers (load time, size, memory, the same result from the same seed): these become \`measure:<id>\` lines of \`finish-line.json\`.
+- **The items:** a table, one row each: id, title, what it is, **the one limit it tests**, **the pass number** (metric, at_most / at_least / is, value, and the words), the real-use steps, success, likely misses, and what must never happen. Make them as different from each other as the core allows; two items on one limit are refused.
+- **First proofs:** the one or two items built inside stage 1 to show the core works end to end.
+- **Measure scripts:** one command per pass number that prints \`METRIC <metric>=<value>\`; where one does not exist yet, writing it is part of that item.
+- **Walks:** how simulated players try each item (a scripted player that plays badly in every way, persona walks with \`/w-persona-test\`, or both) and how many walks count.
+- **The human check:** who tries it first on the real thing, then who else, and what is reported (counts).
+
+Draft the items and pass numbers yourself and offer them; the numbers are guesses until the owner keeps them. When the owner's go already answers these, list your assumptions instead of asking.
+
+---
+
+### ⛔ CHECKPOINT 2: Kickoff (HIL — the last question)
+
+1. \`node .claude/helpers/marathon/cli.js init <slug> --isolation folder --command w-prove-it\` → \`.claude/marathon/<run-id>/\`. Folder isolation: every stream builds in the main checkout on the stage's branch, so the ledger, the run dir and the code move together; activate each stream with \`--no-isolation\`.
+2. \`kickoff.md\`, in this order:
+   - **Outcome, benefit, feature, implementation** — four lines: what a person gets, why it matters, what is built, how.
+   - **Done means** — the core built and reviewed until clean; each item kept, fixed, dropped or marked for the main app, with its pass number measured and its lesson written; every expectation naming its emitter and test; \`/w-chaos-loop\` passed after the core and again across all items; \`/w-hill-climb\` run on machine-measured numbers only; the owner's try reported, as counts.
+   - **You may decide on your own**, **Ask me before**, **Never**, **Budget**, **Models** — as \`/w-marathon\`.
+3. \`items.json\` in the run dir with the Write tool; \`prove init --items …\`. Exit 2 → fix each \`failures\` line.
+4. Write the core's own expectations into \`expectations.json\`, then \`prove expectations --out .claude/marathon/<run-id>/expectations.json\` adds one per item and runs the plan check; run \`node .claude/helpers/kit/cli.js expectations check --plan --in .claude/marathon/<run-id>/expectations.json\` too.
+5. \`finish-line.json\`: the \`/w-marathon\` defaults, one \`measure:<id>\` line per core limit, a \`measure:prove_done\` line (\`type\` bool, \`op\` is, \`value\` true, owner build: "every item closed, no retest pending"), and a \`checklist:try\` line owned by the human. \`checklist.md\`: \`- [ ] try — Try it on the real thing, then decide on a few people and merging\`.
+6. \`prove report > .claude/marathon/<run-id>/tables.md\` (the item table the owner reads).
+7. Streams, in order: \`core\` (plan: the shared parts and the first proofs), one \`item-<id>\` per other item, then \`stage-3\`. \`cli.js stream <name> state=queued plan=<path> next="<first step>"\`.
+8. Print \`kickoff.md\`, \`tables.md\`, \`finish-line.json\`, \`checklist.md\` and \`cli.js status\`.
+
+**USER GATE:** AskUserQuestion — "Kickoff written (printed above). Nothing, go?"
+Options: ["Nothing, go.", "Change the items or pass numbers", "Change the finish line"]
+Where no question tool exists (a project thread), ask it as a decision card or a message and wait. On "Nothing, go.": commit the run dir.
+
+---
+
+### ⛔ CHECKPOINT 3: Arm
+
+As \`/w-marathon\` CHECKPOINT 3 (doctor, wake-up, fallback). The wake prompt names \`/w-prove-it --resume\`.
+
+---
+
+### ⛔ CHECKPOINT 4: Stage 1 — the core
+
+1. Branch \`prove/<run-id>/stage-1\` in the main checkout; \`cli.js stream core state=active --no-isolation\`. Build the \`core\` stream as \`/w-marathon\` CHECKPOINT 4 in folder mode (budget, build with contracts and failing tests first, record runs, one fresh completion review through \`cli.js review-brief --stream core\`, promote, fix) until \`cli.js gate --stream core\` is met. Each expectation of the core names its emitter and test before the stream closes.
+2. Build the first proofs through the item loop (CHECKPOINT 5, steps 2 to 7) on this branch.
+3. **Chaos on the core:** run \`/w-chaos-loop <time> <the core>\` (time from the kickoff's budget; default 2h) against a throwaway copy, with the core's limits as invariants in \`CHAOS.md\`. Each fix it makes to the core → \`prove core-changed --reason "<fix>"\`, then retest what \`prove next\` names.
+4. **Handoff:** write \`stage-1-handoff.md\` (done, lessons doc, preview link if any, next, what waits on the owner), \`cli.js page\`, \`/bc\`. Say the branch is ready for a pull request on the owner's go.
+
+---
+
+### ⛔ CHECKPOINT 5: Stage 2 — one item at a time
+
+Branch \`prove/<run-id>/stage-2\` from stage 1. Loop until \`prove next\` says \`done\`:
+
+1. **Next.** \`cli.js budget\` (any non-zero exit → stop as \`/w-marathon\` says), then \`prove next\`. \`retest\` → run that item's measure script and \`prove measure\`; a reopened item continues at step 3. \`continue\` → step 3 for the open item. \`start\` → step 2.
+2. **Start.** \`prove start --item <id>\`, \`cli.js stream item-<id> state=active --no-isolation\`.
+3. **Build** the item on the core, in its own folder, with its own tests (contract and failing tests first). A change the core needs is a core fix: make it in the core with its own test, then \`prove core-changed\`, retest what \`prove next\` names, and measure and walk this item again (its earlier number and walks no longer count).
+4. **Measure.** Run the item's measure script; \`prove measure --item <id> --metric-file <output> --source "<command>"\`; \`cli.js record run kind=unit status=green stream=item-<id>\`.
+5. **Walks.** Run the simulated players (including one that plays badly in every way) and \`prove walks --item <id> --tried <n> --reached <n>\`. A walk that finds a way to break a rule is a bug, fixed with a test.
+6. **Review.** One fresh completion review of the item's diff, as \`/w-marathon\` 4.5 (\`cli.js review-brief --stream item-<id>\`, record, fix round, \`cli.js gate --stream item-<id>\`).
+7. **Verdict.** Write the lesson (one entry: the limit, what came out, what the next item should use) to a file and append it to \`docs/solutions/features/<run-id>-items.md\`. Then \`prove verdict --item <id> --verdict keep|fix|drop|main-app --lesson-file <file> --tokens <n>\`. \`fix\` → back to step 3. Print the item's verdict, its measured number against its pass number, and the run's token total. Commit \`.claude/marathon/\` and the item.
+
+After the last item: \`stage-2-handoff.md\`, \`cli.js page\`, \`/bc\`, and the same pull request note as stage 1.
+
+---
+
+### ⛔ CHECKPOINT 6: Stage 3 — prove it all
+
+Branch \`prove/<run-id>/stage-3\` from stage 2; stream \`stage-3\`.
+
+1. **Hill climb, on numbers only.** For each number a machine measures and the owner wants better (load time, frame work, download size, memory, from the items' pass numbers or the core's \`measure:\` lines), one \`/w-hill-climb <time> <number>\` run. Never on fun, feel or anything a person judges. A kept change to the core → \`prove core-changed\` and retest every item.
+2. **Chaos across everything:** \`/w-chaos-loop <time> all items\` on a throwaway copy, with every item's "never" as an invariant. Core fixes → \`prove core-changed\`, retest.
+3. **The gates.** \`prove check\` (exit 2 → do what each failure names), then \`cli.js record measure key=prove_done value=true\` (only after exit 0; \`value=false\` otherwise), \`node .claude/helpers/kit/cli.js expectations check --in .claude/marathon/<run-id>/expectations.json\` (the build gate: every emitter and test named), \`cli.js gate\`. One fresh review of the stage's diff as \`/w-marathon\` 4.5.
+4. **The human.** The \`try\` line in \`checklist.md\` waits for the owner: they try it on the real thing, then decide on a few people. Report what each did and said as counts, against each item's expectation. Never report simulated players as people.
+5. \`prove report > .claude/marathon/<run-id>/prove-report.md\`, \`stage-3-handoff.md\`, \`cli.js page\`, \`/bc\`, \`cli.js finish\` once the owner's line is ticked.
+
+---
+
+### ⛔ CHECKPOINT 7: Compound
+
+As \`/w-marathon\` CHECKPOINT 6. One lesson per surprise (a limit that was easier or harder than guessed, a core fix that broke earlier items, a walk that found what tests missed): write it to a file, then \`node .claude/helpers/kit/cli.js reflect lessons save --role prove --text-file <file> --session <run-id>\` (skip with one line when the kit is missing).
+
+---
+
+## \`--resume [run-id]\`
+
+\`cli.js resume --run <run-id>\`, then \`prove status\`. Continue in the stage whose streams are not done: a pending retest first, then the open item, then \`prove next\`. Re-arm the wake-up only if absent.
+
+## \`--status [run-id]\`
+
+\`cli.js status\` and \`prove status\` (with \`--run <run-id>\` and the run's \`--state\`). Print them. Take no other action.
+
+---
+
+## Completion Checklist
+
+- [ ] \`kickoff.md\` opens with outcome, benefit, feature, implementation; \`items.json\` passed \`prove init\`; \`expectations.json\` passed the plan check before any code
+- [ ] Stage 1: core reviewed until its gate is met; first proofs through the item loop; \`/w-chaos-loop\` on a throwaway copy; handoff; \`/bc\`
+- [ ] Stage 2: one item at a time; each measured by a script, walked, reviewed, closed with a verdict and a lesson; every core fix followed by retests; token total after each
+- [ ] Stage 3: \`/w-hill-climb\` on machine-measured numbers only; \`/w-chaos-loop\` across all items; \`prove check\` exit 0; expectations build gate; the owner's try reported as counts
+- [ ] \`/bc\` after each stage; nothing pushed or merged without \`/bcp\` or the owner's go
+
+## Example
+\`\`\`
+/w-prove-it one game engine in the App Clip, proved by 14 very different games
+/prove a chart library, proved by bar, line, map and shared-link charts
+/prove an agent harness, proved by 8 tasks that each push one limit (long context, tool errors, parallel calls)
+\`\`\`
+`
+    },
+
+    'prove': {
+      name: 'prove',
+      description: '/prove — alias for /w-prove-it',
+      content: `# /prove — alias for /w-prove-it
+
+Mobile-friendly shortcut. Invoke the \`.shortcuts:w-prove-it\` skill via the Skill tool, passing the user's arguments verbatim as the \`args\` field (what to build and how it is proved, and \`--resume\` or \`--status\` when given). Do not start any of its steps yourself first; the parent skill runs its own protocol from the beginning.
+`
+    },
+
+    'w-competitor-match': {
+      name: 'w-competitor-match',
+      description: 'Competitor match - read an older competitor\'s public pages only where its robots rules and terms allow, list what it does, compare with this project, rank the gaps to build; function only, never its words, brand or code',
+      content: `# /w-competitor-match
+
+Match an older competitor's features, not its words. Read its public pages only where its robots.txt and its terms allow, list what the product does in your own words, compare that with this project, and hand back a ranked list of gaps to build. Nothing is built here: the list goes to \`/pt\` or \`/mt\`. The gates and the ranking live in the kit's \`competitor\` verb, never in chat.
+
+## Usage
+\`\`\`
+/w-competitor-match <competitor site> [what to compare, e.g. "invoicing"]
+/w-competitor-match --report [slug]        print the last gap list
+/cm                                        (alias)
+\`\`\`
+
+## Rules
+
+- **The gate comes before any page.** Fetch only \`/robots.txt\` and the terms page first. Every other page is read only after \`competitor gate\` lists it under \`allowed\`. Exit 2 (\`verdict: stop\`) → do not read the refused pages, do not look for another way in (cached copies, mirrors, other tools, another user agent), and show the owner the rule or the terms sentences. The owner can go on only with the competitor's written permission, and says so in their own words.
+- **Public pages only.** No logins, trials, paid accounts, forms or app screens. Honour \`crawl_delay\`; one page at a time; 15 pages at most per run.
+- **Function only.** Describe what a feature does for the user in your own words. Never copy their text, names of their features, logo, colours, screenshots, layout or code into this project, the gap list or a plan. \`competitor copy-check\` must pass on every file you write from their pages.
+- **Every feature cites a page the gate allowed.** No evidence, no row: \`competitor gaps --allowed\` refuses it.
+- **Numbers come from the script.** Rank and score come from \`competitor gaps\`; importance and effort are your 1 to 3 judgements, with a reason each.
+- Saved pages stay under \`.claude/competitor/<slug>/pages/\` for the checks and are never committed or quoted.
+
+## Steps
+
+\`\`\`bash
+K="node .claude/helpers/kit/cli.js competitor"
+D=.claude/competitor/<slug>     # slug = the competitor's domain, e.g. ledgerly-example
+\`\`\`
+
+**1. Scope.** From the arguments: the competitor's site and what to compare. Ask once only if the site is missing. Create \`$D/pages/\` and add \`.claude/competitor/\` to \`.gitignore\` if it is not there.
+
+**2. Gate.**
+1. Fetch \`https://<site>/robots.txt\` into \`$D/robots.txt\`, noting the HTTP status. Find the terms page (footer links named Terms, Terms of Use, Terms of Service, Legal) and save it to \`$D/terms.html\`.
+2. List the pages you would read (home, features, pricing, changelog, docs, help index) as \`--url\` flags, then:
+   \`$K gate --url <page> [--url <page> ...] --robots $D/robots.txt --terms $D/terms.html > $D/gate.json\`
+   (\`--robots-status <code>\` instead when robots.txt answered 4xx, 5xx or nothing; \`--terms-missing\` when there is no terms page, said in the report.)
+3. Exit 2 → **STOP**: print the refused pages with \`why\` and any \`terms_hits\`, and end. Exit 0 → go on with the \`allowed\` list only.
+
+**3. Read.** Fetch each allowed page into \`$D/pages/\`, one at a time, waiting \`crawl_delay\` seconds between. For an older product, prefer what its changelog, docs and pricing show as lasting over launch claims.
+
+**4. List what it does.** Write \`$D/theirs.json\`: \`[{ "id", "feature", "evidence": [url], "importance": 1-3, "effort": 1-3, "why" }]\`. \`feature\` is one plain line in your words about what the user gets. \`importance\`: 3 = most users of this kind of product need it, 1 = nice to have. \`effort\`: cost for THIS project to build it (3 = weeks, 1 = hours). Then \`$K copy-check --draft $D/theirs.json --source <every saved page, comma-separated>\`; exit 2 → rewrite the runs it lists.
+
+**5. Compare.** Read this project (README, routes, screens, models, tests) and write \`$D/ours.json\`: \`{ "<id>": "have" | "partial" | "missing" }\`, and for each have or partial the file that shows it (in the report, not the JSON). Do not mark \`have\` without a file.
+
+**6. Rank.** \`$K gaps --theirs $D/theirs.json --ours $D/ours.json --allowed $D/gate.json --md > $D/gaps.md\` (exit 2 → fix the rows it names). Add below it: each top-five gap's reason for importance and effort, what it would look like in this project (our design, our words), and what the project already does that the competitor does not. \`copy-check\` \`gaps.md\` too.
+
+**7. Hand back.** Print the top gaps and the path to \`gaps.md\`, then one line per next step: \`/pt <gap>\` for one, \`/mt build the top <n> gaps from $D/gaps.md\` for several. Build nothing in this command.
+
+## --report
+
+Print \`$D/gaps.md\` and the gate's verdict from \`$D/gate.json\`. Take no other action.
+
+## Checklist
+- [ ] robots.txt and the terms page fetched first, nothing else before \`gate\`
+- [ ] \`gate\` exit 2 → stopped and showed why
+- [ ] only allowed, public pages read, with the crawl delay
+- [ ] every feature in my words with an allowed evidence page; \`copy-check\` passes
+- [ ] ranked by \`competitor gaps\`, saved to \`gaps.md\`, handed to \`/pt\` or \`/mt\`
+
+## Examples
+\`\`\`
+/w-competitor-match ledgerly.example invoicing and expenses
+/cm oldtool.example
+/cm --report ledgerly-example
+\`\`\`
+`
+    },
+
+    'cm': {
+      name: 'cm',
+      description: '/cm — alias for /w-competitor-match',
+      content: `# /cm — alias for /w-competitor-match
+
+Mobile-friendly shortcut. Invoke the \`.shortcuts:w-competitor-match\` skill via the Skill tool, passing the user's arguments verbatim as the \`args\` field (the site, the focus, and \`--report\` when given). Do not start any of its steps yourself first; the parent skill runs its own protocol from the beginning.
 `
     },
 

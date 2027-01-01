@@ -336,7 +336,22 @@ export async function run(argv, { env = process.env, fetchFn = fetch } = {}) {
   }
 }
 
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+/**
+ * Run as a command when this file is the script node was given. Compare real paths: a project's shared folder is often
+ * a link (/mnt/project-files is one), and node resolves links for import.meta.url but not for argv[1], so a plain
+ * path compare said "not the main script" and the command printed nothing and exited 0.
+ */
+export function isMainScript(argv1, selfUrl = import.meta.url, realpath = fs.realpathSync) {
+  if (!argv1) return false;
+  const self = fileURLToPath(selfUrl);
+  try {
+    return realpath(path.resolve(argv1)) === realpath(self);
+  } catch {
+    return path.resolve(argv1) === self;
+  }
+}
+
+const isMain = isMainScript(process.argv[1]);
 if (isMain) {
   run(process.argv.slice(2)).then(
     (out) => process.stdout.write(`${JSON.stringify(out, null, 2)}\n`),

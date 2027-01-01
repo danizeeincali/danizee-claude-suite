@@ -14,6 +14,8 @@
  *   not-git         no git, so nothing could undo the update (pass --include-no-git to update them anyway)
  *   current         already on this version
  *   unreadable      settings.json is not valid JSON
+ *   symlink         the folder is a symbolic link to a project elsewhere: listed so it is not missed, never followed;
+ *                   run rollout on the folder it points to, or `update` inside it
  *
  * It never commits, pushes, merges or deletes. Each updated project is left with uncommitted changes for the owner to
  * review, and the report lists the changed paths. Exit 0 when every ready project updated (or plan only), 1 for bad
@@ -37,8 +39,12 @@ async function readJson(file) {
 
 async function lstatOrNull(p) { try { return await fs.lstat(p); } catch { return null; } }
 
-/** Folders under root (root included) that hold .claude/settings.json, breadth first, sorted. */
-export async function findCandidates(root, depth = 3) {
+/**
+ * Folders under root (root included) that hold .claude/settings.json, breadth first, sorted. A symbolic link to a
+ * folder that holds one is never entered; it goes to `links` (when given), so the plan can list it instead of
+ * leaving the project out without a word.
+ */
+export async function findCandidates(root, depth = 3, links = null) {
   const out = [];
   let level = [root];
   for (let d = 0; d <= depth && level.length; d++) {
@@ -50,7 +56,15 @@ export async function findCandidates(root, depth = 3) {
       let ents = [];
       try { ents = await fs.readdir(dir, { withFileTypes: true }); } catch { continue; }
       for (const e of ents.sort((a, b) => a.name.localeCompare(b.name))) {
-        if (!e.isDirectory() || e.isSymbolicLink()) continue;
+        if (e.isSymbolicLink()) {
+          if (links && !e.name.startsWith('.') && !SKIP_DIRS.has(e.name)) {
+            const p = path.join(dir, e.name);
+            const s = await readJson(path.join(p, '.claude', 'settings.json')); // follows the link: dangling or none is skipped
+            if (s.value && s.value['danizee-suite']) links.push(p);
+          }
+          continue;
+        }
+        if (!e.isDirectory()) continue;
         if (e.name.startsWith('.') || SKIP_DIRS.has(e.name)) continue;
         next.push(path.join(dir, e.name));
       }
@@ -111,9 +125,15 @@ export async function classify(dir, { version = SUITE_VERSION, includeNoGit = fa
 
 export async function plan({ root, depth = 3, includeNoGit = false, version = SUITE_VERSION }) {
   const rows = [];
-  for (const dir of await findCandidates(root, depth)) {
+  const links = [];
+  for (const dir of await findCandidates(root, depth, links)) {
     const row = await classify(dir, { version, includeNoGit });
     if (row) rows.push(row);
+  }
+  for (const link of links) {
+    let target = link;
+    try { target = await fs.realpath(link); } catch { /* keep the link */ }
+    rows.push({ path: link, version: null, status: 'skip', reason: 'symlink', detail: `links to ${target}; run rollout there or update inside it` });
   }
   return rows;
 }

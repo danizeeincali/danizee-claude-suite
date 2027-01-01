@@ -92,6 +92,10 @@ export class DaniZeeSuiteInstaller {
       return this.dryRunReport();
     }
 
+    // Before any write: an unreadable settings.json stops here, not after half the files are replaced
+    await readSettings(this.claudeDir);
+    await terminalAgents.readMcpJson(this.targetDir);
+
     // Create .claude directory structure
     await this.createDirectoryStructure();
 
@@ -476,8 +480,12 @@ echo "MCP server started. You can now use memory and swarm operations."
     }
 
     // Check settings
-    const settings = await readSettings(this.claudeDir);
-    status.settings = !!settings['danizee-suite'];
+    try {
+      const settings = await readSettings(this.claudeDir);
+      status.settings = !!settings['danizee-suite'];
+    } catch (err) {
+      status.settingsError = err.message;
+    }
 
     // Check shortcuts
     status.shortcuts = await shortcutsExist(this.targetDir);
@@ -526,6 +534,9 @@ echo "MCP server started. You can now use memory and swarm operations."
    * Uninstall the suite
    */
   async uninstall() {
+    // Before any removal: the plugins below rewrite settings.json, and an unreadable one must stop all of it
+    await readSettings(this.claudeDir);
+
     // Remove plugins
     await claudeFlow.uninstall(this.claudeDir);
     await compoundEngineering.uninstall(this.claudeDir);
@@ -539,6 +550,7 @@ echo "MCP server started. You can now use memory and swarm operations."
     }
     await pmShortcuts.uninstall(this.claudeDir);
     await terminalAgents.uninstall(this.claudeDir, { targetDir: this.targetDir });
+    await autoresearch.uninstall(this.claudeDir);
     await marathon.uninstall(this.claudeDir);
     await bc.uninstall(this.claudeDir);
     await bbs.uninstall(this.claudeDir);
