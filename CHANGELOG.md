@@ -7,6 +7,11 @@ or tagged, so 4.6.0 is the first release after 4.1.0 and carries all of them.
 ## Unreleased
 
 ### Added
+- **`/w-competitor-match` (`/cm`): match an older competitor's features from its public pages.** The new kit verb
+  `competitor` holds the rules: `gate` checks robots.txt (RFC 9309) and the terms page before any other page and stops
+  the run when either forbids it, `gaps` ranks what the project lacks by importance ÷ effort and refuses any feature
+  without a page the gate allowed, and `copy-check` fails on text copied from their pages. Function only; nothing is
+  built, the list goes to `/pt` or `/mt`.
 - **Real use first in `/w-marathon`.** Each new feature writes its real-use expectation into the run's
   `expectations.json` at kickoff, before any of its code: the ordered steps, what counts as success, a target with a
   number and a window, and the likely misses, counted per anonymous ID. A stream closes only when each expectation it
