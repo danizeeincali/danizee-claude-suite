@@ -7,6 +7,12 @@ or tagged, so 4.6.0 is the first release after 4.1.0 and carries all of them.
 ## Unreleased
 
 ### Added
+- **`/w-file-import` (`/import`): bring your data in from a file.** Adds an import to a project's app in its own
+  stack: pick a CSV, TSV or JSON file, see a preview with every skipped row, duplicate, already-saved row, ignored column,
+  formula-like cell and guessed encoding flagged, import only after a confirm, and undo the whole import. The contract is
+  a new kit verb, `file-import` (preview, apply, undo, status, fixtures): `fixtures` writes 11 hard files (bad rows,
+  duplicates, UTF-8 BOM, UTF-16, Windows-1252, a repeat, a missing column...) with the counts a correct importer reports,
+  and its reference engine refuses an import without `--confirm`, a repeated file and a stale preview.
 - **Real use first in `/w-marathon`.** Each new feature writes its real-use expectation into the run's
   `expectations.json` at kickoff, before any of its code: the ordered steps, what counts as success, a target with a
   number and a window, and the likely misses, counted per anonymous ID. A stream closes only when each expectation it
