@@ -184,5 +184,14 @@ export async function cli(argv, deps = {}) {
   }
 }
 
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+/** True when this file is the script node was started with. argv[1] keeps a linked folder (/mnt/project-files, a
+ * symlinked checkout) while import.meta.url is the real path, so both are resolved through links before comparing:
+ * a plain comparison made the command print nothing and exit 0 when run through a link. */
+export function isMainScript(argv1, selfUrl = import.meta.url, realpath = fs.realpathSync) {
+  if (!argv1) return false;
+  const self = fileURLToPath(selfUrl);
+  try { return realpath(path.resolve(argv1)) === realpath(self); } catch { return path.resolve(argv1) === self; }
+}
+
+const isMain = isMainScript(process.argv[1]);
 if (isMain) process.exitCode = await cli(process.argv.slice(2));

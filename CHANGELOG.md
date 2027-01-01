@@ -17,6 +17,9 @@ or tagged, so 4.6.0 is the first release after 4.1.0 and carries all of them.
 - **`update` only updates.** In a folder with no install it ran a full install and printed "updated successfully"; it
   now exits 1 and writes nothing. `uninstall` with nothing installed says so.
 - **`uninstall` removes `/autoresearch`** (its command, skill and hook were left behind).
+- **kit, aeo, marathon-measure, ci-step and prompt-size run through a linked folder.** Each compared `process.argv[1]`
+  with its own real path without resolving links, so run through `/mnt/project-files` or a symlinked checkout it
+  printed nothing and exited 0. (The links tool has the same fix in its own file.)
 - **`rollout` lists a project reached through a symbolic link** as `skip (symlink)` with its target, instead of
   leaving it out of the plan without a word.
 
