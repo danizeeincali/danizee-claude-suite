@@ -42,7 +42,7 @@ import { cronSpec, fallbackSnippets } from './wake.js';
 import { renderPage } from './page.js';
 import { readStreams, setStream, readHandoff, stampHandoff, renderStatus } from './status.js';
 import { checkShadowing } from './shadow.js';
-import { classifyBuild, modelFor, nextTier, modelStats } from './routing.js';
+import { classifyBuild, modelFor, nextTier, modelStats, reviewerModel } from './routing.js';
 import { parseTimeSpec, splitTimeSpec, parseZone, formatIn, wrapUpMinutes, deadlineState, deadlineLine, MAX_MINUTES } from './deadline.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -799,7 +799,7 @@ async function redactForModel(projectDir, text) {
 
 async function verbReviewBrief(projectDir, flags) {
   const stream = str(flags.stream);
-  if (!stream) fail('usage: cli.js review-brief --stream <name> [--base <commit>] [--cwd <worktree>]');
+  if (!stream) fail('usage: cli.js review-brief --stream <name> [--base <commit>] [--cwd <worktree>] [--built-by <model,...>]');
   const g = await gather(projectDir, flags);
   const streamRow = g.streams.find(s => s.name === stream);
   const cwd = await cwdFor(projectDir, g.streams, stream, { override: str(flags.cwd) });
@@ -844,9 +844,15 @@ async function verbReviewBrief(projectDir, flags) {
     tolerance: g.finishLine.tolerance || {}, categories: g.config.review.categories,
     reviewMd: ownersText, reviewMdFrom: owners.from
   });
+  const builtBy = str(flags['built-by']) ? str(flags['built-by']).split(',').map(x => x.trim()).filter(Boolean) : [];
+  const rv = reviewerModel(g.config, g.store.helpers, stream, builtBy);
+  const reviewerLine = `Reviewer model: ${rv.model} (built by: ${rv.builders.join(', ') || 'none recorded'}). ` + (rv.independent
+    ? `Spawn the reviewer with model: ${rv.model}${rv.swapped ? ` — not ${g.config.models.review}, which built part of this stream` : ''}, and record the review with model=${rv.model}.`
+    : `Every review model also built part of this stream, so this check is not independent: say so in the stream's report and record the review with model=${rv.model} independent=false.`);
   const scope = `Scope: diff since ${why} (${range}, HEAD = ${head}) in ${path.relative(projectDir, cwd) || '.'}. Lock files and generated assets are excluded from the inline diff and listed separately. Record the review with commit=${head.slice(0, 7)}.\n` +
     (anglesMd ? `\nFull angle list: ${path.relative(projectDir, path.join(kit, 'angles.md'))}\n` : '') +
-    (redactNote ? `\n${redactNote}\n` : '');
+    (redactNote ? `\n${redactNote}\n` : '') +
+    `\n${reviewerLine}\n`;
   out(`${brief}\n\n${scope}`);
 }
 

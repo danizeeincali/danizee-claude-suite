@@ -161,6 +161,7 @@ Use the `/w-` prefix for quick workflow invocation:
 | `/w-chaos-loop <time> [focus]` | Time-boxed chaos loop: invariants and telemetry first, faults on a throwaway copy, every break proved twice, fixed, reviewed and rerun (alias `/chaos`) |
 | `/w-hill-climb <time> <goal>` | Hill climb a number: one change at a time, kept only when it beats the noise on a dev set and holds on a held-out set; stops on a deadline or a plateau (alias `/hc`) |
 | `/w-prove-it <core and its proofs>` | Prove-it build: one shared core, then items that each prove one limit with one measured pass number, one at a time; chaos, hill climb on numbers only, `/bc` after each stage (alias `/prove`) |
+| `/w-file-import <what>` | Add file import to the app: preview with problems flagged, confirm, undo the whole import; proved against the kit's hard files (alias `/import`) |
 | `/w-bbs [source]` | Absorb a power from an outside source: intake, fetch, inventory, map, verdict gate, hand-off to a marathon run (alias `/bbs`) |
 | `/w-persona-test [round or read <n>]` | Persona testing: AI testers walk your product from a project file; plan, publish, read and decide a round (alias `/ptest`) |
 | `/w-links [links, find <words>, goals]` | Link thread: reads pasted links (X posts and Articles, LinkedIn posts and articles, web articles) and files them in a link library to find later (alias `/links`) |

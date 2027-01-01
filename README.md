@@ -105,6 +105,8 @@ The second time you solve a similar problem, it's faster because the workflow fi
 | `/hc` | Alias for `/w-hill-climb` (mobile-friendly shorthand) |
 | `/w-prove-it` | Prove-it build: one shared core, then items that each prove one limit with one measured pass number; chaos, hill climb on numbers only, `/bc` after each stage |
 | `/prove` | Alias for `/w-prove-it` (mobile-friendly shorthand) |
+| `/w-file-import` | Add "bring your data in from a file" to the app: preview with problems flagged, import only after a confirm, undo the whole import |
+| `/import` | Alias for `/w-file-import` (mobile-friendly shorthand) |
 | `/w-agent-tdd-swarm` | Gateless TDD for terminal agents (zero user gates, auto-PR) |
 | `/w-agent-interview-swarm` | Interview → spawn gateless terminal agent |
 

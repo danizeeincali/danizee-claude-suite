@@ -945,6 +945,9 @@ export async function buildShadow(scratch, info, limits = DEFAULT_LIMITS) {
     try { ents = await fs.readdir(loc.gitDir); } catch { /* none */ }
     for (const n of ents) if (/^sharedindex\.[0-9a-f]+$/.test(n)) await copyIndex(path.join(loc.gitDir, n), path.join(sg, n), budget);
   }
+  // An empty objects/ (git reads GIT_OBJECT_DIRECTORY): a git wrapper on PATH, such as Claude Code's read guard,
+  // opens GIT_DIR/objects itself and fails ("can't cd to .../objects") when the folder is missing.
+  await fs.mkdir(path.join(sg, 'objects'));
   await fs.mkdir(path.join(sg, 'info'));
   if ((await lstatOrNull(path.join(loc.commonDir, 'info')))?.isDirectory()) { // a symlinked info/ is skipped
     for (const f of ['exclude', 'attributes', 'grafts']) await copyCapped(path.join(loc.commonDir, 'info', f), path.join(sg, 'info', f), budget.limits.file, budget);

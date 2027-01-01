@@ -1457,6 +1457,21 @@ Search memory (\`/w-search\`) for past security findings first. Security finding
 ## Checks
 SQL injection, XSS, CSRF, authentication bypass, secrets exposure, input validation, authorization flaws. Report a table of category, finding, severity and location.
 
+### Launch checks: logins, paid calls and spending
+Run these on any app with sign-in or a paid service behind it. When one does not apply, say so ("no sign-in", "no paid calls") so the gap shows instead of passing quietly.
+
+1. **Four login tests.** Run each on a local or test copy, never production, and record what the screen, the response body, the status code and the response time say:
+   - a wrong password five times in a row: the account locks or slows down, and the message matches the one for an unknown email;
+   - a password reset for an email with no account: same message and status as for a real account;
+   - the verification or sign-in link used twice: the second use is refused;
+   - sign-up with an email that already has an account: the reply does not say so (the "you already have an account" note goes by email instead).
+   Any test that shows whether an account exists is a finding (user enumeration: medium, high when the app holds health, money or children's data). When nothing can be run, read the handlers and say the tests were read, not run.
+2. **Paid calls.** List every route, job or form that calls a paid service (AI models, email, SMS, maps, search, scraping, payments). Each needs sign-in or a bot check verified on the server, a rate limit per user and per IP, and a size cap (tokens, recipients, pages). A paid call anyone can trigger with no limit is high. Login, reset and sign-up need rate limits too, and CORS allows only the app's own domains.
+3. **Spending limits.** In the code: a daily or monthly cap per user or account on paid calls, and a clear stop when it is reached, not a retry loop. Outside the code: list each paid dashboard and ask the user to confirm a hard spending cap and an alert there. Dashboards are out of sight, so report them as "confirm in dashboard", never as passed.
+4. **A secret in frontend code, a bundle or git history:** stop, tell the user which key to rotate and where, before anything else. Never print the key.
+
+Put these in the findings table as categories login, paid calls and spending, and end the report with what these checks did not cover: they are a first pass, not a penetration test.
+
 ### ⛔ CHECKPOINT 2: Analysis Done
 
 **🔎 Code Analysis (lenses and impact over the change under review):** Run these two, in order, over the range printed by \`diff-range\` (everything since the merge base with the upstream branch, plus uncommitted edits and untracked files; the whole history when there is no upstream: then \`removed_with_live_callers\` cannot find removals, so say the removal check did not run). If \`.claude/helpers/kit/cli.js\` is missing, say so in one line and continue; the kit is advisory and never blocks a workflow that worked before. Each block starts with a guard for that: with no kit it prints "kit not installed" and ends with status 0, without closing your shell.
@@ -2493,11 +2508,12 @@ The **lead stays on the session model** for the kickoff, the final verdicts and 
 | **Default** builds: scope not fully nailed down | \`build\` | \`sonnet\` | Near-parity with opus on scoped agentic coding |
 | **Hard** builds: \`security\` or \`migration\`, root cause unknown, cross-cutting | \`build_hard\` | \`opus\` | Errors tests don't catch reach the expensive detector — don't send them there cheap |
 | The completion review (one per stream) | \`review\` | \`opus\` | The quality backstop that lets builders run cheap |
+| The same review when \`opus\` built part of the stream | \`review_alt\` | \`sonnet\` | The tester is never the builder: a model misses its own blind spots. A swap, not a second reviewer, so it costs nothing extra |
 | Routines (status copying, write-ups) | \`routine\` | \`haiku\` | No judgment in them |
 
 **Escalation ladder** (\`models.ladder\`: \`haiku → sonnet → opus → session\`): on a detectable failure (tests still red, regressions, agent stuck or died) retry exactly one tier up, before any review is spent. Never the same tier twice. Classify with \`cli.js route hasContract=true hasFailingTests=true files=<n> category=<c>\` → \`{class, model, next}\`; the model never picks its own tier.
 
-Every helper brief names its **files, its tests and its real limits**: its token budget from \`cli.js budget --helper-budget\` (default 150k, max 200k from \`.claude/marathon.json\`) and what is left of the run budget, so it neither stops early nor overruns. Record the spawn with \`cli.js record helper … model=<m>\` and the actual from the task notification with \`cli.js record helper-done helper_id=<id> tokens=<n> outcome=green|red|escalated\`. Helpers used 1.8–3.3× their stated budget in the first run; the ledger is how you see it. **\`cli.js model-stats\`** reports, per model, first-pass green rate, mean tokens and tokens per green step: the number that says whether haiku-first pays on this project. The suite names tiers, never versions: a new release in a tier is picked up automatically.
+Every helper brief names its **files, its tests and its real limits**: its token budget from \`cli.js budget --helper-budget\` (default 150k, max 200k from \`.claude/marathon.json\`) and what is left of the run budget, so it neither stops early nor overruns. Record the spawn with \`cli.js record helper … stream=<s> model=<m>\` (the stream lets \`review-brief\` pick a reviewer that did not build it) and the actual from the task notification with \`cli.js record helper-done helper_id=<id> tokens=<n> outcome=green|red|escalated\`. Helpers used 1.8–3.3× their stated budget in the first run; the ledger is how you see it. **\`cli.js model-stats\`** reports, per model, first-pass green rate, mean tokens and tokens per green step: the number that says whether haiku-first pays on this project. The suite names tiers, never versions: a new release in a tier is picked up automatically.
 
 ---
 
@@ -2623,7 +2639,7 @@ Exit 0: look at the sheet, whole and zoomed, before the stream's review. Exit 2:
 **4.4 Record runs.** After every test run: \`cli.js record run kind=unit|e2e|build status=green|red stream=<s>\`. Each test run uses its own temp folder, cleaned up afterwards.
 
 **4.5 Review round — one fresh completion review per stream.** Review the finished work once, not every step: run it when the stream's build is complete and its tests are green. One fresh reviewer on the whole stream diff is the default; a second round runs only when the first was over the tolerance (after its fix round), and \`cli.js gate\` says when one is due. First **commit the stream's changes in its worktree**: the brief diffs committed history and the review is stamped with HEAD.
-\`cli.js review-brief --stream <s>\` → the brief: severity definitions, this round's angle, the tolerance, the category list, and the diff from the **last certified point** — the HEAD that the last *completed* clean streak certified, else the stream's base commit — to HEAD in the stream's checkout. An over round certifies nothing and never narrows the next review, so a second round sees the **same code** again from a different angle, and only a completed streak moves the base. An empty diff or a git failure is an error, not a clean brief; lock files and generated assets are excluded and an oversize diff is summarised with \`--stat\`. Spawn one reviewer with \`model: opus\`, the brief, and a budget (recorded as in 4.3), and add one line to the brief: "This is the stream's completion review: judge correctness, failure paths and safety across the whole diff; the round's angle is an extra lens, not the limit." (On round 1 the angle is always the first in the rotation, which alone would miss most of a non-UI diff.) It returns **JSON rows only**.
+\`cli.js review-brief --stream <s>\` → the brief: severity definitions, this round's angle, the tolerance, the category list, and the diff from the **last certified point** — the HEAD that the last *completed* clean streak certified, else the stream's base commit — to HEAD in the stream's checkout. An over round certifies nothing and never narrows the next review, so a second round sees the **same code** again from a different angle, and only a completed streak moves the base. An empty diff or a git failure is an error, not a clean brief; lock files and generated assets are excluded and an oversize diff is summarised with \`--stat\`. Spawn one reviewer with the model on the brief's \`Reviewer model:\` line (the \`review\` model, or \`review_alt\` when the review model built part of this stream, so the tester is never the builder; pass \`--built-by <your tier>\` to \`review-brief\` when you built part of it yourself, and record the review with the \`model=\` the line gives), the brief, and a budget (recorded as in 4.3), and add one line to the brief: "This is the stream's completion review: judge correctness, failure paths and safety across the whole diff; the round's angle is an extra lens, not the limit." (On round 1 the angle is always the first in the rotation, which alone would miss most of a non-UI diff.) It returns **JSON rows only**.
 **Kit analysis for the reviewer (after the brief, before the spawn).** If \`.claude/helpers/kit/cli.js\` is missing, say so in one line and continue; the kit is advisory and never blocks a workflow that worked before. The brief diffs from the last certified point; the kit analysis below runs over the stream's whole range, from the stream's base commit to now, so the reviewer sees the same code the stream built. Read the base once, from the main checkout, without writing anything: the stream row lives in \`streams.json\` in the run folder (\`.claude/marathon/<run-id>/streams.json\`), and its \`base\` field is the stream's base commit (a sha). Put the run id and the stream name in:
 \`\`\`bash
 BASE=$(node -e 'const f=process.argv[1],n=process.argv[2];let d;try{d=JSON.parse(require("fs").readFileSync(f,"utf8"))}catch(e){console.error("cannot read "+f+": "+e.message);process.exit(1)}const s=(d&&Array.isArray(d.streams)?d.streams:[]).find(r=>r&&r.name===n);if(!s||!s.base){console.error("stream "+n+" has no base in "+f);process.exit(1)}console.log(s.base)' .claude/marathon/2026-10-10-myrun/streams.json api) && echo "$BASE"
@@ -3605,6 +3621,80 @@ As \`/w-marathon\` CHECKPOINT 6. Save one lesson per surprise (an idea that won 
       content: `# /hc — alias for /w-hill-climb
 
 Mobile-friendly shortcut. Invoke the \`.shortcuts:w-hill-climb\` skill via the Skill tool, passing the user's arguments verbatim as the \`args\` field (the time, the goal, and \`--resume\` or \`--status\` when given). Do not start any of its steps yourself first; the parent skill runs its own protocol from the beginning.
+`
+    },
+
+    'w-file-import': {
+      name: 'w-file-import',
+      description: 'File import - add "bring your data in from a file" to the app: preview with problems flagged, import only after a confirm, undo the whole import; proved against the kit file-import hard files',
+      content: `# /w-file-import
+
+File import: add "bring your data in from a file" to this project's app. The person picks a file (CSV, TSV or JSON), sees a preview with every problem flagged, imports only after they confirm, and can undo the whole import in one step. It is built in the app's own stack (its screens, its database, its tests). The kit's \`file-import\` verb is the contract: it writes the hard files and what a correct importer reports for each, and its reference engine shows the intended behaviour. The feature is done when the app's importer gives the same answers on every hard file.
+
+## Usage
+\`\`\`
+/w-file-import <what to import>            (e.g. "contacts from a spreadsheet", "transactions from a bank CSV")
+/w-file-import --try                       (run the reference engine on the hard files in a scratch folder; touches no app code)
+/import                                    (alias)
+\`\`\`
+
+## The flow the person sees
+
+1. **Pick a file.** One button or drop area. Accept \`.csv\`, \`.tsv\`, \`.txt\` and \`.json\`; refuse anything over the size limit before reading it.
+2. **Preview.** Nothing is saved yet. Show: how many rows will import, how many are skipped and why (line number and reason, in plain words), duplicates inside the file (first one wins), rows already in the app (same key), columns that will be ignored, formula-like cells, and the encoding when it was guessed (with a few names so accents can be checked). If the file was already imported, say so and point to the undo.
+3. **Confirm.** One button: "Import N rows". Nothing is written before this press. If the data changed since the preview, preview again.
+4. **Done, with undo.** Say how many imported and how many were skipped, and offer "Undo this import". Undo removes exactly the rows of that import, nothing else, and it stays in an import history list.
+
+## Protocol
+
+### 1. Read the app (no code yet)
+Find where the records live (table or collection), how a record is created today (form, API route, model), what makes two records the same (the key: email, SKU, account + date + amount...), and how the app's tests run. If there is no obvious key, pick one, say which, and say how the person can change it. Write the import schema in the kit's shape:
+
+\`\`\`json
+{ "key": ["email"], "columns": { "name": {"type":"text","required":true}, "email": {"type":"email","required":true},
+  "amount": {"type":"number"}, "joined": {"type":"date"} } }
+\`\`\`
+Types: \`text\`, \`number\`, \`integer\`, \`date\` (YYYY-MM-DD only: 03/04/2026 is ambiguous, so it is a skipped row with a clear reason, not a guess), \`email\`, \`boolean\`.
+
+### 2. See the intended behaviour
+\`\`\`
+K="node .claude/helpers/kit/cli.js file-import"
+$K fixtures --out .claude/kit/file-import/fixtures         # 11 hard files + schema.json + expected.json
+$K preview --file <fixture> --schema <schema> --md          # the preview a person should see
+$K apply --preview <id> --confirm                           # refused without --confirm, refused for a repeat
+$K undo --batch <id> --store <store>                        # removes exactly that import
+\`\`\`
+The hard files: a clean file; the same file again (a repeat: refused); bad rows (not a number, empty required, bad email, ambiguous and impossible dates, a short row, an unknown column); duplicates (inside the file, with case and spaces differing, and against saved rows); UTF-8 with a BOM and semicolons; UTF-16 LE; Windows-1252 (guessed, flagged); a formula-like cell and a quoted line break; a missing required column (the whole file refused); JSON with a non-object; UTF-16 with no BOM (refused, with a way out). \`expected.json\` holds the counts a correct importer reports for each, run in order against an empty store, and the total rows at the end.
+
+### 3. Build it in the app
+Keep the three steps apart in the code: **parse** (bytes to rows, encoding and delimiter detection, no writes), **preview** (rows + current data to a classified list, no writes), **apply** (one transaction: insert the ok rows tagged with an import id, write an import record with the file's hash). **Undo** deletes by import id in one transaction and marks the import undone. Rules that are easy to get wrong:
+- Read bytes and detect the encoding (BOM first, then strict UTF-8, then Windows-1252 flagged as a guess). Never decode with a default and hope.
+- A repeat is a file whose hash matches an import that is not undone. Refuse it and point at the undo; a file that only overlaps shows its overlap as "already there".
+- Compare keys trimmed, lowercased and Unicode-normalised.
+- Store formula-like cells as text; if the app ever exports to CSV, prefix them so a spreadsheet does not run them.
+- Never trust a row count for the confirm: apply what the preview showed, or preview again if the data moved.
+- Large files: cap the size and the rows, and stream or chunk where the stack allows.
+
+### 4. Prove it against the contract
+Write the app's tests from \`expected.json\`: one test per hard file, in order, asserting the counts, the encoding, the refusals and the final row total, plus undo of the last import. Use the fixture bytes as they are (do not re-save them in an editor: that changes the encoding). Then run the app and import one fixture by hand through the real screen, checking that the preview reads well to someone who did not build it. A test that the old code also passes proves nothing: show the new tests failing before the feature, or name why that is not possible.
+
+### 5. Hand over
+Reply with: where the import button lives, the key chosen, which hard files pass, what was left out, and the undo path. Record anything non-obvious in \`docs/solutions/\` the usual way, then \`/bc\`.
+
+## Rules
+- Nothing is written before the person confirms. No "auto import".
+- Undo is one action and removes the whole import, never part of it.
+- Every skipped row says why, with its line number.
+- \`--try\` runs step 2 only, in a temporary folder, and changes no app code.
+`
+    },
+
+    'import': {
+      name: 'import',
+      description: '/import — alias for /w-file-import',
+      content: `# /import — alias for /w-file-import
+
+Mobile-friendly shortcut. Invoke the \`.shortcuts:w-file-import\` skill via the Skill tool, passing the user's arguments verbatim as the \`args\` field (what to import, or \`--try\`). Do not start any of its steps yourself first; the parent skill runs its own protocol from the beginning.
 `
     },
 

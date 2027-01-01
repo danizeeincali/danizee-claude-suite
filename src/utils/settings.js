@@ -157,12 +157,25 @@ export function getPluginSettings(pluginName) {
 export async function readSettings(claudeDir) {
   const settingsPath = path.join(claudeDir, 'settings.json');
 
+  let content;
   try {
-    const content = await fs.readFile(settingsPath, 'utf-8');
-    return JSON.parse(content);
-  } catch {
-    return {};
+    content = await fs.readFile(settingsPath, 'utf-8');
+  } catch (err) {
+    if (err.code === 'ENOENT') return {};
+    throw new Error(`cannot read ${settingsPath}: ${err.message}. Nothing was changed.`);
   }
+  // A settings.json that does not parse (a hand edit with a trailing comma, say) is the owner's: treating it as
+  // empty made every caller write a fresh one over it and report success, losing its permissions, hooks and env.
+  let value;
+  try {
+    value = JSON.parse(content);
+  } catch (err) {
+    throw new Error(`${settingsPath} is not valid JSON (${err.message}). Fix it by hand, then run this again. Nothing was changed.`);
+  }
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+    throw new Error(`${settingsPath} is not a JSON object. Fix it by hand, then run this again. Nothing was changed.`);
+  }
+  return value;
 }
 
 /**

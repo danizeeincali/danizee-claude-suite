@@ -21,6 +21,8 @@ export const DEFAULT_CONFIG = {
     build: 'sonnet',
     build_hard: 'opus',
     review: 'opus',
+    // Used for the completion review when the review model also built the stream: the tester is never the builder.
+    review_alt: 'sonnet',
     routine: 'haiku',
     ladder: ['haiku', 'sonnet', 'opus', 'session']
   },
