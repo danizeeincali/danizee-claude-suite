@@ -103,6 +103,7 @@ The second time you solve a similar problem, it's faster because the workflow fi
 | `/w-autoresearch` | Autonomous experiment loop for measurable optimization |
 | `/w-hill-climb` | Timed hill climb on one number: one change at a time, kept only when it beats the noise on a dev set and holds on a held-out set; stop rule, report |
 | `/hc` | Alias for `/w-hill-climb` (mobile-friendly shorthand) |
+| `/w-share-loop` | Sharing loop: who shares, what they send, what the recipient sees, how they become a user, with a count at each step and the weakest step named (alias `/share`) |
 | `/w-merge-order` | One merge order for many open pull requests: overlaps, conflicts, dependencies, tested together in a throwaway clone; never merges |
 | `/mo` | Alias for `/w-merge-order` (mobile-friendly shorthand) |
 | `/w-competitor-match` | Competitor match: an older rival's public pages, read only where robots.txt and its terms allow, turned into a ranked list of gaps to build; function only, never its words |

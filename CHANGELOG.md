@@ -24,6 +24,11 @@ or tagged, so 4.6.0 is the first release after 4.1.0 and carries all of them.
   leaving it out of the plan without a word.
 
 ### Added
+- **`/w-share-loop` (`/share`): design a project's sharing loop.** Four parts (who shares, what they send, what the
+  recipient sees, how the recipient becomes a user), each with a count per step, a rate from the step before, and the
+  weakest step named; unmeasured steps are listed to measure first. The new kit verb `share-loop` (init, step, remove,
+  check, status, report) refuses personal details and automatic sends, reads an unmeasured step as unknown, never 0,
+  and keeps the loop in the project's `share-loop/loop.json`.
 - **`/w-recipient-walk` (`/rw`)**: walks the product as the person who receives something from it (a shared link,
   invoice, invite or file) with no account and a phone, through fresh, expired, revoked, used, mistyped, forwarded and
   signed-in-as-someone-else links, on local or test copies only and never messaging a real person. The kit verb

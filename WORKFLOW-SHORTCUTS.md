@@ -160,6 +160,7 @@ Use the `/w-` prefix for quick workflow invocation:
 | `/w-bug-hunt <time> [scope]` | Time-boxed bug hunt: parallel hunters, a verifier per claim, every bug proved by a failing test (alias `/bh`) |
 | `/w-chaos-loop <time> [focus]` | Time-boxed chaos loop: invariants and telemetry first, faults on a throwaway copy, every break proved twice, fixed, reviewed and rerun (alias `/chaos`) |
 | `/w-hill-climb <time> <goal>` | Hill climb a number: one change at a time, kept only when it beats the noise on a dev set and holds on a held-out set; stops on a deadline or a plateau (alias `/hc`) |
+| `/w-share-loop [focus]` | Design a sharing loop with a count at each step (counts only, unknown is not zero, sharing always the user's choice) and name the weakest step (alias `/share`) |
 | `/w-recipient-walk [what is sent] [address]` | Recipient walk: opens a shared link, invoice, invite or file as someone with no account on a phone, including expired, used, mistyped and forwarded links, on local or test copies only; reports where they get stuck or see private data (alias `/rw`) |
 | `/w-merge-order [PRs]` | Merge order for many open pull requests: overlaps, conflicts, dependencies, the order that leaves the least to fix, tested in a throwaway clone; never merges (alias `/mo`) |
 | `/w-competitor-match <site> [focus]` | Competitor match: reads an older competitor's public pages only where robots.txt and its terms allow, lists what it does in our words, compares with this project and ranks the gaps to build (alias `/cm`) |
