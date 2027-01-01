@@ -160,6 +160,7 @@ Use the `/w-` prefix for quick workflow invocation:
 | `/w-bug-hunt <time> [scope]` | Time-boxed bug hunt: parallel hunters, a verifier per claim, every bug proved by a failing test (alias `/bh`) |
 | `/w-chaos-loop <time> [focus]` | Time-boxed chaos loop: invariants and telemetry first, faults on a throwaway copy, every break proved twice, fixed, reviewed and rerun (alias `/chaos`) |
 | `/w-hill-climb <time> <goal>` | Hill climb a number: one change at a time, kept only when it beats the noise on a dev set and holds on a held-out set; stops on a deadline or a plateau (alias `/hc`) |
+| `/w-merge-order [PRs]` | Merge order for many open pull requests: overlaps, conflicts, dependencies, the order that leaves the least to fix, tested in a throwaway clone; never merges (alias `/mo`) |
 | `/w-competitor-match <site> [focus]` | Competitor match: reads an older competitor's public pages only where robots.txt and its terms allow, lists what it does in our words, compares with this project and ranks the gaps to build (alias `/cm`) |
 | `/w-prove-it <core and its proofs>` | Prove-it build: one shared core, then items that each prove one limit with one measured pass number, one at a time; chaos, hill climb on numbers only, `/bc` after each stage (alias `/prove`) |
 | `/w-file-import <what>` | Add file import to the app: preview with problems flagged, confirm, undo the whole import; proved against the kit's hard files (alias `/import`) |

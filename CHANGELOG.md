@@ -24,6 +24,11 @@ or tagged, so 4.6.0 is the first release after 4.1.0 and carries all of them.
   leaving it out of the plan without a word.
 
 ### Added
+- **`/w-merge-order` (`/mo`) and kit verb `merge-order`.** One merge order for many open pull requests or branches:
+  files they share, pairs that conflict, branches built on another, and the order that leaves the least to fix (a
+  simulated merge with one step of look-ahead, `--first`/`--last` pins). `try` merges them in that order in a
+  throwaway clone and runs the tests on the combined result and on the base alone, naming only new failures. Never
+  merges, pushes or comments.
 - **`/w-competitor-match` (`/cm`): match an older competitor's features from its public pages.** The new kit verb
   `competitor` holds the rules: `gate` checks robots.txt (RFC 9309) and the terms page before any other page and stops
   the run when either forbids it, `gaps` ranks what the project lacks by importance ÷ effort and refuses any feature
