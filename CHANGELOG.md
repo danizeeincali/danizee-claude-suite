@@ -7,6 +7,11 @@ or tagged, so 4.6.0 is the first release after 4.1.0 and carries all of them.
 ## Unreleased
 
 ### Added
+- **`/w-merge-order` (`/mo`) and kit verb `merge-order`.** One merge order for many open pull requests or branches:
+  files they share, pairs that conflict, branches built on another, and the order that leaves the least to fix (a
+  simulated merge with one step of look-ahead, `--first`/`--last` pins). `try` merges them in that order in a
+  throwaway clone and runs the tests on the combined result and on the base alone, naming only new failures. Never
+  merges, pushes or comments.
 - **Real use first in `/w-marathon`.** Each new feature writes its real-use expectation into the run's
   `expectations.json` at kickoff, before any of its code: the ordered steps, what counts as success, a target with a
   number and a window, and the likely misses, counted per anonymous ID. A stream closes only when each expectation it
