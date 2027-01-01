@@ -29,14 +29,8 @@ export async function install(claudeDir, options = {}) {
 
   // Configure .mcp.json
   const mcpJsonPath = path.join(targetDir, '.mcp.json');
-  let mcpConfig = { mcpServers: {} };
-  try {
-    const existing = await fs.readFile(mcpJsonPath, 'utf-8');
-    mcpConfig = JSON.parse(existing);
-    if (!mcpConfig.mcpServers) mcpConfig.mcpServers = {};
-  } catch {
-    // File doesn't exist or is invalid
-  }
+  const mcpConfig = (await readMcpJson(targetDir)) || { mcpServers: {} };
+  if (!mcpConfig.mcpServers || typeof mcpConfig.mcpServers !== 'object') mcpConfig.mcpServers = {};
 
   mcpConfig.mcpServers['terminal-agents'] = {
     command: 'node',
@@ -50,6 +44,31 @@ export async function install(claudeDir, options = {}) {
     namespace: getNamespace(),
     mcpServerPath,
   };
+}
+
+/**
+ * The project's .mcp.json, or null when there is none. It lists the owner's own MCP servers: one that does not parse
+ * used to be replaced by a file holding only terminal-agents, on every init and update. Now it throws, naming the file.
+ */
+export async function readMcpJson(targetDir) {
+  const mcpJsonPath = path.join(targetDir, '.mcp.json');
+  let text;
+  try {
+    text = await fs.readFile(mcpJsonPath, 'utf-8');
+  } catch (err) {
+    if (err.code === 'ENOENT') return null;
+    throw new Error(`cannot read ${mcpJsonPath}: ${err.message}. Nothing was changed.`);
+  }
+  let value;
+  try {
+    value = JSON.parse(text);
+  } catch (err) {
+    throw new Error(`${mcpJsonPath} is not valid JSON (${err.message}). Fix it by hand, then run this again. Nothing was changed.`);
+  }
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+    throw new Error(`${mcpJsonPath} is not a JSON object. Fix it by hand, then run this again. Nothing was changed.`);
+  }
+  return value;
 }
 
 /**
@@ -92,4 +111,4 @@ export async function uninstall(claudeDir, options = {}) {
   } catch { /* doesn't exist */ }
 }
 
-export default { getNamespace, install, isInstalled, uninstall };
+export default { getNamespace, install, isInstalled, uninstall, readMcpJson };

@@ -17,6 +17,7 @@
  * --json prints { base, upstream, from_upstream, tracked, untracked, skipped, empty } instead of the diff (exit 0 even when empty).
  * The cli prints a verb result's `raw` string as is (no JSON) — that is how this verb writes the diff.
  */
+import './helpers/real-git.js'; // first: plain-git controls need a git that runs repository programs
 import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'fs/promises';

@@ -17,6 +17,8 @@ Audit the target for the checks below, rank what is found by severity, give a re
 
 Checks: SQL injection, XSS, CSRF, authentication bypass, secrets exposure, input validation, authorization flaws. Report category, finding, severity and location.
 
+Launch checks: also run the four login tests, the paid-call limits and the spending limits from `/w-security` ("Launch checks"). Nothing here can ask, so report dashboard spending caps as "confirm in dashboard", never as passed, and stop the commit to report a secret found in frontend code, a bundle or git history.
+
 UI work: screenshot the page before and after with agent-browser (`npx playwright install` if it is missing), focusing on auth flows and how input is shown.
 
 1. Search memory (`/w-search`) for past security findings.

@@ -22,9 +22,18 @@ const tmpRoot = (env) => env.RUNNER_TEMP || os.tmpdir();
 export const outputFile = (env = process.env) => env.CI_TEST_OUTPUT || path.join(tmpRoot(env), 'test-output.txt');
 export const resultsDir = (env = process.env) => env.CI_RESULTS_DIR || path.join(tmpRoot(env), 'test-results');
 
+/** True when this file is the script node was started with. argv[1] keeps a linked folder (/mnt/project-files, a
+ * symlinked checkout) while import.meta.url is the real path, so both are resolved through links before comparing:
+ * a plain comparison made the command print nothing and exit 0 when run through a link. */
+export function isMainScript(argv1, selfUrl = import.meta.url, realpath = fs.realpathSync) {
+  if (!argv1) return false;
+  const self = fileURLToPath(selfUrl);
+  try { return realpath(path.resolve(argv1)) === realpath(self); } catch { return path.resolve(argv1) === self; }
+}
+
 // `node scripts/ci-step.js --print-targets` prints the test map {"targets":[...]} that CI passes to test-plan, so a workflow can
 // generate it mechanically instead of writing it by hand.
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url) && process.argv[2] === '--print-targets') {
+if (isMainScript(process.argv[1]) && process.argv[2] === '--print-targets') {
   process.stdout.write(`${JSON.stringify({ targets: testTargets() }, null, 2)}\n`);
 }
 
