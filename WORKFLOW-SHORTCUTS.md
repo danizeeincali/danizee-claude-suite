@@ -160,6 +160,7 @@ Use the `/w-` prefix for quick workflow invocation:
 | `/w-bug-hunt <time> [scope]` | Time-boxed bug hunt: parallel hunters, a verifier per claim, every bug proved by a failing test (alias `/bh`) |
 | `/w-chaos-loop <time> [focus]` | Time-boxed chaos loop: invariants and telemetry first, faults on a throwaway copy, every break proved twice, fixed, reviewed and rerun (alias `/chaos`) |
 | `/w-hill-climb <time> <goal>` | Hill climb a number: one change at a time, kept only when it beats the noise on a dev set and holds on a held-out set; stops on a deadline or a plateau (alias `/hc`) |
+| `/w-competitor-match <site> [focus]` | Competitor match: reads an older competitor's public pages only where robots.txt and its terms allow, lists what it does in our words, compares with this project and ranks the gaps to build (alias `/cm`) |
 | `/w-prove-it <core and its proofs>` | Prove-it build: one shared core, then items that each prove one limit with one measured pass number, one at a time; chaos, hill climb on numbers only, `/bc` after each stage (alias `/prove`) |
 | `/w-file-import <what>` | Add file import to the app: preview with problems flagged, confirm, undo the whole import; proved against the kit's hard files (alias `/import`) |
 | `/w-bbs [source]` | Absorb a power from an outside source: intake, fetch, inventory, map, verdict gate, hand-off to a marathon run (alias `/bbs`) |
@@ -595,6 +596,20 @@ mcp__claude-flow__memory_usage { action: "store", key: "project/ideas/[idea]" }
 **Example:**
 ```
 /chaos 11am PT checkout under load
+```
+
+---
+
+### Competitor match — build what an older rival does, in our own way
+
+**Say:** "What does Ledgerly do that we don't?" or "Match an old competitor's features"
+**Slash:** `/w-competitor-match <site> [focus]` · `/cm` · `--report`
+
+**What it does:** Fetches the competitor's robots.txt and terms page first; the kit's `competitor gate` says which public pages may be read (RFC 9309 robots rules, and any terms sentence banning bots, scraping or automated access stops the run). It reads only those pages, lists each feature in our own words with the page it came from, marks what this project already has, and `competitor gaps` ranks the rest by importance ÷ effort into `gaps.md`. `competitor copy-check` fails on any eight-word run copied from their pages. Function only: never their text, brand or code. Nothing is built; the list goes to `/pt` or `/mt`.
+
+**Example:**
+```
+/cm ledgerly.example invoicing and expenses
 ```
 
 ---

@@ -24,6 +24,11 @@ or tagged, so 4.6.0 is the first release after 4.1.0 and carries all of them.
   leaving it out of the plan without a word.
 
 ### Added
+- **`/w-competitor-match` (`/cm`): match an older competitor's features from its public pages.** The new kit verb
+  `competitor` holds the rules: `gate` checks robots.txt (RFC 9309) and the terms page before any other page and stops
+  the run when either forbids it, `gaps` ranks what the project lacks by importance ÷ effort and refuses any feature
+  without a page the gate allowed, and `copy-check` fails on text copied from their pages. Function only; nothing is
+  built, the list goes to `/pt` or `/mt`.
 - **`/w-file-import` (`/import`): bring your data in from a file.** Adds an import to a project's app in its own
   stack: pick a CSV, TSV or JSON file, see a preview with every skipped row, duplicate, already-saved row, ignored column,
   formula-like cell and guessed encoding flagged, import only after a confirm, and undo the whole import. The contract is
